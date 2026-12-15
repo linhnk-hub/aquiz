@@ -1,0 +1,6 @@
+{
+  "name": "aQuiz - Ôn thi nghiệp vụ",
+  "description": "Hệ thống thi trắc nghiệm trực tuyến nghiệp vụ với quản lý đề thi, nhập dữ liệu Excel, xác thực email và hỗ trợ AI Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

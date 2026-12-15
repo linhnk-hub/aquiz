@@ -1,0 +1,119 @@
+import express from 'express';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { createServer as createViteServer } from 'vite';
+import { GoogleGenAI } from '@google/genai';
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const isProduction = process.env.NODE_ENV === 'production';
+
+async function startServer() {
+  const app = express();
+  app.use(express.json({ limit: '10mb' }));
+
+  // Initialize Gemini AI client if API key exists
+  const apiKey = process.env.GEMINI_API_KEY;
+  const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
+
+  // API Routes
+  app.post('/api/generate-questions', async (req, res) => {
+    try {
+      if (!ai) {
+        return res.status(500).json({ error: 'Gemini API key is not configured.' });
+      }
+
+      const { topic, targetAudience, count = 5, difficulty = 'Trung bình' } = req.body;
+
+      const prompt = `Bạn là chuyên gia ra đề thi nghiệp vụ ngân hàng Agribank. Hãy tạo ${count} câu hỏi trắc nghiệm khách quan (4 lựa chọn A, B, C, D) về chủ đề "${topic}", dành cho đối tượng "${targetAudience}", độ khó "${difficulty}".
+Yêu cầu định dạng JSON CHÍNH XÁC là một mảng JSON các object với cấu trúc sau:
+[
+  {
+    "question": "Nội dung câu hỏi...",
+    "options": ["Nội dung A", "Nội dung B", "Nội dung C", "Nội dung D"],
+    "correctAnswer": 0, // số nguyên từ 0 đến 3 ứng với đáp án đúng (0: A, 1: B, 2: C, 3: D)
+    "explanation": "Giải thích chi tiết theo quy định hiện hành của Agribank hoặc Ngân hàng Nhà nước...",
+    "difficulty": "${difficulty}",
+    "category": "${topic}"
+  }
+]
+Chỉ trả về mảng JSON hợp lệ, không kèm markdown hoặc text giải thích nào khác.`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+      });
+
+      const text = response.text || '';
+      // Clean up markdown code blocks if present
+      let cleanJson = text.trim();
+      if (cleanJson.startsWith('```json')) {
+        cleanJson = cleanJson.replace(/^```json/, '').replace(/```$/, '').trim();
+      } else if (cleanJson.startsWith('```')) {
+        cleanJson = cleanJson.replace(/^```/, '').replace(/```$/, '').trim();
+      }
+
+      const questions = JSON.parse(cleanJson);
+      res.json({ success: true, questions });
+    } catch (error: any) {
+      console.error('Error generating questions with AI:', error);
+      res.status(500).json({ error: error.message || 'Failed to generate questions.' });
+    }
+  });
+
+  app.post('/api/explain-question', async (req, res) => {
+    try {
+      if (!ai) {
+        return res.status(500).json({ error: 'Gemini API key is not configured.' });
+      }
+
+      const { question, options, correctAnswer } = req.body;
+
+      const prompt = `Giải thích chi tiết vì sao đáp án đúng cho câu hỏi nghiệp vụ ngân hàng sau đây là chính xác theo nghiệp vụ Agribank:
+Câu hỏi: ${question}
+Các lựa chọn:
+A. ${options[0]}
+B. ${options[1]}
+C. ${options[2]}
+D. ${options[3]}
+Đáp án đúng là: ${['A', 'B', 'C', 'D'][correctAnswer]}.
+
+Hãy đưa ra giải thích ngắn gọn, chuyên nghiệp, chính xác theo văn bản quy định nghiệp vụ ngân hàng.`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+      });
+
+      res.json({ success: true, explanation: response.text });
+    } catch (error: any) {
+      console.error('Error explaining question:', error);
+      res.status(500).json({ error: error.message || 'Failed to explain.' });
+    }
+  });
+
+  // Vite middleware for frontend development
+  let vite: any;
+  if (!isProduction) {
+    vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    app.use(express.static(path.resolve(__dirname, 'dist')));
+    app.get('*', (_, res) => {
+      res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+    });
+  }
+
+  const port = Number(process.env.PORT || 3000);
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`Server running at http://localhost:${port}`);
+  });
+}
+
+startServer();
