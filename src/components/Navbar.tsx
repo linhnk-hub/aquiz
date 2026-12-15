@@ -19,34 +19,17 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   return (
     <header className="bg-white border-b border-red-100 shadow-sm sticky top-0 z-40">
-      {/* Top corporate banner */}
-      <div className="bg-[#b22222] text-white text-xs py-1.5 px-4 font-medium">
-        <div className="max-w-7xl mx-auto flex justify-between items-center">
-          <div className="flex items-center space-x-4">
-            <span>🌾 Hệ thống Ôn luyện Nghiệp vụ Trực tuyến</span>
-            <span className="hidden md:inline">|</span>
-            <span className="hidden md:inline">aQuiz E-Learning Center</span>
-          </div>
-          <div className="flex items-center space-x-3">
-            <span className="bg-[#006837] px-2 py-0.5 rounded text-[11px] font-bold">aQuiz v2.6</span>
-          </div>
-        </div>
-      </div>
-
       {/* Main navigation */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
           {/* Logo & Title */}
           <div className="flex items-center space-x-3 cursor-pointer" onClick={() => setActiveTab('home')}>
             <div className="w-10 h-10 rounded-lg bg-[#b22222] flex items-center justify-center text-white font-bold text-xl shadow-md border-2 border-[#006837]">
-              aQ
+              AQ
             </div>
             <div>
               <div className="text-xl font-black tracking-tight text-[#b22222] flex items-center space-x-1.5">
-                <span>aQuiz</span>
-                <span className="text-xs bg-red-100 text-[#b22222] px-1.5 py-0.5 rounded-full font-semibold border border-red-200">
-                  Professional
-                </span>
+                <span>AQuiz</span>
               </div>
               <p className="text-xs text-gray-500 font-medium tracking-wide">Ôn thi nghiệp vụ</p>
             </div>

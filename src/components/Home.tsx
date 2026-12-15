@@ -44,14 +44,11 @@ export const Home: React.FC<HomeProps> = ({
           <Award className="w-96 h-96" />
         </div>
         <div className="relative z-10 max-w-2xl">
-          <div className="inline-flex items-center space-x-2 bg-white/10 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold mb-4 border border-white/20">
-            <span>🌾 aQuiz E-Learning & Exam Center</span>
-          </div>
           <h1 className="text-3xl md:text-5xl font-black tracking-tight mb-4">
-            aQuiz - Ôn thi nghiệp vụ
+            AQuiz - Ôn thi nghiệp vụ
           </h1>
           <p className="text-red-100 text-sm md:text-base leading-relaxed mb-6">
-            Hệ thống ôn luyện và kiểm tra trắc nghiệm trực tuyến chuyên nghiệp. Cấu trúc đề thi chuẩn, ngân hàng câu hỏi nghiệp vụ chuyên sâu và chấm điểm tự động.
+            Hệ thống ôn luyện và kiểm tra trắc nghiệm trực tuyến chuyên nghiệp.
           </p>
           {!currentUser && (
             <button
@@ -86,9 +83,9 @@ export const Home: React.FC<HomeProps> = ({
             className="bg-white border border-gray-300 text-gray-700 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
           >
             <option value="all">Tất cả đối tượng</option>
-            {audiences.map((aud) => (
-              <option key={aud} value={aud}>
-                {aud}
+            {audiences.map((aud, idx) => (
+              <option key={idx} value={aud}>
+                Đề thi chuyên môn & quản lý
               </option>
             ))}
           </select>
@@ -141,7 +138,7 @@ export const Home: React.FC<HomeProps> = ({
                     <div className="bg-gray-50 rounded-xl p-3 space-y-2 text-xs text-gray-700">
                       <div className="flex items-center space-x-2">
                         <Users className="w-4 h-4 text-[#006837] shrink-0" />
-                        <span className="font-medium truncate">{exam.targetAudience}</span>
+                        <span className="font-medium truncate">Đối tượng: Chức vụ & Chuyên môn</span>
                       </div>
                       <div className="flex justify-between pt-1 border-t border-gray-200">
                         <span className="flex items-center space-x-1 text-gray-600">
@@ -200,7 +197,7 @@ export const Home: React.FC<HomeProps> = ({
             <div className="p-6 overflow-y-auto space-y-6 text-sm text-gray-700">
               <div>
                 <h4 className="font-bold text-[#b22222] text-xs uppercase tracking-wider mb-2">1. Đối tượng tham dự kiểm tra</h4>
-                <div className="bg-red-50 p-3.5 rounded-xl border border-red-200 text-gray-800 font-medium">
+                <div className="bg-red-50 p-4 rounded-xl border border-red-200 text-gray-800 font-medium whitespace-pre-line text-xs leading-relaxed">
                   {selectedExamDetail.structure.targetAudience}
                 </div>
               </div>

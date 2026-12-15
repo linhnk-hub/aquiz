@@ -163,8 +163,7 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-gray-200 py-6 text-center text-xs text-gray-500 space-y-1">
-        <p className="font-bold text-[#b22222]">aQuiz - Hệ thống Ôn luyện & Thi Trắc nghiệm Nghiệp vụ</p>
+      <footer className="bg-white border-t border-gray-200 py-6 text-center text-xs text-gray-500">
         <p>© 2026 AQuiz</p>
       </footer>
 
