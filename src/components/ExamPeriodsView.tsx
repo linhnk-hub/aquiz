@@ -23,7 +23,7 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
       <HeroBanner
         title="Dữ liệu Kỳ thi Nghiệp vụ"
-        subtitle="Danh sách các đợt thi định kỳ hàng năm và các đợt thi riêng lẻ."
+        subtitle="Danh sách các kỳ thi định kỳ hàng năm và các kỳ thi riêng lẻ."
       />
 
       {/* Grid */}
@@ -37,7 +37,7 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
                   <span className={`px-2.5 py-1 rounded text-xs font-bold ${
                     period.type === 'periodic' ? 'bg-red-100 text-[#b22222]' : 'bg-emerald-100 text-[#006837]'
                   }`}>
-                    {period.type === 'periodic' ? `Định kỳ năm ${period.year} (Đợt ${period.periodNumber})` : 'Đợt thi riêng lẻ'}
+                    {period.type === 'periodic' ? `Định kỳ năm ${period.year} (Đợt ${period.periodNumber})` : 'Kỳ thi riêng lẻ'}
                   </span>
                   <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold ${
                     period.status === 'active' ? 'bg-emerald-100 text-[#006837]' : 'bg-amber-100 text-amber-800'

@@ -76,7 +76,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
-                Lịch sử thi
+                Quá trình thi
               </button>
             )}
 
@@ -195,7 +195,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   : 'text-gray-700 hover:bg-gray-100'
               }`}
             >
-              Lịch sử thi
+              Quá trình thi
             </button>
           )}
 

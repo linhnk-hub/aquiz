@@ -67,7 +67,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           )}
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Email (Không thể thay đổi)</label>
+            <label className="block text-xs font-bold text-gray-700 mb-1">Email</label>
             <div className="relative">
               <Mail className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
               <input

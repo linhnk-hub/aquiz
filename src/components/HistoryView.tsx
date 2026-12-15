@@ -19,14 +19,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
       <HeroBanner
-        title={`Lịch sử Thi của ${currentUser.fullName}`}
-        subtitle={`${currentUser.email}${currentUser.branch ? ` • ${currentUser.branch}` : ''}`}
-        badge={
-          <div className="inline-flex items-center space-x-2 bg-white/15 px-3 py-1 rounded-full text-xs font-bold text-white border border-white/25">
-            <History className="w-3.5 h-3.5" />
-            <span>Lịch sử Ôn luyện & Thi trực tuyến</span>
-          </div>
-        }
+        title="Quá trình tham gia thi trực tuyến"
         actions={
           <button
             onClick={onBackToHome}

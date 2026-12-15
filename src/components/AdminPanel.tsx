@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Exam, Question, User, TestAttempt, Feedback, ExamPeriod } from '../types';
-import { exportQuestionsToExcel, downloadSampleExcel, parseExcelToQuestions } from '../utils/excelHelper';
-import { Upload, Download, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar } from 'lucide-react';
+import { parseExcelToQuestions } from '../utils/excelHelper';
+import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 
 interface AdminPanelProps {
@@ -83,7 +83,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     if (!file) return;
 
     if (!selectedPeriodId) {
-      alert('Vui lòng chọn đợt thi trước khi upload câu hỏi.');
+      alert('Vui lòng chọn kỳ thi trước khi upload câu hỏi.');
       return;
     }
 
@@ -113,7 +113,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       if (warningMsg) {
         setImportMessage({ type: 'warning', text: `Đã nạp ${parsed.length} câu hỏi thành công nhưng có cảnh báo:${warningMsg}` });
       } else {
-        setImportMessage({ type: 'success', text: `Nhập thành công ${parsed.length} câu hỏi từ file Excel vào đợt thi!` });
+        setImportMessage({ type: 'success', text: `Nhập thành công ${parsed.length} câu hỏi từ file Excel vào kỳ thi!` });
       }
     } catch (err: any) {
       const msg = String(err?.message || '');
@@ -175,7 +175,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const handleCreatePeriod = (e: React.FormEvent) => {
     e.preventDefault();
     if (!pTitle || !pStartDate || !pEndDate) {
-      alert('Vui lòng điền đầy đủ thông tin đợt thi.');
+      alert('Vui lòng điền đầy đủ thông tin kỳ thi.');
       return;
     }
 
@@ -220,7 +220,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow-lg transition-all flex items-center space-x-1.5 shrink-0"
             >
               <Calendar className="w-4 h-4" />
-              <span>Tạo đợt thi mới</span>
+              <span>Tạo kỳ thi mới</span>
             </button>
           </>
         }
@@ -262,7 +262,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <BarChart3 className="w-4 h-4" />
-          <span>Lịch sử thi ({attempts.length})</span>
+          <span>Quá trình thi ({attempts.length})</span>
         </button>
         <button
           onClick={() => setActiveTab('feedbacks')}
@@ -280,9 +280,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-gray-100">
             <div>
-              <h2 className="text-lg font-black text-gray-900">Nạp & Quản lý Câu hỏi theo Đợt thi</h2>
+              <h2 className="text-lg font-black text-gray-900">Nạp dữ liệu câu hỏi</h2>
               <p className="text-xs text-gray-500 mt-0.5">
-                Chọn đợt thi (hoặc tạo mới nếu chưa có) và upload file Excel chứa ngân hàng câu hỏi cập nhật kiến thức mới nhất.
+                Chọn kỳ thi (hoặc tạo mới nếu chưa có) và upload file Excel chứa ngân hàng câu hỏi cập nhật kiến thức mới nhất.
               </p>
             </div>
 
@@ -303,7 +303,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 onClick={() => setShowNewPeriodModal(true)}
                 className="bg-emerald-50 text-[#006837] border border-emerald-300 px-3 py-2 rounded-xl text-xs font-bold hover:bg-emerald-100 whitespace-nowrap"
               >
-                + Tạo đợt mới
+                + Tạo kỳ thi mới
               </button>
             </div>
           </div>
@@ -315,17 +315,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             <div className="flex flex-wrap gap-3">
-              <button
-                onClick={downloadSampleExcel}
-                className="bg-white hover:bg-gray-100 text-gray-800 border border-gray-300 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center space-x-2 shadow-sm"
-              >
-                <Download className="w-4 h-4 text-[#006837]" />
-                <span>Tải file mẫu Excel</span>
-              </button>
-
               <label className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-5 py-2.5 rounded-xl text-xs cursor-pointer shadow-md flex items-center space-x-2 transition-all">
                 <Upload className="w-4 h-4" />
-                <span>{importing ? 'Đang phân tích file...' : 'Upload file Excel đợt thi'}</span>
+                <span>{importing ? 'Đang phân tích file...' : 'Upload file'}</span>
                 <input type="file" accept=".xlsx, .xls" onChange={handleFileUpload} className="hidden" />
               </label>
             </div>
@@ -347,15 +339,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div>
             <div className="flex justify-between items-center mb-4">
               <h3 className="font-bold text-gray-800 text-sm">
-                Danh sách câu hỏi trong đợt thi: <b className="text-[#b22222]">{currentPeriod?.title}</b> ({currentPeriodQuestions.length} câu)
+                Danh sách câu hỏi trong kỳ thi: <b className="text-[#b22222]">{currentPeriod?.title}</b> ({currentPeriodQuestions.length} câu)
               </h3>
             </div>
 
             {currentPeriodQuestions.length === 0 ? (
               <div className="text-center py-12 bg-gray-50 rounded-xl border border-dashed border-gray-300">
                 <FileText className="w-10 h-10 text-gray-300 mx-auto mb-2" />
-                <p className="text-sm font-semibold text-gray-600">Chưa có câu hỏi nào trong đợt thi này.</p>
-                <p className="text-xs text-gray-400 mt-1">Hãy upload file Excel để nạp bộ câu hỏi cập nhật mới nhất cho đợt thi.</p>
+                <p className="text-sm font-semibold text-gray-600">Chưa có câu hỏi nào trong kỳ thi này.</p>
+                <p className="text-xs text-gray-400 mt-1">Hãy upload file Excel để nạp bộ câu hỏi cập nhật mới nhất cho kỳ thi.</p>
               </div>
             ) : (
               <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
@@ -419,7 +411,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
             >
               <Plus className="w-4 h-4" />
-              <span>Tạo đợt thi mới</span>
+              <span>Tạo kỳ thi mới</span>
             </button>
           </div>
 
@@ -433,11 +425,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <span className={`px-2.5 py-1 rounded text-xs font-bold ${
                         period.type === 'periodic' ? 'bg-red-100 text-[#b22222]' : 'bg-emerald-100 text-[#006837]'
                       }`}>
-                        {period.type === 'periodic' ? `Định kỳ năm ${period.year} (Đợt ${period.periodNumber})` : 'Đợt thi riêng lẻ'}
+                        {period.type === 'periodic' ? `Định kỳ năm ${period.year} (Đợt ${period.periodNumber})` : 'Kỳ thi riêng lẻ'}
                       </span>
                       <button
                         onClick={() => {
-                          if (confirm(`Xóa đợt thi "${period.title}"?`)) {
+                          if (confirm(`Xóa kỳ thi "${period.title}"?`)) {
                             onUpdateExamPeriods(examPeriods.filter((p) => p.id !== period.id));
                           }
                         }}
@@ -716,10 +708,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {showNewPeriodModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-red-100 p-6 space-y-4">
-            <h3 className="text-lg font-black text-gray-900">Tạo đợt thi mới</h3>
+            <h3 className="text-lg font-black text-gray-900">Tạo kỳ thi mới</h3>
             <form onSubmit={handleCreatePeriod} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Tên đợt thi *</label>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Tên kỳ thi *</label>
                 <input
                   type="text"
                   required
@@ -731,14 +723,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Loại đợt thi</label>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Loại kỳ thi</label>
                   <select
                     value={pType}
                     onChange={(e) => setPType(e.target.value as any)}
                     className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#006837]"
                   >
                     <option value="periodic">Định kỳ hàng năm</option>
-                    <option value="individual">Đợt thi riêng lẻ</option>
+                    <option value="individual">Kỳ thi riêng lẻ</option>
                   </select>
                 </div>
 
@@ -827,7 +819,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   type="submit"
                   className="flex-1 bg-[#006837] hover:bg-[#00522b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md"
                 >
-                  Lưu đợt thi
+                  Lưu kỳ thi
                 </button>
               </div>
             </form>
