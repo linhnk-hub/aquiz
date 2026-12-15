@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { User } from '../types';
 import { Mail, Lock, Phone, User as UserIcon, Building, X, AlertCircle } from 'lucide-react';
-import { db } from '../firebase/firebase';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { db, auth } from '../firebase/firebase';
+import { collection, doc, getDocs, query, setDoc, where } from 'firebase/firestore';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -53,15 +54,57 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     return users.find((u) => u.email.toLowerCase() === fullEmail);
   };
 
+  const getAuthErrorMessage = (err: unknown): string => {
+    const code = (err as { code?: string })?.code || '';
+    switch (code) {
+      case 'auth/invalid-credential':
+      case 'auth/user-not-found':
+      case 'auth/wrong-password':
+      case 'auth/invalid-email':
+        return 'Email hoặc mật khẩu không chính xác.';
+      case 'auth/email-already-in-use':
+        return 'Email này đã được đăng ký trên hệ thống. Vui lòng đăng nhập.';
+      case 'auth/weak-password':
+        return 'Mật khẩu phải có ít nhất 6 ký tự.';
+      case 'auth/too-many-requests':
+        return 'Bạn đã thử quá nhiều lần. Vui lòng đợi ít phút rồi thử lại.';
+      case 'auth/operation-not-allowed':
+        return 'Chức năng đăng nhập Email/Mật khẩu chưa được bật trên Firebase Console (project aquiz26).';
+      default:
+        return 'Không thể xác thực tài khoản. Vui lòng kiểm tra lại email và mật khẩu.';
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
-    const cleanPrefix = emailPrefix.trim().toLowerCase().replace(/@.*$/, '');
-    if (!cleanPrefix) {
+    const rawInput = emailPrefix.trim().toLowerCase();
+    if (!rawInput) {
       setError('Vui lòng nhập tên tài khoản email.');
       return;
     }
+
+    let cleanPrefix = rawInput;
+    if (rawInput.includes('@')) {
+      const parts = rawInput.split('@');
+      if (parts.length !== 2 || !parts[0] || parts[1] !== 'agribank.com.vn') {
+        setError('Địa chỉ email phải thuộc tên miền nội bộ @agribank.com.vn.');
+        return;
+      }
+      cleanPrefix = parts[0];
+    }
+
+    if (/\s/.test(cleanPrefix)) {
+      setError('Địa chỉ email không hợp lệ.');
+      return;
+    }
+
+    if (!password) {
+      setError('Vui lòng nhập mật khẩu.');
+      return;
+    }
+
     const fullEmail = `${cleanPrefix}@agribank.com.vn`;
 
     setSubmitting(true);
@@ -71,21 +114,31 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           setError('Vui lòng nhập họ và tên.');
           return;
         }
-        if (password.length < 5) {
-          setError('Mật khẩu phải có ít nhất 5 ký tự.');
+        if (password.length < 6) {
+          setError('Mật khẩu phải có ít nhất 6 ký tự.');
           return;
         }
 
-        const existing = await findUserByEmailFromCloudOrLocal(fullEmail);
-        if (existing) {
-          setError('Email này đã được đăng ký trên hệ thống.');
-          return;
-        }
-
+        const cred = await createUserWithEmailAndPassword(auth, fullEmail, password);
         const isAdmin = fullEmail === 'linhnguyenkhanh3@agribank.com.vn';
+        const existing = await findUserByEmailFromCloudOrLocal(fullEmail);
+
+        if (existing) {
+          const syncedUser: User = {
+            ...existing,
+            fullName: fullName.trim() || existing.fullName,
+            phone: phone.trim() || existing.phone,
+            branch: branch.trim() || existing.branch,
+            role: isAdmin ? 'admin' : existing.role,
+          };
+          setDoc(doc(db, 'users', syncedUser.id), syncedUser, { merge: true }).catch(() => {});
+          onLogin(syncedUser, false);
+          onClose();
+          return;
+        }
 
         const newUser: User = {
-          id: isAdmin ? 'usr_admin' : `usr_${cleanPrefix.replace(/[^a-z0-9]/g, '_')}_${Date.now()}`,
+          id: isAdmin ? 'usr_admin' : cred.user.uid,
           email: fullEmail,
           fullName: fullName.trim(),
           phone: phone.trim(),
@@ -95,22 +148,24 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         };
 
         onRegister(newUser);
-        onLogin(newUser, true);
+        onLogin(newUser, false);
         onClose();
       } else {
+        const cred = await signInWithEmailAndPassword(auth, fullEmail, password);
+        const isAdmin = fullEmail === 'linhnguyenkhanh3@agribank.com.vn';
         const found = await findUserByEmailFromCloudOrLocal(fullEmail);
+
         if (!found) {
-          const isAdmin = fullEmail === 'linhnguyenkhanh3@agribank.com.vn';
-          const newUser: User = {
-            id: isAdmin ? 'usr_admin' : `usr_${cleanPrefix.replace(/[^a-z0-9]/g, '_')}_${Date.now()}`,
+          const profileUser: User = {
+            id: isAdmin ? 'usr_admin' : cred.user.uid,
             email: fullEmail,
-            fullName: cleanPrefix.replace('.', ' ').toUpperCase(),
+            fullName: cleanPrefix.replace(/\./g, ' ').toUpperCase(),
             branch: '',
             role: isAdmin ? 'admin' : 'user',
             createdAt: new Date().toISOString().split('T')[0],
           };
-          onRegister(newUser);
-          onLogin(newUser, true);
+          onRegister(profileUser);
+          onLogin(profileUser, false);
           onClose();
           return;
         }
@@ -124,6 +179,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         onLogin(syncedUser, false);
         onClose();
       }
+    } catch (err) {
+      setError(getAuthErrorMessage(err));
     } finally {
       setSubmitting(false);
     }

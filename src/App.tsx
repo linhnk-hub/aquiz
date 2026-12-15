@@ -19,7 +19,8 @@ import { ExamRoom } from './components/ExamRoom';
 import { ExamResult } from './components/ExamResult';
 import { AdminPanel } from './components/AdminPanel';
 import { HistoryView } from './components/HistoryView';
-import { db } from './firebase/firebase';
+import { db, auth } from './firebase/firebase';
+import { signOut } from 'firebase/auth';
 import {
   OperationType,
   buildFirestoreErrorInfo,
@@ -373,6 +374,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    signOut(auth).catch(() => {});
     setCurrentUser(null);
     setCurrentExam(null);
     setLastAttempt(null);
