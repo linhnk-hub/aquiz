@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Exam, Question, User, TestAttempt, Feedback } from '../types';
+import { Exam, Question, User, TestAttempt, Feedback, ExamPeriod } from '../types';
 import { exportQuestionsToExcel, downloadSampleExcel, parseExcelToQuestions } from '../utils/excelHelper';
-import { Shield, Upload, Download, Sparkles, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare } from 'lucide-react';
+import { Shield, Upload, Download, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar } from 'lucide-react';
 
 interface AdminPanelProps {
   exams: Exam[];
@@ -9,10 +9,12 @@ interface AdminPanelProps {
   users: User[];
   attempts: TestAttempt[];
   feedbacks: Feedback[];
+  examPeriods: ExamPeriod[];
   onAddExam: (exam: Exam) => void;
   onUpdateQuestions: (newQuestions: Question[]) => void;
   onDeleteExam: (examId: string) => void;
   onUpdateUsers: (newUsers: User[]) => void;
+  onUpdateExamPeriods: (periods: ExamPeriod[]) => void;
 }
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
@@ -21,21 +23,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   users,
   attempts,
   feedbacks,
+  examPeriods,
   onAddExam,
   onUpdateQuestions,
   onDeleteExam,
   onUpdateUsers,
+  onUpdateExamPeriods,
 }) => {
-  const [activeTab, setActiveTab] = useState<'exams' | 'questions' | 'ai' | 'users' | 'attempts' | 'feedbacks'>('exams');
+  const [activeTab, setActiveTab] = useState<'exams' | 'questions' | 'periods' | 'users' | 'attempts' | 'feedbacks'>('exams');
   const [selectedExamId, setSelectedExamId] = useState<string>(exams[0]?.id || '');
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
-  // AI Generator state
-  const [aiTopic, AiTopic] = useState('Nghiệp vụ cho vay hộ sản xuất và doanh nghiệp nhỏ');
-  const [aiCount, setAiCount] = useState(5);
-  const [aiAudience, setAiAudience] = useState('Lao động chuyên môn nghiệp vụ');
-  const [generating, setGenerating] = useState(false);
 
   // New Exam Modal state
   const [showNewExamModal, setShowNewExamModal] = useState(false);
@@ -63,6 +61,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [newTime, setNewTime] = useState(45);
   const [newPass, setNewPass] = useState(50);
 
+  // New Exam Period Modal state
+  const [showNewPeriodModal, setShowNewPeriodModal] = useState(false);
+  const [pTitle, setPTitle] = useState('');
+  const [pType, setPType] = useState<'periodic' | 'individual'>('periodic');
+  const [pYear, setPYear] = useState(new Date().getFullYear());
+  const [pPeriodNum, setPPeriodNum] = useState<number>(1);
+  const [pExamId, setPExamId] = useState(exams[0]?.id || '');
+  const [pStartDate, setPStartDate] = useState('');
+  const [pEndDate, setPEndDate] = useState('');
+  const [pNotes, setPNotes] = useState('');
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -79,51 +88,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     } finally {
       setImporting(false);
       e.target.value = '';
-    }
-  };
-
-  const handleGenerateAI = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedExamId) {
-      alert('Vui lòng chọn đề thi để thêm câu hỏi AI.');
-      return;
-    }
-
-    setGenerating(true);
-    try {
-      const res = await fetch('/api/generate-questions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topic: aiTopic,
-          targetAudience: aiAudience,
-          count: aiCount,
-        }),
-      });
-      const data = await res.json();
-      if (data.success && Array.isArray(data.questions)) {
-        const newQs: Question[] = data.questions.map((q: any, idx: number) => ({
-          id: `q_ai_${Date.now()}_${idx}`,
-          examId: selectedExamId,
-          stt: questions.filter((q) => q.examId === selectedExamId).length + idx + 1,
-          question: q.question,
-          options: q.options,
-          correctAnswer: q.correctAnswer,
-          explanation: q.explanation || 'Theo quy định nghiệp vụ',
-          category: q.category || aiTopic,
-          difficulty: q.difficulty || 'Trung bình',
-        }));
-
-        const updated = [...questions, ...newQs];
-        onUpdateQuestions(updated);
-        alert(`Đã tạo thành công ${newQs.length} câu hỏi bằng AI Gemini!`);
-      } else {
-        alert('Không thể tạo câu hỏi từ AI.');
-      }
-    } catch (err: any) {
-      alert(`Lỗi kết nối AI: ${err.message}`);
-    } finally {
-      setGenerating(false);
     }
   };
 
@@ -168,6 +132,32 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setNewDesc('');
   };
 
+  const handleCreatePeriod = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pTitle || !pStartDate || !pEndDate) {
+      alert('Vui lòng điền đầy đủ thông tin đợt thi.');
+      return;
+    }
+
+    const newPeriod: ExamPeriod = {
+      id: `period_${Date.now()}`,
+      title: pTitle,
+      type: pType,
+      year: Number(pYear),
+      periodNumber: pType === 'periodic' ? Number(pPeriodNum) : undefined,
+      examId: pExamId || exams[0]?.id,
+      startDate: pStartDate,
+      endDate: pEndDate,
+      status: 'upcoming',
+      notes: pNotes,
+    };
+
+    onUpdateExamPeriods([...examPeriods, newPeriod]);
+    setShowNewPeriodModal(false);
+    setPTitle('');
+    setPNotes('');
+  };
+
   const currentExamQuestions = questions.filter((q) => q.examId === selectedExamId);
 
   return (
@@ -179,19 +169,28 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <Shield className="w-3.5 h-3.5" />
             <span>Khu vực Quản trị Hệ thống (Admin)</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-black">Quản trị Đề thi & Ngân hàng Câu hỏi</h1>
+          <h1 className="text-2xl md:text-3xl font-black">Quản trị Đề thi & Dữ liệu Kỳ thi</h1>
           <p className="text-red-100 text-xs md:text-sm mt-1">
-            Toàn quyền quản lý đề thi, nhập dữ liệu Excel, tạo câu hỏi tự động bằng AI Gemini, quản lý người dùng và phản hồi.
+            Toàn quyền quản lý đề thi, kỳ thi định kỳ/riêng lẻ, nhập dữ liệu Excel, người dùng và phản hồi.
           </p>
         </div>
 
-        <button
-          onClick={() => setShowNewExamModal(true)}
-          className="bg-white text-[#b22222] hover:bg-red-50 font-bold px-5 py-2.5 rounded-xl text-sm shadow-lg transition-all flex items-center space-x-2 shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Tạo đề thi mới</span>
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setShowNewExamModal(true)}
+            className="bg-white text-[#b22222] hover:bg-red-50 font-bold px-4 py-2.5 rounded-xl text-xs shadow-lg transition-all flex items-center space-x-1.5 shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Tạo đề thi</span>
+          </button>
+          <button
+            onClick={() => setShowNewPeriodModal(true)}
+            className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow-lg transition-all flex items-center space-x-1.5 shrink-0"
+          >
+            <Calendar className="w-4 h-4" />
+            <span>Thêm đợt thi</span>
+          </button>
+        </div>
       </div>
 
       {/* Tabs */}
@@ -215,13 +214,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <span>Ngân hàng câu hỏi & Excel</span>
         </button>
         <button
-          onClick={() => setActiveTab('ai')}
+          onClick={() => setActiveTab('periods')}
           className={`pb-3 font-bold text-sm border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap ${
-            activeTab === 'ai' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
+            activeTab === 'periods' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
           }`}
         >
-          <Sparkles className="w-4 h-4" />
-          <span>Tạo câu hỏi bằng AI Gemini</span>
+          <Calendar className="w-4 h-4" />
+          <span>Dữ liệu kỳ thi ({examPeriods.length})</span>
         </button>
         <button
           onClick={() => setActiveTab('users')}
@@ -378,7 +377,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <div className="text-center py-12 bg-gray-50 rounded-xl border border-dashed border-gray-300">
                 <FileText className="w-10 h-10 text-gray-300 mx-auto mb-2" />
                 <p className="text-sm font-semibold text-gray-600">Chưa có câu hỏi nào trong đề thi này.</p>
-                <p className="text-xs text-gray-400 mt-1">Hãy nhập file Excel hoặc sử dụng trợ lý AI Gemini để tạo câu hỏi.</p>
+                <p className="text-xs text-gray-400 mt-1">Hãy nhập file Excel để nạp câu hỏi.</p>
               </div>
             ) : (
               <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
@@ -422,82 +421,69 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       )}
 
-      {/* TAB 3: AI GEMINI GENERATOR */}
-      {activeTab === 'ai' && (
+      {/* TAB 3: EXAM PERIODS (Dữ liệu kỳ thi định kỳ hàng năm & riêng lẻ) */}
+      {activeTab === 'periods' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
-          <div className="flex items-center space-x-3 pb-6 border-b border-gray-100">
-            <div className="w-12 h-12 rounded-xl bg-red-100 text-[#b22222] flex items-center justify-center font-bold text-xl">
-              <Sparkles className="w-6 h-6" />
-            </div>
+          <div className="flex justify-between items-center pb-6 border-b border-gray-100">
             <div>
-              <h2 className="text-lg font-black text-gray-900">Tạo câu hỏi trắc nghiệm thông minh bằng AI Gemini</h2>
-              <p className="text-xs text-gray-500">Hệ thống AI tự động biên soạn câu hỏi nghiệp vụ ngân hàng.</p>
+              <h2 className="text-lg font-black text-gray-900">Quản lý Dữ liệu Kỳ thi</h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Lưu trữ các đợt thi nghiệp vụ định kỳ hàng năm (2 đợt / năm) và các đợt thi riêng lẻ.
+              </p>
             </div>
+            <button
+              onClick={() => setShowNewPeriodModal(true)}
+              className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Thêm đợt thi mới</span>
+            </button>
           </div>
 
-          <form onSubmit={handleGenerateAI} className="space-y-4 max-w-2xl">
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Chọn đề thi đích</label>
-              <select
-                value={selectedExamId}
-                onChange={(e) => setSelectedExamId(e.target.value)}
-                className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-xl px-4 py-2.5 outline-none font-semibold focus:ring-2 focus:ring-[#b22222]"
-              >
-                {exams.map((ex) => (
-                  <option key={ex.id} value={ex.id}>
-                    {ex.code} - {ex.title}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {examPeriods.map((period) => {
+              const linkedExam = exams.find((e) => e.id === period.examId);
+              return (
+                <div key={period.id} className="bg-gray-50 border border-gray-200 rounded-2xl p-6 space-y-4 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-start">
+                      <span className={`px-2.5 py-1 rounded text-xs font-bold ${
+                        period.type === 'periodic' ? 'bg-red-100 text-[#b22222]' : 'bg-emerald-100 text-[#006837]'
+                      }`}>
+                        {period.type === 'periodic' ? `Định kỳ năm ${period.year} (Đợt ${period.periodNumber})` : 'Đợt thi riêng lẻ'}
+                      </span>
+                      <button
+                        onClick={() => {
+                          if (confirm(`Xóa đợt thi "${period.title}"?`)) {
+                            onUpdateExamPeriods(examPeriods.filter((p) => p.id !== period.id));
+                          }
+                        }}
+                        className="text-gray-400 hover:text-red-600 p-1"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
 
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Chủ đề / Nội dung nghiệp vụ</label>
-              <input
-                type="text"
-                required
-                value={aiTopic}
-                onChange={(e) => AiTopic(e.target.value)}
-                placeholder="Ví dụ: Quy chế cho vay khách hàng doanh nghiệp, thẩm định tài sản bảo đảm..."
-                className="w-full px-4 py-2.5 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#b22222] outline-none font-medium"
-              />
-            </div>
+                    <h3 className="text-base font-black text-gray-900">{period.title}</h3>
+                    <p className="text-xs text-gray-600">Đề thi liên kết: <b>{linkedExam?.title || 'Chưa gắn đề'}</b></p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Đối tượng mục tiêu</label>
-                <input
-                  type="text"
-                  value={aiAudience}
-                  onChange={(e) => setAiAudience(e.target.value)}
-                  className="w-full px-4 py-2.5 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#b22222] outline-none font-medium"
-                />
-              </div>
+                    <div className="bg-white p-3 rounded-xl border border-gray-200 text-xs space-y-1 text-gray-700">
+                      <p>• Thời gian: <b>{period.startDate}</b> đến <b>{period.endDate}</b></p>
+                      {period.notes && <p>• Ghi chú: {period.notes}</p>}
+                    </div>
+                  </div>
 
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Số lượng câu hỏi muốn tạo</label>
-                <select
-                  value={aiCount}
-                  onChange={(e) => setAiCount(Number(e.target.value))}
-                  className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-xl px-4 py-2.5 outline-none font-semibold focus:ring-2 focus:ring-[#b22222]"
-                >
-                  <option value={3}>3 câu hỏi</option>
-                  <option value={5}>5 câu hỏi</option>
-                  <option value={10}>10 câu hỏi</option>
-                  <option value={15}>15 câu hỏi</option>
-                </select>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={generating}
-              className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-6 py-3 rounded-xl text-sm shadow-md transition-all flex items-center space-x-2 disabled:opacity-50"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>{generating ? 'AI Gemini đang biên soạn câu hỏi...' : 'Tạo câu hỏi ngay bằng AI'}</span>
-            </button>
-          </form>
+                  <div className="pt-2">
+                    <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold ${
+                      period.status === 'active' ? 'bg-emerald-100 text-[#006837]' : 'bg-amber-100 text-amber-800'
+                    }`}>
+                      {period.status === 'active' ? 'Đang mở' : 'Sắp diễn ra'}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -717,6 +703,131 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md"
                 >
                   Tạo đề thi
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* New Exam Period Modal */}
+      {showNewPeriodModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-red-100 p-6 space-y-4">
+            <h3 className="text-lg font-black text-gray-900">Thêm đợt thi mới</h3>
+            <form onSubmit={handleCreatePeriod} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Tên đợt thi *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ví dụ: Đợt thi định kỳ số 1 năm 2026"
+                  value={pTitle}
+                  onChange={(e) => setPTitle(e.target.value)}
+                  className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#006837]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Loại đợt thi</label>
+                  <select
+                    value={pType}
+                    onChange={(e) => setPType(e.target.value as any)}
+                    className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#006837]"
+                  >
+                    <option value="periodic">Định kỳ hàng năm</option>
+                    <option value="individual">Đợt thi riêng lẻ</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Năm</label>
+                  <input
+                    type="number"
+                    value={pYear}
+                    onChange={(e) => setPYear(Number(e.target.value))}
+                    className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#006837]"
+                  />
+                </div>
+              </div>
+
+              {pType === 'periodic' && (
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Đợt số (1 hoặc 2 trong năm)</label>
+                  <select
+                    value={pPeriodNum}
+                    onChange={(e) => setPPeriodNum(Number(e.target.value))}
+                    className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#006837]"
+                  >
+                    <option value={1}>Đợt 1 (6 tháng đầu năm)</option>
+                    <option value={2}>Đợt 2 (6 tháng cuối năm)</option>
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Gắn với Đề thi</label>
+                <select
+                  value={pExamId}
+                  onChange={(e) => setPExamId(e.target.value)}
+                  className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#006837]"
+                >
+                  {exams.map((ex) => (
+                    <option key={ex.id} value={ex.id}>
+                      {ex.code} - {ex.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Từ ngày *</label>
+                  <input
+                    type="date"
+                    required
+                    value={pStartDate}
+                    onChange={(e) => setPStartDate(e.target.value)}
+                    className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#006837]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Đến ngày *</label>
+                  <input
+                    type="date"
+                    required
+                    value={pEndDate}
+                    onChange={(e) => setPEndDate(e.target.value)}
+                    className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#006837]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Ghi chú</label>
+                <input
+                  type="text"
+                  placeholder="Ghi chú đợt thi..."
+                  value={pNotes}
+                  onChange={(e) => setPNotes(e.target.value)}
+                  className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#006837]"
+                />
+              </div>
+
+              <div className="flex space-x-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowNewPeriodModal(false)}
+                  className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 bg-[#006837] hover:bg-[#00522b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md"
+                >
+                  Lưu đợt thi
                 </button>
               </div>
             </form>

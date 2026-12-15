@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { User, Exam, Question, TestAttempt, Feedback } from './types';
-import { INITIAL_USERS, INITIAL_EXAMS, INITIAL_QUESTIONS, INITIAL_FEEDBACK } from './data/initialData';
+import { User, Exam, Question, TestAttempt, Feedback, ExamPeriod } from './types';
+import { INITIAL_USERS, INITIAL_EXAMS, INITIAL_QUESTIONS, INITIAL_FEEDBACK, INITIAL_EXAM_PERIODS } from './data/initialData';
 import { Navbar } from './components/Navbar';
 import { AuthModal } from './components/AuthModal';
 import { ProfileModal } from './components/ProfileModal';
 import { FeedbackModal } from './components/FeedbackModal';
 import { Home } from './components/Home';
+import { ExamPeriodsView } from './components/ExamPeriodsView';
 import { ExamRoom } from './components/ExamRoom';
 import { ExamResult } from './components/ExamResult';
 import { AdminPanel } from './components/AdminPanel';
@@ -19,7 +20,7 @@ export default function App() {
     return saved ? JSON.parse(saved) : null;
   });
 
-  const [activeTab, setActiveTab] = useState<'home' | 'admin' | 'history'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'periods' | 'admin' | 'history'>('home');
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
@@ -51,6 +52,11 @@ export default function App() {
   const [feedbacks, setFeedbacks] = useState<Feedback[]>(() => {
     const saved = localStorage.getItem('aquiz_feedbacks');
     return saved ? JSON.parse(saved) : INITIAL_FEEDBACK;
+  });
+
+  const [examPeriods, setExamPeriods] = useState<ExamPeriod[]>(() => {
+    const saved = localStorage.getItem('aquiz_exam_periods');
+    return saved ? JSON.parse(saved) : INITIAL_EXAM_PERIODS;
   });
 
   // Sync with Firestore on mount
@@ -93,6 +99,15 @@ export default function App() {
         if (!fbSnap.empty) {
           setFeedbacks(fbSnap.docs.map(d => d.data() as Feedback));
         }
+
+        const periodsSnap = await getDocs(collection(db, 'exam_periods'));
+        if (!periodsSnap.empty) {
+          setExamPeriods(periodsSnap.docs.map(d => d.data() as ExamPeriod));
+        } else {
+          for (const p of INITIAL_EXAM_PERIODS) {
+            await setDoc(doc(db, 'exam_periods', p.id), p);
+          }
+        }
       } catch (err) {
         console.warn('Firebase offline mode or error syncing:', err);
       }
@@ -127,6 +142,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('aquiz_feedbacks', JSON.stringify(feedbacks));
   }, [feedbacks]);
+
+  useEffect(() => {
+    localStorage.setItem('aquiz_exam_periods', JSON.stringify(examPeriods));
+  }, [examPeriods]);
 
   const handleLogin = (user: User) => {
     setCurrentUser(user);
@@ -166,6 +185,13 @@ export default function App() {
 
   const handleAddFeedback = (newFb: Feedback) => {
     setFeedbacks((prev) => [newFb, ...prev]);
+  };
+
+  const handleUpdateExamPeriods = (periods: ExamPeriod[]) => {
+    setExamPeriods(periods);
+    periods.forEach((p) => {
+      setDoc(doc(db, 'exam_periods', p.id), p).catch(() => {});
+    });
   };
 
   const handleStartExam = (exam: Exam) => {
@@ -242,10 +268,21 @@ export default function App() {
             users={users}
             attempts={attempts}
             feedbacks={feedbacks}
+            examPeriods={examPeriods}
             onAddExam={handleAddExam}
             onUpdateQuestions={handleUpdateQuestions}
             onDeleteExam={handleDeleteExam}
             onUpdateUsers={handleUpdateUsers}
+            onUpdateExamPeriods={handleUpdateExamPeriods}
+          />
+        ) : activeTab === 'periods' ? (
+          <ExamPeriodsView
+            examPeriods={examPeriods}
+            exams={exams}
+            currentUser={currentUser}
+            onStartExam={handleStartExam}
+            onOpenAuth={() => setIsAuthOpen(true)}
+            onBackToHome={() => setActiveTab('home')}
           />
         ) : activeTab === 'history' && currentUser ? (
           <HistoryView

@@ -13,19 +13,19 @@ export interface Question {
   examId: string;
   stt?: number;
   question: string;
-  options: [string, string, string, string]; // 4 options matching ĐÁP ÁN 1, 2, 3, 4
-  correctAnswer: number; // 0, 1, 2, or 3 (corresponding to ĐÁP ÁN ĐÚNG A, B, C, D)
-  explanation: string; // Trích dẫn nguồn câu hỏi / giải thích
-  category: string; // Chuyên môn hoặc Kiến thức chung
+  options: [string, string, string, string];
+  correctAnswer: number;
+  explanation: string;
+  category: string;
   difficulty?: 'Dễ' | 'Trung bình' | 'Khó';
 }
 
 export interface ExamStructure {
-  targetAudience: string; // Đối tượng
-  format: string; // Hình thức
-  totalQuestions: number; // e.g., 100 câu
-  timeLimitMinutes: number; // e.g., 45 phút
-  passingScore: number; // e.g., 50%
+  targetAudience: string;
+  format: string;
+  totalQuestions: number;
+  timeLimitMinutes: number;
+  passingScore: number;
   breakdown: {
     specializedQuestions: number;
     generalQuestions: number;
@@ -47,6 +47,19 @@ export interface Exam {
   status: 'active' | 'draft' | 'closed';
   createdAt: string;
   questionsCount?: number;
+}
+
+export interface ExamPeriod {
+  id: string;
+  title: string;
+  type: 'periodic' | 'individual'; // Định kỳ hàng năm (2 đợt/năm) hoặc Riêng lẻ
+  year: number;
+  periodNumber?: number; // 1 hoặc 2
+  examId: string;
+  startDate: string;
+  endDate: string;
+  status: 'active' | 'upcoming' | 'closed';
+  notes?: string;
 }
 
 export interface TestAttempt {

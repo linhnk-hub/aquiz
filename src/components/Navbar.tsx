@@ -1,11 +1,11 @@
 import React from 'react';
 import { User } from '../types';
-import { Shield, BookOpen, User as UserIcon, LogOut, History, MessageSquare, Settings } from 'lucide-react';
+import { Shield, BookOpen, User as UserIcon, LogOut, History, MessageSquare, Settings, Calendar } from 'lucide-react';
 
 interface NavbarProps {
   currentUser: User | null;
-  activeTab: 'home' | 'admin' | 'history';
-  setActiveTab: (tab: 'home' | 'admin' | 'history') => void;
+  activeTab: 'home' | 'periods' | 'admin' | 'history';
+  setActiveTab: (tab: 'home' | 'periods' | 'admin' | 'history') => void;
   onOpenAuth: () => void;
   onOpenProfile: () => void;
   onOpenFeedback: () => void;
@@ -48,6 +48,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <BookOpen className="w-4 h-4 text-[#006837]" />
               <span>Trang chủ</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('periods')}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center space-x-2 ${
+                activeTab === 'periods'
+                  ? 'bg-red-50 text-[#b22222]'
+                  : 'text-gray-700 hover:bg-gray-100'
+              }`}
+            >
+              <Calendar className="w-4 h-4 text-[#006837]" />
+              <span>Dữ liệu kỳ thi</span>
             </button>
 
             {currentUser && (

@@ -1,4 +1,4 @@
-import { Exam, Question, User, Feedback } from '../types';
+import { Exam, Question, User, Feedback, ExamPeriod } from '../types';
 
 export const INITIAL_USERS: User[] = [
   {
@@ -103,6 +103,44 @@ export const INITIAL_EXAMS: Exam[] = [
         ]
       }
     }
+  }
+];
+
+export const INITIAL_EXAM_PERIODS: ExamPeriod[] = [
+  {
+    id: 'period_1_2026',
+    title: 'Đợt thi định kỳ số 1 năm 2026',
+    type: 'periodic',
+    year: 2026,
+    periodNumber: 1,
+    examId: 'exam_1',
+    startDate: '2026-04-01',
+    endDate: '2026-04-30',
+    status: 'active',
+    notes: 'Kỳ thi nghiệp vụ định kỳ 6 tháng đầu năm cho toàn thể cán bộ.'
+  },
+  {
+    id: 'period_2_2026',
+    title: 'Đợt thi định kỳ số 2 năm 2026',
+    type: 'periodic',
+    year: 2026,
+    periodNumber: 2,
+    examId: 'exam_2',
+    startDate: '2026-10-01',
+    endDate: '2026-10-31',
+    status: 'upcoming',
+    notes: 'Kỳ thi nghiệp vụ định kỳ 6 tháng cuối năm.'
+  },
+  {
+    id: 'period_ind_1',
+    title: 'Đợt thi riêng lẻ - Khảo sát Tín dụng chuyên sâu',
+    type: 'individual',
+    year: 2026,
+    examId: 'exam_1',
+    startDate: '2026-05-10',
+    endDate: '2026-05-15',
+    status: 'upcoming',
+    notes: 'Đợt thi đánh giá năng lực cán bộ tín dụng mới tuyển dụng.'
   }
 ];
 
