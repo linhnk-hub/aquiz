@@ -17,16 +17,15 @@ export function exportQuestionsToExcel(questions: Question[], examTitle: string)
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, 'Danh sách câu hỏi');
 
-  // Set column widths
   worksheet['!cols'] = [
-    { wch: 6 },  // STT
-    { wch: 50 }, // CÂU HỎI
-    { wch: 25 }, // ĐÁP ÁN 1
-    { wch: 25 }, // ĐÁP ÁN 2
-    { wch: 25 }, // ĐÁP ÁN 3
-    { wch: 25 }, // ĐÁP ÁN 4
-    { wch: 12 }, // ĐÁP ÁN ĐÚNG
-    { wch: 40 }  // TRÍCH DẪN NGUỒN CÂU HỎI
+    { wch: 6 },
+    { wch: 50 },
+    { wch: 25 },
+    { wch: 25 },
+    { wch: 25 },
+    { wch: 25 },
+    { wch: 12 },
+    { wch: 40 }
   ];
 
   XLSX.writeFile(workbook, `NganHangCauHoi_${examTitle.replace(/[^a-zA-Z0-9]/g, '_')}.xlsx`);
@@ -36,33 +35,38 @@ export function downloadSampleExcel() {
   const sampleData = [
     {
       'STT': 1,
-      'CÂU HỎI': 'Theo quy định Agribank, tỷ lệ cấp tín dụng tối đa đối với một khách hàng là bao nhiêu?',
+      'CÂU HỎI': 'Theo quy định, tỷ lệ cấp tín dụng tối đa đối với một khách hàng là bao nhiêu?',
       'ĐÁP ÁN 1': '10% vốn tự có',
       'ĐÁP ÁN 2': '15% vốn tự có',
       'ĐÁP ÁN 3': '25% vốn tự có',
       'ĐÁP ÁN 4': '50% vốn tự có',
       'ĐÁP ÁN ĐÚNG': 'B',
-      'TRÍCH DẪN NGUỒN CÂU HỎI': 'Luật Các TCTD và Quy chế cho vay Agribank'
+      'TRÍCH DẪN NGUỒN CÂU HỎI': 'Luật Các TCTD và Quy chế cho vay'
     },
     {
       'STT': 2,
-      'CÂU HỎI': 'Slogan chính thức của Agribank là gì?',
-      'ĐÁP ÁN 1': 'Agribank - Tăng trưởng và phát triển',
-      'ĐÁP ÁN 2': 'Agribank - Cùng bạn vươn xa',
-      'ĐÁP ÁN 3': 'Agribank - Ngân hàng phát triển vì nông nghiệp, nông thôn',
-      'ĐÁP ÁN 4': 'Agribank - Vững bước tương lai',
+      'CÂU HỎI': 'Slogan chính thức của thương hiệu là gì?',
+      'ĐÁP ÁN 1': 'Tăng trưởng và phát triển',
+      'ĐÁP ÁN 2': 'Cùng bạn vươn xa',
+      'ĐÁP ÁN 3': 'Ngân hàng phát triển vì nông nghiệp, nông thôn',
+      'ĐÁP ÁN 4': 'Vững bước tương lai',
       'ĐÁP ÁN ĐÚNG': 'C',
-      'TRÍCH DẪN NGUỒN CÂU HỎI': 'Bộ nhận diện thương hiệu Agribank'
+      'TRÍCH DẪN NGUỒN CÂU HỎI': 'Bộ nhận diện thương hiệu'
     }
   ];
 
   const worksheet = XLSX.utils.json_to_sheet(sampleData);
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, 'MauCauHoi');
-  XLSX.writeFile(workbook, 'Template_Nhap_Cau_Hoi_Agribank.xlsx');
+  XLSX.writeFile(workbook, 'Template_Nhap_Cau_Hoi.xlsx');
 }
 
-export function parseExcelToQuestions(file: File, examId: string): Promise<Question[]> {
+export interface ParseResult {
+  questions: Question[];
+  extractedTitle: string;
+}
+
+export function parseExcelToQuestions(file: File, examId: string, examPeriodId?: string): Promise<ParseResult> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -71,10 +75,32 @@ export function parseExcelToQuestions(file: File, examId: string): Promise<Quest
         const workbook = XLSX.read(data, { type: 'array' });
         const firstSheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[firstSheetName];
-        const json: any[] = XLSX.utils.sheet_to_json(worksheet);
 
-        const questions: Question[] = json.map((row, index) => {
-          // Normalize column keys (case-insensitive and trim)
+        // Attempt to extract title/subject from top cells A1 or A2 if present
+        let extractedTitle = firstSheetName;
+        const cellA1 = worksheet['A1'] ? String(worksheet['A1'].v) : '';
+        const cellA2 = worksheet['A2'] ? String(worksheet['A2'].v) : '';
+        if (cellA1 && cellA1.length > 5 && !cellA1.includes('STT') && !cellA1.includes('CÂU')) {
+          extractedTitle = cellA1;
+        } else if (cellA2 && cellA2.length > 5) {
+          extractedTitle = cellA2;
+        }
+
+        const json: any[] = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+        
+        // Find header row index
+        let headerRowIdx = 0;
+        for (let i = 0; i < Math.min(json.length, 5); i++) {
+          const rowStr = JSON.stringify(json[i]).toUpperCase();
+          if (rowStr.includes('CÂU HỎI') || rowStr.includes('CAU HOI') || rowStr.includes('QUESTION')) {
+            headerRowIdx = i;
+            break;
+          }
+        }
+
+        const rowsObj: any[] = XLSX.utils.sheet_to_json(worksheet, { range: headerRowIdx });
+
+        const questions: Question[] = rowsObj.map((row, index) => {
           const keys = Object.keys(row);
           const findVal = (possibleNames: string[]) => {
             for (const key of keys) {
@@ -92,7 +118,7 @@ export function parseExcelToQuestions(file: File, examId: string): Promise<Quest
           const opt3 = findVal(['ĐÁP ÁN 3', 'DAP AN 3', 'OPT3', 'C']) || '';
           const opt4 = findVal(['ĐÁP ÁN 4', 'DAP AN 4', 'OPT4', 'D']) || '';
           const rawCorrect = String(findVal(['ĐÁP ÁN ĐÚNG', 'DAP AN DUNG', 'CORRECT']) || 'A').trim().toUpperCase();
-          const explanation = String(findVal(['TRÍCH DẪN', 'NGUỒN', 'GIẢI THÍCH', 'EXPLANATION']) || 'Theo quy định nghiệp vụ Agribank');
+          const explanation = String(findVal(['TRÍCH DẪN', 'NGUỒN', 'GIẢI THÍCH', 'EXPLANATION']) || 'Theo quy định nghiệp vụ');
 
           let correctIndex = 0;
           if (rawCorrect.includes('B') || rawCorrect === '2') correctIndex = 1;
@@ -102,17 +128,18 @@ export function parseExcelToQuestions(file: File, examId: string): Promise<Quest
           return {
             id: `q_import_${Date.now()}_${index}`,
             examId,
+            examPeriodId,
             stt: Number(row['STT'] || row['stt'] || index + 1),
             question: String(qText),
-            options: [String(opt1), String(opt2), String(opt3), String(opt4)],
+            options: [String(opt1), String(opt2), String(opt3), String(opt4)] as [string, string, string, string],
             correctAnswer: correctIndex,
             explanation,
             category: 'Nghiệp vụ chung',
-            difficulty: 'Trung bình'
+            difficulty: 'Trung bình' as 'Dễ' | 'Trung bình' | 'Khó'
           };
-        });
+        }).filter(q => q.question && q.question !== 'Câu hỏi ');
 
-        resolve(questions);
+        resolve({ questions, extractedTitle });
       } catch (err) {
         reject(err);
       }

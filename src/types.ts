@@ -11,6 +11,7 @@ export interface User {
 export interface Question {
   id: string;
   examId: string;
+  examPeriodId?: string; // Liên kết câu hỏi theo đợt thi / kỳ thi
   stt?: number;
   question: string;
   options: [string, string, string, string];
@@ -52,9 +53,9 @@ export interface Exam {
 export interface ExamPeriod {
   id: string;
   title: string;
-  type: 'periodic' | 'individual'; // Định kỳ hàng năm (2 đợt/năm) hoặc Riêng lẻ
+  type: 'periodic' | 'individual'; // Định kỳ hàng năm hoặc Riêng lẻ
   year: number;
-  periodNumber?: number; // 1 hoặc 2
+  periodNumber?: number;
   examId: string;
   startDate: string;
   endDate: string;

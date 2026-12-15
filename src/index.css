@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 @layer base {
-  body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  *, body, button, input, select, textarea {
+    font-family: 'Segoe UI', sans-serif !important;
   }
 }
+

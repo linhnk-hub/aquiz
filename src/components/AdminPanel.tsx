@@ -30,10 +30,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onUpdateUsers,
   onUpdateExamPeriods,
 }) => {
-  const [activeTab, setActiveTab] = useState<'exams' | 'questions' | 'periods' | 'users' | 'attempts' | 'feedbacks'>('exams');
+  const [activeTab, setActiveTab] = useState<'exams' | 'questions' | 'periods' | 'users' | 'attempts' | 'feedbacks'>('questions');
+  const [selectedPeriodId, setSelectedPeriodId] = useState<string>(examPeriods[0]?.id || '');
   const [selectedExamId, setSelectedExamId] = useState<string>(exams[0]?.id || '');
   const [importing, setImporting] = useState(false);
-  const [importMessage, setImportMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [importMessage, setImportMessage] = useState<{ type: 'success' | 'error' | 'warning'; text: string } | null>(null);
 
   // New Exam Modal state
   const [showNewExamModal, setShowNewExamModal] = useState(false);
@@ -76,13 +77,39 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (!selectedPeriodId) {
+      alert('Vui lòng chọn đợt thi trước khi upload câu hỏi.');
+      return;
+    }
+
+    const currentPeriod = examPeriods.find(p => p.id === selectedPeriodId);
+    const targetExamId = currentPeriod ? currentPeriod.examId : selectedExamId;
+
     setImporting(true);
     setImportMessage(null);
     try {
-      const parsed = await parseExcelToQuestions(file, selectedExamId);
-      const updated = [...questions.filter((q) => q.examId !== selectedExamId), ...parsed];
+      const result = await parseExcelToQuestions(file, targetExamId, selectedPeriodId);
+      const { questions: parsed, extractedTitle } = result;
+
+      // Cross check file name with extracted title or exam title
+      const fileNameNorm = file.name.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const titleNorm = extractedTitle.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const examTitleNorm = (exams.find(e => e.id === targetExamId)?.title || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+      let warningMsg = '';
+      if (!fileNameNorm.includes(titleNorm.substring(0, 5)) && !fileNameNorm.includes(examTitleNorm.substring(0, 5))) {
+        warningMsg = ` ⚠️ Cảnh báo: Tiêu đề môn thi trong file ("${extractedTitle}") có vẻ không khớp hoàn toàn với tên file upload ("${file.name}"). Vui lòng kiểm tra lại tránh nhầm lẫn!`;
+      }
+
+      // Filter existing questions for this period/exam and add new
+      const updated = [...questions.filter((q) => q.examPeriodId !== selectedPeriodId && q.examId !== targetExamId), ...parsed];
       onUpdateQuestions(updated);
-      setImportMessage({ type: 'success', text: `Nhập thành công ${parsed.length} câu hỏi từ file Excel vào đề thi!` });
+
+      if (warningMsg) {
+        setImportMessage({ type: 'warning', text: `Đã nạp ${parsed.length} câu hỏi thành công nhưng có cảnh báo:${warningMsg}` });
+      } else {
+        setImportMessage({ type: 'success', text: `Nhập thành công ${parsed.length} câu hỏi từ file Excel vào đợt thi!` });
+      }
     } catch (err: any) {
       setImportMessage({ type: 'error', text: `Lỗi đọc file Excel: ${err.message || 'Định dạng không hợp lệ'}` });
     } finally {
@@ -153,12 +180,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     };
 
     onUpdateExamPeriods([...examPeriods, newPeriod]);
+    setSelectedPeriodId(newPeriod.id);
     setShowNewPeriodModal(false);
     setPTitle('');
     setPNotes('');
   };
 
-  const currentExamQuestions = questions.filter((q) => q.examId === selectedExamId);
+  const currentPeriod = examPeriods.find(p => p.id === selectedPeriodId);
+  const currentPeriodQuestions = questions.filter((q) => q.examPeriodId === selectedPeriodId || (currentPeriod && q.examId === currentPeriod.examId));
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
@@ -169,9 +198,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <Shield className="w-3.5 h-3.5" />
             <span>Khu vực Quản trị Hệ thống (Admin)</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-black">Quản trị Đề thi & Dữ liệu Kỳ thi</h1>
+          <h1 className="text-2xl md:text-3xl font-black">Ngân hàng Câu hỏi theo Đợt thi</h1>
           <p className="text-red-100 text-xs md:text-sm mt-1">
-            Toàn quyền quản lý đề thi, kỳ thi định kỳ/riêng lẻ, nhập dữ liệu Excel, người dùng và phản hồi.
+            Quản lý ngân hàng câu hỏi phân theo từng kỳ thi, đợt thi định kỳ hoặc riêng lẻ.
           </p>
         </div>
 
@@ -181,14 +210,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             className="bg-white text-[#b22222] hover:bg-red-50 font-bold px-4 py-2.5 rounded-xl text-xs shadow-lg transition-all flex items-center space-x-1.5 shrink-0"
           >
             <Plus className="w-4 h-4" />
-            <span>Tạo đề thi</span>
+            <span>Tạo đề thi mới</span>
           </button>
           <button
             onClick={() => setShowNewPeriodModal(true)}
             className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow-lg transition-all flex items-center space-x-1.5 shrink-0"
           >
             <Calendar className="w-4 h-4" />
-            <span>Thêm đợt thi</span>
+            <span>Tạo đợt thi mới</span>
           </button>
         </div>
       </div>
@@ -196,22 +225,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* Tabs */}
       <div className="flex border-b border-gray-200 space-x-6 overflow-x-auto">
         <button
-          onClick={() => setActiveTab('exams')}
-          className={`pb-3 font-bold text-sm border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap ${
-            activeTab === 'exams' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
-          }`}
-        >
-          <FileText className="w-4 h-4" />
-          <span>Quản lý Đề thi ({exams.length})</span>
-        </button>
-        <button
           onClick={() => setActiveTab('questions')}
           className={`pb-3 font-bold text-sm border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap ${
             activeTab === 'questions' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
           }`}
         >
           <Upload className="w-4 h-4" />
-          <span>Ngân hàng câu hỏi & Excel</span>
+          <span>Ngân hàng câu hỏi theo đợt thi</span>
         </button>
         <button
           onClick={() => setActiveTab('periods')}
@@ -220,7 +240,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <Calendar className="w-4 h-4" />
-          <span>Dữ liệu kỳ thi ({examPeriods.length})</span>
+          <span>Quản lý Đợt thi ({examPeriods.length})</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('exams')}
+          className={`pb-3 font-bold text-sm border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap ${
+            activeTab === 'exams' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
+          }`}
+        >
+          <FileText className="w-4 h-4" />
+          <span>Cơ cấu Đề thi ({exams.length})</span>
         </button>
         <button
           onClick={() => setActiveTab('users')}
@@ -251,93 +280,43 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </button>
       </div>
 
-      {/* TAB 1: EXAMS */}
-      {activeTab === 'exams' && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {exams.map((exam) => {
-              const qCount = questions.filter((q) => q.examId === exam.id).length;
-              return (
-                <div key={exam.id} className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 space-y-4 flex flex-col justify-between">
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-start">
-                      <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
-                        {exam.code}
-                      </span>
-                      <button
-                        onClick={() => {
-                          if (confirm(`Bạn có chắc muốn xóa đề thi "${exam.title}"?`)) {
-                            onDeleteExam(exam.id);
-                          }
-                        }}
-                        className="text-gray-400 hover:text-red-600 p-1"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                    <h3 className="text-base font-black text-gray-900">{exam.title}</h3>
-                    <p className="text-xs text-gray-600 line-clamp-2">{exam.description}</p>
-                    <div className="bg-gray-50 p-3 rounded-xl text-xs space-y-1 text-gray-700">
-                      <p>• Thời gian: <b>{exam.timeLimitMinutes} phút</b> | Đạt: <b>{exam.passingScore}%</b></p>
-                      <p>• Số câu hỏi hiện có: <b className="text-[#006837]">{qCount} câu</b></p>
-                    </div>
-                  </div>
-
-                  <div className="pt-4 border-t border-gray-100 flex gap-2">
-                    <button
-                      onClick={() => {
-                        setSelectedExamId(exam.id);
-                        setActiveTab('questions');
-                      }}
-                      className="flex-1 bg-red-50 hover:bg-red-100 text-[#b22222] font-bold py-2 rounded-xl text-xs transition-colors"
-                    >
-                      Quản lý câu hỏi
-                    </button>
-                    <button
-                      onClick={() => exportQuestionsToExcel(questions.filter((q) => q.examId === exam.id), exam.title)}
-                      className="bg-emerald-50 hover:bg-emerald-100 text-[#006837] font-bold px-3 py-2 rounded-xl text-xs transition-colors flex items-center space-x-1"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Xuất Excel</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 2: QUESTIONS & EXCEL IMPORT */}
+      {/* TAB 1: QUESTIONS & EXCEL UPLOAD BY EXAM PERIOD */}
       {activeTab === 'questions' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-gray-100">
             <div>
-              <h2 className="text-lg font-black text-gray-900">Quản lý Ngân hàng Câu hỏi & Nhập Excel</h2>
+              <h2 className="text-lg font-black text-gray-900">Nạp & Quản lý Câu hỏi theo Đợt thi</h2>
               <p className="text-xs text-gray-500 mt-0.5">
-                Định dạng chuẩn Excel: <code className="bg-gray-100 px-1 py-0.5 rounded text-[#b22222]">STT | CÂU HỎI | ĐÁP ÁN 1 | ĐÁP ÁN 2 | ĐÁP ÁN 3 | ĐÁP ÁN 4 | ĐÁP ÁN ĐÚNG | TRÍCH DẪN NGUỒN CÂU HỎI</code>
+                Chọn đợt thi (hoặc tạo mới nếu chưa có) và upload file Excel chứa ngân hàng câu hỏi cập nhật kiến thức mới nhất.
               </p>
             </div>
 
             <div className="flex items-center space-x-3 w-full md:w-auto">
               <select
-                value={selectedExamId}
-                onChange={(e) => setSelectedExamId(e.target.value)}
+                value={selectedPeriodId}
+                onChange={(e) => setSelectedPeriodId(e.target.value)}
                 className="bg-white border border-gray-300 text-gray-800 text-sm rounded-xl px-4 py-2 outline-none font-semibold focus:ring-2 focus:ring-[#b22222]"
               >
-                {exams.map((ex) => (
-                  <option key={ex.id} value={ex.id}>
-                    {ex.code} - {ex.title}
+                {examPeriods.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title} ({p.year})
                   </option>
                 ))}
               </select>
+
+              <button
+                onClick={() => setShowNewPeriodModal(true)}
+                className="bg-emerald-50 text-[#006837] border border-emerald-300 px-3 py-2 rounded-xl text-xs font-bold hover:bg-emerald-100 whitespace-nowrap"
+              >
+                + Tạo đợt mới
+              </button>
             </div>
           </div>
 
           <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="space-y-1 text-center md:text-left">
-              <div className="text-sm font-bold text-gray-800">Tải file mẫu Excel hoặc Nạp dữ liệu câu hỏi</div>
-              <p className="text-xs text-gray-500">Hỗ trợ định dạng .xlsx theo đúng mẫu tiêu chuẩn.</p>
+              <div className="text-sm font-bold text-gray-800">Upload file Excel ngân hàng câu hỏi</div>
+              <p className="text-xs text-gray-500">Hệ thống sẽ tự động trích xuất tiêu đề môn thi và đối chiếu với tên file.</p>
             </div>
 
             <div className="flex flex-wrap gap-3">
@@ -349,9 +328,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <span>Tải file mẫu Excel</span>
               </button>
 
-              <label className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-5 py-2.5 rounded-xl text-xs cursor-pointer shadow-md flex items-center space-x-2 transition-all">
+              <label className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-5 py-2.5 rounded-xl text-xs cursor-pointer shadow-md flex items-center space-x-2 transition-all">
                 <Upload className="w-4 h-4" />
-                <span>{importing ? 'Đang đọc file...' : 'Nhập dữ liệu từ Excel'}</span>
+                <span>{importing ? 'Đang phân tích file...' : 'Upload file Excel đợt thi'}</span>
                 <input type="file" accept=".xlsx, .xls" onChange={handleFileUpload} className="hidden" />
               </label>
             </div>
@@ -359,9 +338,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
           {importMessage && (
             <div className={`p-4 rounded-xl text-xs flex items-center space-x-2 ${
-              importMessage.type === 'success' ? 'bg-emerald-50 border border-emerald-200 text-[#006837]' : 'bg-red-50 border border-red-200 text-[#b22222]'
+              importMessage.type === 'success' ? 'bg-emerald-50 border border-emerald-200 text-[#006837]' :
+              importMessage.type === 'warning' ? 'bg-amber-50 border border-amber-300 text-amber-800' :
+              'bg-red-50 border border-red-200 text-[#b22222]'
             }`}>
-              {importMessage.type === 'success' ? <CheckCircle className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+              {importMessage.type === 'success' ? <CheckCircle className="w-4 h-4 shrink-0" /> :
+               importMessage.type === 'warning' ? <AlertCircle className="w-4 h-4 shrink-0" /> :
+               <AlertCircle className="w-4 h-4 shrink-0" />}
               <span>{importMessage.text}</span>
             </div>
           )}
@@ -369,19 +352,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div>
             <div className="flex justify-between items-center mb-4">
               <h3 className="font-bold text-gray-800 text-sm">
-                Danh sách câu hỏi trong đề ({currentExamQuestions.length} câu)
+                Danh sách câu hỏi trong đợt thi: <b className="text-[#b22222]">{currentPeriod?.title}</b> ({currentPeriodQuestions.length} câu)
               </h3>
             </div>
 
-            {currentExamQuestions.length === 0 ? (
+            {currentPeriodQuestions.length === 0 ? (
               <div className="text-center py-12 bg-gray-50 rounded-xl border border-dashed border-gray-300">
                 <FileText className="w-10 h-10 text-gray-300 mx-auto mb-2" />
-                <p className="text-sm font-semibold text-gray-600">Chưa có câu hỏi nào trong đề thi này.</p>
-                <p className="text-xs text-gray-400 mt-1">Hãy nhập file Excel để nạp câu hỏi.</p>
+                <p className="text-sm font-semibold text-gray-600">Chưa có câu hỏi nào trong đợt thi này.</p>
+                <p className="text-xs text-gray-400 mt-1">Hãy upload file Excel để nạp bộ câu hỏi cập nhật mới nhất cho đợt thi.</p>
               </div>
             ) : (
               <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
-                {currentExamQuestions.map((q, idx) => (
+                {currentPeriodQuestions.map((q, idx) => (
                   <div key={q.id} className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
                     <div className="flex justify-between items-start">
                       <span className="text-xs font-bold text-[#b22222]">Câu {idx + 1} (STT: {q.stt || idx + 1})</span>
@@ -421,14 +404,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       )}
 
-      {/* TAB 3: EXAM PERIODS (Dữ liệu kỳ thi định kỳ hàng năm & riêng lẻ) */}
+      {/* TAB 2: EXAM PERIODS */}
       {activeTab === 'periods' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
           <div className="flex justify-between items-center pb-6 border-b border-gray-100">
             <div>
-              <h2 className="text-lg font-black text-gray-900">Quản lý Dữ liệu Kỳ thi</h2>
+              <h2 className="text-lg font-black text-gray-900">Quản lý Đợt thi</h2>
               <p className="text-xs text-gray-500 mt-0.5">
-                Lưu trữ các đợt thi nghiệp vụ định kỳ hàng năm (2 đợt / năm) và các đợt thi riêng lẻ.
+                Các đợt thi nghiệp vụ định kỳ hàng năm (2 đợt/năm) và các đợt thi riêng lẻ.
               </p>
             </div>
             <button
@@ -436,7 +419,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
             >
               <Plus className="w-4 h-4" />
-              <span>Thêm đợt thi mới</span>
+              <span>Tạo đợt thi mới</span>
             </button>
           </div>
 
@@ -479,6 +462,54 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     }`}>
                       {period.status === 'active' ? 'Đang mở' : 'Sắp diễn ra'}
                     </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: EXAMS */}
+      {activeTab === 'exams' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {exams.map((exam) => {
+              const qCount = questions.filter((q) => q.examId === exam.id).length;
+              return (
+                <div key={exam.id} className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 space-y-4 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-start">
+                      <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
+                        {exam.code}
+                      </span>
+                      <button
+                        onClick={() => {
+                          if (confirm(`Bạn có chắc muốn xóa đề thi "${exam.title}"?`)) {
+                            onDeleteExam(exam.id);
+                          }
+                        }}
+                        className="text-gray-400 hover:text-red-600 p-1"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <h3 className="text-base font-black text-gray-900">{exam.title}</h3>
+                    <p className="text-xs text-gray-600 line-clamp-2">{exam.description}</p>
+                    <div className="bg-gray-50 p-3 rounded-xl text-xs space-y-1 text-gray-700">
+                      <p>• Thời gian: <b>{exam.timeLimitMinutes} phút</b> | Đạt: <b>{exam.passingScore}%</b></p>
+                      <p>• Số câu hỏi hiện có: <b className="text-[#006837]">{qCount} câu</b></p>
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-gray-100 flex gap-2">
+                    <button
+                      onClick={() => exportQuestionsToExcel(questions.filter((q) => q.examId === exam.id), exam.title)}
+                      className="w-full bg-emerald-50 hover:bg-emerald-100 text-[#006837] font-bold px-3 py-2 rounded-xl text-xs transition-colors flex items-center justify-center space-x-1"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Xuất Excel</span>
+                    </button>
                   </div>
                 </div>
               );
@@ -714,7 +745,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {showNewPeriodModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-red-100 p-6 space-y-4">
-            <h3 className="text-lg font-black text-gray-900">Thêm đợt thi mới</h3>
+            <h3 className="text-lg font-black text-gray-900">Tạo đợt thi mới</h3>
             <form onSubmit={handleCreatePeriod} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-1">Tên đợt thi *</label>
