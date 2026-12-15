@@ -42,9 +42,13 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
                     {period.type === 'periodic' ? `Định kỳ năm ${period.year} (Đợt ${period.periodNumber})` : 'Kỳ thi riêng lẻ'}
                   </span>
                   <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold ${
-                    period.status === 'active' ? 'bg-emerald-100 text-[#006837]' : 'bg-amber-100 text-amber-800'
+                    period.status === 'active'
+                      ? 'bg-emerald-100 text-[#006837]'
+                      : period.status === 'closed'
+                      ? 'bg-gray-200 text-gray-700'
+                      : 'bg-amber-100 text-amber-800'
                   }`}>
-                    {period.status === 'active' ? 'Đang mở' : 'Sắp diễn ra'}
+                    {period.status === 'active' ? 'Đang mở' : period.status === 'closed' ? 'Đã đóng' : 'Sắp diễn ra'}
                   </span>
                 </div>
 
@@ -58,7 +62,18 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
                 <div className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 text-xs space-y-1.5 text-gray-700">
                   <p className="flex items-center space-x-2">
                     <Clock className="w-4 h-4 text-gray-400 shrink-0" />
-                    <span>Thời gian: <b>{period.startDate}</b> đến <b>{period.endDate}</b></span>
+                    <span>
+                      Thời gian:{' '}
+                      {period.startDate && period.endDate ? (
+                        <><b>{period.startDate}</b> đến <b>{period.endDate}</b></>
+                      ) : period.startDate ? (
+                        <>Từ <b>{period.startDate}</b></>
+                      ) : period.endDate ? (
+                        <>Đến <b>{period.endDate}</b></>
+                      ) : (
+                        <b>Không giới hạn thời gian</b>
+                      )}
+                    </span>
                   </p>
                   {period.notes && <p className="text-gray-500 italic">• {period.notes}</p>}
                 </div>

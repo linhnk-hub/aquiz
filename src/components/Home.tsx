@@ -1,17 +1,14 @@
 import React, { useState } from 'react';
 import { Exam, User, Question } from '../types';
-import {
-  TARGET_AUDIENCE_SINGLE,
-  TARGET_AUDIENCE_GROUP_LABEL,
-  TARGET_AUDIENCE_GROUP_ITEMS,
-} from '../data/initialData';
 import { Search, Clock, Users, Play, FileText, CheckCircle2 } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
+import { AudienceSelect } from './AudienceSelect';
 
 interface HomeProps {
   exams: Exam[];
   questions: Question[];
   currentUser: User | null;
+  audienceOptions: string[];
   onStartExam: (exam: Exam) => void;
   onOpenAuth: () => void;
 }
@@ -20,6 +17,7 @@ export const Home: React.FC<HomeProps> = ({
   exams,
   questions,
   currentUser,
+  audienceOptions,
   onStartExam,
   onOpenAuth,
 }) => {
@@ -61,23 +59,15 @@ export const Home: React.FC<HomeProps> = ({
           />
         </div>
 
-        <div className="flex items-center space-x-3 w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
+        <div className="flex items-center space-x-3 w-full md:w-auto">
           <span className="text-xs font-bold text-gray-600 whitespace-nowrap">Đối tượng:</span>
-          <select
+          <AudienceSelect
             value={selectedAudience}
-            onChange={(e) => setSelectedAudience(e.target.value)}
-            className="bg-white border border-gray-300 text-gray-700 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
-          >
-            <option value="all">Tất cả đối tượng</option>
-            <option value={TARGET_AUDIENCE_SINGLE}>{TARGET_AUDIENCE_SINGLE}</option>
-            <optgroup label={TARGET_AUDIENCE_GROUP_LABEL}>
-              {TARGET_AUDIENCE_GROUP_ITEMS.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </optgroup>
-          </select>
+            onChange={setSelectedAudience}
+            audienceOptions={audienceOptions}
+            includeAllOption
+            className="flex-1 md:w-72"
+          />
         </div>
       </div>
 
@@ -109,9 +99,19 @@ export const Home: React.FC<HomeProps> = ({
                       <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
                         {exam.code}
                       </span>
-                      <span className="bg-emerald-50 text-[#006837] font-semibold text-xs px-2.5 py-1 rounded-md border border-emerald-200 flex items-center space-x-1">
+                      <span
+                        className={`font-semibold text-xs px-2.5 py-1 rounded-md border flex items-center space-x-1 ${
+                          exam.status === 'active'
+                            ? 'bg-emerald-50 text-[#006837] border-emerald-200'
+                            : exam.status === 'draft'
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : 'bg-gray-100 text-gray-600 border-gray-200'
+                        }`}
+                      >
                         <CheckCircle2 className="w-3 h-3" />
-                        <span>Đang mở</span>
+                        <span>
+                          {exam.status === 'active' ? 'Đang mở' : exam.status === 'draft' ? 'Bản nháp' : 'Đã đóng'}
+                        </span>
                       </span>
                     </div>
 

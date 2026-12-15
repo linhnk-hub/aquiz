@@ -94,8 +94,19 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </div>
 
-          {/* User profile / Auth + Mobile Hamburger */}
+          {/* Mobile Hamburger + User profile / Auth */}
           <div className="flex items-center space-x-2 sm:space-x-3">
+            {/* Mobile 3-bar Menu Button */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="Mở menu điều hướng"
+              aria-expanded={mobileMenuOpen}
+              className="md:hidden p-2 rounded-lg text-gray-700 hover:bg-red-50 hover:text-[#b22222] border border-gray-200 transition-colors"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+
             {currentUser ? (
               <div className="flex items-center space-x-2 sm:space-x-3 border-l pl-2 sm:pl-3 border-gray-200">
                 <div className="text-right max-w-[115px] sm:max-w-none">
@@ -146,17 +157,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span>Đăng nhập / Đăng ký</span>
               </button>
             )}
-
-            {/* Mobile 3-bar Menu Button */}
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-label="Mở menu điều hướng"
-              aria-expanded={mobileMenuOpen}
-              className="md:hidden p-2 rounded-lg text-gray-700 hover:bg-red-50 hover:text-[#b22222] border border-gray-200 transition-colors"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
           </div>
         </div>
       </div>

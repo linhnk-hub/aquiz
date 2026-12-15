@@ -58,8 +58,8 @@ export interface ExamPeriod {
   year: number;
   periodNumber?: number;
   examId?: string;
-  startDate: string;
-  endDate: string;
+  startDate?: string;
+  endDate?: string;
   status: 'active' | 'upcoming' | 'closed';
   notes?: string;
 }

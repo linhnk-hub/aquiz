@@ -69,7 +69,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
       <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div className="max-w-2xl">
           {badge && <div className="mb-3">{badge}</div>}
-          <h1 className="text-2xl md:text-4xl font-black tracking-tight text-white mb-2 drop-shadow-sm">
+          <h1 className="text-[1.2rem] md:text-[1.8rem] font-black tracking-tight text-white mb-2 drop-shadow-sm">
             {title}
           </h1>
           {subtitle && (

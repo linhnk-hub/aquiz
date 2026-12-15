@@ -1,6 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { User, Exam, Question, TestAttempt, Feedback, ExamPeriod } from './types';
-import { INITIAL_USERS, INITIAL_EXAMS, INITIAL_QUESTIONS, INITIAL_FEEDBACK, INITIAL_EXAM_PERIODS } from './data/initialData';
+import {
+  INITIAL_USERS,
+  INITIAL_EXAMS,
+  INITIAL_QUESTIONS,
+  INITIAL_FEEDBACK,
+  INITIAL_EXAM_PERIODS,
+  TARGET_AUDIENCE_SINGLE,
+  TARGET_AUDIENCE_GROUP_ITEMS,
+} from './data/initialData';
 import { Navbar } from './components/Navbar';
 import { AuthModal } from './components/AuthModal';
 import { ProfileModal } from './components/ProfileModal';
@@ -85,6 +93,19 @@ export default function App() {
   const [examPeriods, setExamPeriods] = useState<ExamPeriod[]>(() => {
     const saved = localStorage.getItem('aquiz_exam_periods');
     return saved ? JSON.parse(saved) : INITIAL_EXAM_PERIODS;
+  });
+
+  const [audienceOptions, setAudienceOptions] = useState<string[]>(() => {
+    const saved = localStorage.getItem('aquiz_audiences');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch {
+        // ignore invalid local cache
+      }
+    }
+    return [TARGET_AUDIENCE_SINGLE, ...TARGET_AUDIENCE_GROUP_ITEMS];
   });
 
   const [cloudUsersReady, setCloudUsersReady] = useState(false);
@@ -246,6 +267,22 @@ export default function App() {
           (err) => reportSyncFailure(err, OperationType.LIST, 'exam_periods')
         )
       );
+
+      unsubscribes.push(
+        onSnapshot(
+          doc(db, 'system_meta', 'audiences'),
+          (snap) => {
+            if (snap.metadata.fromCache && !snap.exists()) return;
+            if (snap.exists()) {
+              const data = snap.data() as { items?: unknown };
+              if (Array.isArray(data?.items)) {
+                setAudienceOptions(data.items.filter((item): item is string => typeof item === 'string'));
+              }
+            }
+          },
+          (err) => reportSyncFailure(err, OperationType.GET, 'system_meta/audiences')
+        )
+      );
     }
 
     initAndSubscribe();
@@ -305,6 +342,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('aquiz_exam_periods', JSON.stringify(examPeriods));
   }, [examPeriods]);
+
+  useEffect(() => {
+    localStorage.setItem('aquiz_audiences', JSON.stringify(audienceOptions));
+  }, [audienceOptions]);
 
   const logAndFlagWriteError = (err: unknown, op: OperationType, path: string) => {
     const info = buildFirestoreErrorInfo(err, op, path);
@@ -388,20 +429,31 @@ export default function App() {
     );
   };
 
+  const stripUndefined = <T extends Record<string, any>>(obj: T): T => {
+    return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T;
+  };
+
   const handleUpdateExamPeriods = async (newPeriods: ExamPeriod[]) => {
+    const normalizedPeriods = newPeriods.map((p) =>
+      stripUndefined({
+        ...p,
+        startDate: p.startDate ?? '',
+        endDate: p.endDate ?? '',
+      })
+    );
     const oldById = new Map<string, ExamPeriod>(examPeriods.map((p) => [p.id, p]));
-    const newIds = new Set(newPeriods.map((p) => p.id));
+    const newIds = new Set(normalizedPeriods.map((p) => p.id));
     const removedIds = examPeriods.filter((p) => !newIds.has(p.id)).map((p) => p.id);
-    const changedPeriods = newPeriods.filter((p) => {
+    const changedPeriods = normalizedPeriods.filter((p) => {
       const prev = oldById.get(p.id);
       return !prev || JSON.stringify(prev) !== JSON.stringify(p);
     });
 
-    setExamPeriods(newPeriods);
+    setExamPeriods(normalizedPeriods);
 
     try {
       const batch = writeBatch(db);
-      changedPeriods.forEach((p) => batch.set(doc(db, 'exam_periods', p.id), p));
+      changedPeriods.forEach((p) => batch.set(doc(db, 'exam_periods', p.id), stripUndefined(p)));
       removedIds.forEach((id) => batch.delete(doc(db, 'exam_periods', id)));
       await batch.commit();
       setCloudSyncError(null);
@@ -430,10 +482,35 @@ export default function App() {
   };
 
   const handleAddExam = (newExam: Exam) => {
-    setExams((prev) => [newExam, ...prev]);
-    setDoc(doc(db, 'exams', newExam.id), newExam).catch((err) =>
-      logAndFlagWriteError(err, OperationType.CREATE, `exams/${newExam.id}`)
+    const cleanExam = stripUndefined(newExam);
+    setExams((prev) => [cleanExam, ...prev]);
+    setDoc(doc(db, 'exams', cleanExam.id), cleanExam).catch((err) =>
+      logAndFlagWriteError(err, OperationType.CREATE, `exams/${cleanExam.id}`)
     );
+  };
+
+  const handleUpdateExam = async (updatedExam: Exam) => {
+    const cleanExam = stripUndefined(updatedExam);
+    setExams((prev) => prev.map((e) => (e.id === cleanExam.id ? cleanExam : e)));
+    try {
+      await setDoc(doc(db, 'exams', cleanExam.id), cleanExam);
+      setCloudSyncError(null);
+    } catch (err) {
+      logAndFlagWriteError(err, OperationType.UPDATE, `exams/${cleanExam.id}`);
+    }
+  };
+
+  const handleUpdateAudiences = async (newAudiences: string[]) => {
+    setAudienceOptions(newAudiences);
+    try {
+      await setDoc(doc(db, 'system_meta', 'audiences'), {
+        items: newAudiences,
+        updatedAt: new Date().toISOString(),
+      });
+      setCloudSyncError(null);
+    } catch (err) {
+      logAndFlagWriteError(err, OperationType.WRITE, 'system_meta/audiences');
+    }
   };
 
   const handleDeleteExam = async (examId: string) => {
@@ -573,13 +650,16 @@ export default function App() {
             attempts={attempts}
             feedbacks={feedbacks}
             examPeriods={examPeriods}
+            audienceOptions={audienceOptions}
             onAddExam={handleAddExam}
+            onUpdateExam={handleUpdateExam}
             onUpdateQuestions={handleUpdateQuestions}
             onDeleteExam={handleDeleteExam}
             onUpdateUsers={handleUpdateUsers}
             onDeleteUser={handleDeleteUser}
             onDeleteFeedback={handleDeleteFeedback}
             onUpdateExamPeriods={handleUpdateExamPeriods}
+            onUpdateAudiences={handleUpdateAudiences}
           />
         ) : activeTab === 'periods' ? (
           <ExamPeriodsView
@@ -601,6 +681,7 @@ export default function App() {
             exams={exams}
             questions={questions}
             currentUser={currentUser}
+            audienceOptions={audienceOptions}
             onStartExam={handleStartExam}
             onOpenAuth={() => setIsAuthOpen(true)}
           />

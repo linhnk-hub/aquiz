@@ -40,6 +40,17 @@ service cloud.firestore {
         && data.seededAt.size() <= 64;
     }
 
+    function isValidAudienceConfig(data) {
+      return data.keys().hasAll(['items', 'updatedAt'])
+        && data.keys().hasOnly(['items', 'updatedAt'])
+        && data.items is list
+        && data.items.size() <= 100
+        && (data.items.size() == 0 || (data.items[0] is string && data.items[0].size() >= 1 && data.items[0].size() <= 200))
+        && data.updatedAt is string
+        && data.updatedAt.size() >= 10
+        && data.updatedAt.size() <= 64;
+    }
+
     function isValidUser(data, userId) {
       return data.keys().hasAll(['id', 'email', 'fullName', 'branch', 'role', 'createdAt'])
         && data.keys().hasOnly(['id', 'email', 'fullName', 'phone', 'branch', 'role', 'createdAt'])
@@ -121,7 +132,7 @@ service cloud.firestore {
     }
 
     function isValidExamPeriod(data, periodId) {
-      return data.keys().hasAll(['id', 'title', 'type', 'year', 'startDate', 'endDate', 'status'])
+      return data.keys().hasAll(['id', 'title', 'type', 'year', 'status'])
         && data.keys().hasOnly(['id', 'title', 'type', 'year', 'periodNumber', 'examId', 'startDate', 'endDate', 'status', 'notes'])
         && data.id == periodId
         && isValidId(data.id)
@@ -130,8 +141,8 @@ service cloud.firestore {
         && data.year is int && data.year >= 2000 && data.year <= 2100
         && (!('periodNumber' in data) || (data.periodNumber is int && data.periodNumber >= 1 && data.periodNumber <= 12))
         && (!('examId' in data) || data.examId == '' || isValidId(data.examId))
-        && data.startDate is string && data.startDate.size() >= 4 && data.startDate.size() <= 64
-        && data.endDate is string && data.endDate.size() >= 4 && data.endDate.size() <= 64
+        && (!('startDate' in data) || (data.startDate is string && data.startDate.size() <= 64))
+        && (!('endDate' in data) || (data.endDate is string && data.endDate.size() <= 64))
         && data.status in ['active', 'upcoming', 'closed']
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000));
     }
@@ -179,11 +190,14 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
-    // One-time seed metadata
+    // One-time seed metadata & audience configuration
     match /system_meta/{docId} {
       allow get: if isValidId(docId);
-      allow create: if isValidId(docId) && docId == 'seed_v1' && isValidSystemMeta(incoming());
-      allow list, update, delete: if false;
+      allow create: if isValidId(docId)
+        && ((docId == 'seed_v1' && isValidSystemMeta(incoming()))
+          || (docId == 'audiences' && isValidAudienceConfig(incoming())));
+      allow update: if docId == 'audiences' && isValidAudienceConfig(incoming());
+      allow list, delete: if false;
     }
 
     // Users (synced across devices; root admin protected from deletion or demotion)
