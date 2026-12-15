@@ -46,7 +46,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <BookOpen className="w-4 h-4 text-[#006837]" />
-              <span>Trang chủ & Đề thi</span>
+              <span>Trang chủ</span>
             </button>
 
             {currentUser && (
@@ -103,7 +103,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="bg-[#b22222] hover:bg-[#991b1b] text-white px-5 py-2.5 rounded-lg text-sm font-bold shadow-md transition-all flex items-center space-x-2"
               >
                 <UserIcon className="w-4 h-4" />
-                <span>Đăng nhập / Đăng ký (@agribank.com.vn)</span>
+                <span>Đăng nhập / Đăng ký</span>
               </button>
             )}
           </div>

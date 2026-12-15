@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Exam, User, Question } from '../types';
-import { Search, Clock, Award, Users, BookOpen, ChevronRight, Play, FileText, CheckCircle2 } from 'lucide-react';
+import { Search, Clock, Users, BookOpen, ChevronRight, Play, FileText, CheckCircle2 } from 'lucide-react';
 
 interface HomeProps {
   exams: Exam[];
@@ -40,15 +40,12 @@ export const Home: React.FC<HomeProps> = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
       {/* Hero Banner */}
       <div className="bg-gradient-to-r from-[#b22222] via-[#a01818] to-[#006837] rounded-2xl shadow-xl text-white p-8 md:p-12 relative overflow-hidden">
-        <div className="absolute right-0 bottom-0 opacity-10 transform translate-x-10 translate-y-10">
-          <Award className="w-96 h-96" />
-        </div>
         <div className="relative z-10 max-w-2xl">
           <h1 className="text-3xl md:text-5xl font-black tracking-tight mb-4">
             AQuiz - Ôn thi nghiệp vụ
           </h1>
           <p className="text-red-100 text-sm md:text-base leading-relaxed mb-6">
-            Hệ thống ôn luyện và kiểm tra trắc nghiệm trực tuyến chuyên nghiệp.
+            Hệ thống ôn luyện và kiểm tra trắc nghiệm trực tuyến.
           </p>
           {!currentUser && (
             <button

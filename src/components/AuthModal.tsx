@@ -22,7 +22,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [branch, setBranch] = useState('Chi nhánh Hà Nội');
+  const [branch, setBranch] = useState('');
   const [error, setError] = useState('');
 
   if (!isOpen) return null;
@@ -76,7 +76,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           id: `usr_${Date.now()}`,
           email: email.toLowerCase(),
           fullName: email.split('@')[0].replace('.', ' ').toUpperCase(),
-          branch: 'Chi nhánh chính',
+          branch: '',
           role: email.toLowerCase() === 'admin@agribank.com.vn' ? 'admin' : 'user',
           createdAt: new Date().toISOString().split('T')[0],
         };
@@ -91,16 +91,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
-  const fillDemo = (isAdmin: boolean) => {
-    if (isAdmin) {
-      setEmail('admin@agribank.com.vn');
-      setPassword('123456');
-    } else {
-      setEmail('nguyenvana@agribank.com.vn');
-      setPassword('123456');
-    }
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
       <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-red-100">
@@ -112,36 +102,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           >
             <X className="w-5 h-5" />
           </button>
-          <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center text-white font-bold text-2xl mb-3 border border-white/20">
-            🌾
-          </div>
-          <h2 className="text-xl font-black">
-            {isRegister ? 'Đăng ký tài khoản aQuiz' : 'Đăng nhập hệ thống aQuiz'}
+          <h2 className="text-xl font-black pt-2">
+            {isRegister ? 'Đăng ký tài khoản AQuiz' : 'Đăng nhập hệ thống AQuiz'}
           </h2>
-          <p className="text-red-100 text-xs mt-1">
-            Hệ thống ôn thi nghiệp vụ • Yêu cầu email @agribank.com.vn
-          </p>
-        </div>
-
-        {/* Quick Demo buttons */}
-        <div className="bg-red-50 px-6 py-3 border-b border-red-100 flex justify-between items-center text-xs">
-          <span className="text-gray-600 font-medium">Tài khoản mẫu nhanh:</span>
-          <div className="space-x-2">
-            <button
-              type="button"
-              onClick={() => fillDemo(true)}
-              className="bg-white text-[#b22222] border border-red-200 px-2.5 py-1 rounded font-bold hover:bg-red-100"
-            >
-              Admin
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemo(false)}
-              className="bg-white text-[#006837] border border-emerald-200 px-2.5 py-1 rounded font-bold hover:bg-emerald-50"
-            >
-              Thí sinh
-            </button>
-          </div>
         </div>
 
         {/* Form */}
@@ -219,12 +182,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Đơn vị / Chi nhánh</label>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Mã chi nhánh IPCAS (không bắt buộc)</label>
                 <div className="relative">
                   <Building className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
                   <input
                     type="text"
-                    placeholder="Chi nhánh..."
+                    placeholder="Mã chi nhánh..."
                     value={branch}
                     onChange={(e) => setBranch(e.target.value)}
                     className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222] outline-none"
@@ -238,7 +201,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             type="submit"
             className="w-full bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-lg shadow-md transition-all text-sm mt-2"
           >
-            {isRegister ? 'Đăng ký tài khoản' : 'Đăng nhập vào thi'}
+            {isRegister ? 'Đăng ký tài khoản' : 'Đăng nhập'}
           </button>
 
           <div className="text-center pt-2">
