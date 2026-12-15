@@ -1,0 +1,90 @@
+import React, { useId } from 'react';
+
+interface HeroBannerProps {
+  title: string;
+  subtitle?: string;
+  badge?: React.ReactNode;
+  actions?: React.ReactNode;
+}
+
+export const HeroBanner: React.FC<HeroBannerProps> = ({
+  title,
+  subtitle,
+  badge,
+  actions,
+}) => {
+  const uid = useId().replace(/:/g, '');
+  const wave1Id = `wave1_${uid}`;
+  const wave2Id = `wave2_${uid}`;
+  const wave3Id = `wave3_${uid}`;
+  const blurId = `waveBlur_${uid}`;
+
+  return (
+    <div className="bg-gradient-to-r from-[#8b0000] via-[#b22222] to-white rounded-2xl shadow-md border border-red-100 p-8 md:p-10 relative overflow-hidden">
+      {/* Soft Blurred Flowing Waves Abstract Background */}
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute inset-0 w-full h-full blur-sm"
+        viewBox="0 0 1200 320"
+        preserveAspectRatio="none"
+        fill="none"
+      >
+        <defs>
+          <filter id={blurId} x="-10%" y="-20%" width="120%" height="140%">
+            <feGaussianBlur stdDeviation="16" />
+          </filter>
+          <linearGradient id={wave1Id} x1="0" y1="80" x2="1200" y2="300" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.16" />
+            <stop offset="50%" stopColor="#ffffff" stopOpacity="0.34" />
+            <stop offset="100%" stopColor="#b22222" stopOpacity="0.12" />
+          </linearGradient>
+          <linearGradient id={wave2Id} x1="120" y1="120" x2="1200" y2="320" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#fecaca" stopOpacity="0.10" />
+            <stop offset="55%" stopColor="#fca5a5" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#8b0000" stopOpacity="0.14" />
+          </linearGradient>
+          <linearGradient id={wave3Id} x1="0" y1="0" x2="1200" y2="240" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.06" />
+            <stop offset="65%" stopColor="#ffffff" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#dc2626" stopOpacity="0.08" />
+          </linearGradient>
+        </defs>
+
+        <g filter={`url(#${blurId})`}>
+          <path
+            d="M-40 245 C 220 145, 480 315, 780 185 C 970 105, 1110 165, 1240 85 L 1240 340 L -40 340 Z"
+            fill={`url(#${wave1Id})`}
+          />
+          <path
+            d="M-40 285 C 290 215, 560 335, 870 230 C 1030 175, 1140 210, 1240 165 L 1240 340 L -40 340 Z"
+            fill={`url(#${wave2Id})`}
+          />
+          <path
+            d="M160 -20 C 420 95, 670 -10, 950 95 C 1090 148, 1170 90, 1240 55 L 1240 -20 Z"
+            fill={`url(#${wave3Id})`}
+          />
+        </g>
+      </svg>
+
+      <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+        <div className="max-w-2xl">
+          {badge && <div className="mb-3">{badge}</div>}
+          <h1 className="text-2xl md:text-4xl font-black tracking-tight text-white mb-2 drop-shadow-sm">
+            {title}
+          </h1>
+          {subtitle && (
+            <p className="text-red-50 text-xs md:text-sm leading-relaxed font-medium drop-shadow-xs">
+              {subtitle}
+            </p>
+          )}
+        </div>
+
+        {actions && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {actions}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

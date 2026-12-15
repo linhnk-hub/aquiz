@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Exam, User, Question } from '../types';
-import { Search, Clock, Users, BookOpen, Play, FileText, CheckCircle2 } from 'lucide-react';
+import { Search, Clock, Users, Play, FileText, CheckCircle2 } from 'lucide-react';
+import { HeroBanner } from './HeroBanner';
 
 interface HomeProps {
   exams: Exam[];
@@ -38,17 +39,10 @@ export const Home: React.FC<HomeProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
-      {/* Hero Banner - Burgundy to Light Red Gradient */}
-      <div className="bg-gradient-to-r from-[#8b0000] via-[#b22222] to-[#f8d7da] rounded-2xl shadow-md p-8 md:p-12 relative overflow-hidden">
-        <div className="max-w-2xl">
-          <h1 className="text-3xl md:text-5xl font-black tracking-tight text-white mb-4 drop-shadow-sm">
-            AQuiz
-          </h1>
-          <p className="text-red-100 text-sm md:text-base leading-relaxed font-medium">
-            Hệ thống ôn luyện và kiểm tra trắc nghiệm trực tuyến.
-          </p>
-        </div>
-      </div>
+      <HeroBanner
+        title="AQuiz"
+        subtitle="Hệ thống ôn luyện và kiểm tra trắc nghiệm trực tuyến."
+      />
 
       {/* Filter & Search Bar */}
       <div className="bg-white rounded-xl shadow-sm border border-red-100 p-6 flex flex-col md:flex-row gap-4 justify-between items-center">
@@ -82,9 +76,8 @@ export const Home: React.FC<HomeProps> = ({
       {/* Exam Grid */}
       <div>
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-black text-gray-800 flex items-center space-x-2">
-            <BookOpen className="w-5 h-5 text-[#b22222]" />
-            <span>Danh sách Đề thi Nghiệp vụ ({filteredExams.length})</span>
+          <h2 className="text-xl font-black text-gray-800">
+            Danh sách Đề thi Nghiệp vụ ({filteredExams.length})
           </h2>
         </div>
 

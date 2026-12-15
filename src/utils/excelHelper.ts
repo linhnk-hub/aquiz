@@ -112,13 +112,15 @@ export function parseExcelToQuestions(file: File, examId: string, examPeriodId?:
             return '';
           };
 
-          const qText = findVal(['CÂU HỎI', 'CAU HOI', 'QUESTION']) || `Câu hỏi ${index + 1}`;
-          const opt1 = findVal(['ĐÁP ÁN 1', 'DAP AN 1', 'OPT1', 'A']) || '';
-          const opt2 = findVal(['ĐÁP ÁN 2', 'DAP AN 2', 'OPT2', 'B']) || '';
-          const opt3 = findVal(['ĐÁP ÁN 3', 'DAP AN 3', 'OPT3', 'C']) || '';
-          const opt4 = findVal(['ĐÁP ÁN 4', 'DAP AN 4', 'OPT4', 'D']) || '';
+          const qText = String(findVal(['CÂU HỎI', 'CAU HOI', 'QUESTION']) || `Câu hỏi ${index + 1}`).trim().slice(0, 4000);
+          const opt1 = String(findVal(['ĐÁP ÁN 1', 'DAP AN 1', 'OPT1', 'A']) || '').trim().slice(0, 1000);
+          const opt2 = String(findVal(['ĐÁP ÁN 2', 'DAP AN 2', 'OPT2', 'B']) || '').trim().slice(0, 1000);
+          const opt3 = String(findVal(['ĐÁP ÁN 3', 'DAP AN 3', 'OPT3', 'C']) || '').trim().slice(0, 1000);
+          const opt4 = String(findVal(['ĐÁP ÁN 4', 'DAP AN 4', 'OPT4', 'D']) || '').trim().slice(0, 1000);
           const rawCorrect = String(findVal(['ĐÁP ÁN ĐÚNG', 'DAP AN DUNG', 'CORRECT']) || 'A').trim().toUpperCase();
-          const explanation = String(findVal(['TRÍCH DẪN', 'NGUỒN', 'GIẢI THÍCH', 'EXPLANATION']) || 'Theo quy định nghiệp vụ');
+          const explanation = String(findVal(['TRÍCH DẪN', 'NGUỒN', 'GIẢI THÍCH', 'EXPLANATION']) || 'Theo quy định nghiệp vụ').trim().slice(0, 4000);
+          const rawStt = Number(row['STT'] ?? row['stt']);
+          const stt = Number.isInteger(rawStt) && rawStt >= 0 && rawStt <= 20000 ? rawStt : index + 1;
 
           let correctIndex = 0;
           if (rawCorrect.includes('B') || rawCorrect === '2') correctIndex = 1;
@@ -129,15 +131,15 @@ export function parseExcelToQuestions(file: File, examId: string, examPeriodId?:
             id: `q_import_${Date.now()}_${index}`,
             examId,
             examPeriodId,
-            stt: Number(row['STT'] || row['stt'] || index + 1),
-            question: String(qText),
-            options: [String(opt1), String(opt2), String(opt3), String(opt4)] as [string, string, string, string],
+            stt,
+            question: qText || `Câu hỏi ${index + 1}`,
+            options: [opt1, opt2, opt3, opt4] as [string, string, string, string],
             correctAnswer: correctIndex,
             explanation,
             category: 'Nghiệp vụ chung',
             difficulty: 'Trung bình' as 'Dễ' | 'Trung bình' | 'Khó'
           };
-        }).filter(q => q.question && q.question !== 'Câu hỏi ');
+        }).filter(q => q.question && q.question !== 'Câu hỏi');
 
         resolve({ questions, extractedTitle });
       } catch (err) {

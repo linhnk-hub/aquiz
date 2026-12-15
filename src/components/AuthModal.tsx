@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { User } from '../types';
 import { Mail, Lock, Phone, User as UserIcon, Building, X, AlertCircle } from 'lucide-react';
+import { db } from '../firebase/firebase';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onLogin: (user: User) => void;
+  onLogin: (user: User, isNewUser?: boolean) => void;
   users: User[];
   onRegister: (user: User) => void;
 }
@@ -24,10 +26,34 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [phone, setPhone] = useState('');
   const [branch, setBranch] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const findUserByEmailFromCloudOrLocal = async (fullEmail: string): Promise<User | undefined> => {
+    try {
+      const q = query(collection(db, 'users'), where('email', '==', fullEmail));
+      const snap = await getDocs(q);
+      if (!snap.empty) {
+        const docs = snap.docs.map(d => d.data() as User);
+        // Prefer usr_admin or the doc with a non-default updated record
+        return docs.find(d => d.id === 'usr_admin') || docs[0];
+      }
+      // Also check case-insensitive in case stored with uppercase
+      const allSnap = await getDocs(collection(db, 'users'));
+      if (!allSnap.empty) {
+        const match = allSnap.docs
+          .map(d => d.data() as User)
+          .find(u => u.email.toLowerCase() === fullEmail);
+        if (match) return match;
+      }
+    } catch {
+      // Fallback to local state if offline
+    }
+    return users.find((u) => u.email.toLowerCase() === fullEmail);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -38,57 +64,68 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
     const fullEmail = `${cleanPrefix}@agribank.com.vn`;
 
-    if (isRegister) {
-      if (!fullName.trim()) {
-        setError('Vui lòng nhập họ và tên.');
-        return;
-      }
-      if (password.length < 5) {
-        setError('Mật khẩu phải có ít nhất 5 ký tự.');
-        return;
-      }
+    setSubmitting(true);
+    try {
+      if (isRegister) {
+        if (!fullName.trim()) {
+          setError('Vui lòng nhập họ và tên.');
+          return;
+        }
+        if (password.length < 5) {
+          setError('Mật khẩu phải có ít nhất 5 ký tự.');
+          return;
+        }
 
-      const existing = users.find((u) => u.email.toLowerCase() === fullEmail);
-      if (existing) {
-        setError('Email này đã được đăng ký trên hệ thống.');
-        return;
-      }
+        const existing = await findUserByEmailFromCloudOrLocal(fullEmail);
+        if (existing) {
+          setError('Email này đã được đăng ký trên hệ thống.');
+          return;
+        }
 
-      const isAdmin = fullEmail === 'linhnguyenkhanh3@agribank.com.vn' || fullEmail === 'admin@agribank.com.vn';
+        const isAdmin = fullEmail === 'linhnguyenkhanh3@agribank.com.vn';
 
-      const newUser: User = {
-        id: `usr_${Date.now()}`,
-        email: fullEmail,
-        fullName,
-        phone,
-        branch,
-        role: isAdmin ? 'admin' : 'user',
-        createdAt: new Date().toISOString().split('T')[0],
-      };
-
-      onRegister(newUser);
-      onLogin(newUser);
-      onClose();
-    } else {
-      let found = users.find((u) => u.email.toLowerCase() === fullEmail);
-      if (!found) {
-        const isAdmin = fullEmail === 'linhnguyenkhanh3@agribank.com.vn' || fullEmail === 'admin@agribank.com.vn';
         const newUser: User = {
-          id: `usr_${Date.now()}`,
+          id: isAdmin ? 'usr_admin' : `usr_${cleanPrefix.replace(/[^a-z0-9]/g, '_')}_${Date.now()}`,
           email: fullEmail,
-          fullName: cleanPrefix.replace('.', ' ').toUpperCase(),
-          branch: '',
+          fullName: fullName.trim(),
+          phone: phone.trim(),
+          branch: branch.trim(),
           role: isAdmin ? 'admin' : 'user',
           createdAt: new Date().toISOString().split('T')[0],
         };
-        onRegister(newUser);
-        onLogin(newUser);
-        onClose();
-        return;
-      }
 
-      onLogin(found);
-      onClose();
+        onRegister(newUser);
+        onLogin(newUser, true);
+        onClose();
+      } else {
+        const found = await findUserByEmailFromCloudOrLocal(fullEmail);
+        if (!found) {
+          const isAdmin = fullEmail === 'linhnguyenkhanh3@agribank.com.vn';
+          const newUser: User = {
+            id: isAdmin ? 'usr_admin' : `usr_${cleanPrefix.replace(/[^a-z0-9]/g, '_')}_${Date.now()}`,
+            email: fullEmail,
+            fullName: cleanPrefix.replace('.', ' ').toUpperCase(),
+            branch: '',
+            role: isAdmin ? 'admin' : 'user',
+            createdAt: new Date().toISOString().split('T')[0],
+          };
+          onRegister(newUser);
+          onLogin(newUser, true);
+          onClose();
+          return;
+        }
+
+        // Ensure root admin always keeps admin role
+        const syncedUser: User =
+          found.email.toLowerCase() === 'linhnguyenkhanh3@agribank.com.vn' && found.role !== 'admin'
+            ? { ...found, role: 'admin' }
+            : found;
+
+        onLogin(syncedUser, false);
+        onClose();
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -196,9 +233,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           <button
             type="submit"
-            className="w-full bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-lg shadow-md transition-all text-sm mt-2"
+            disabled={submitting}
+            className="w-full bg-[#b22222] hover:bg-[#991b1b] disabled:opacity-60 text-white font-bold py-2.5 rounded-lg shadow-md transition-all text-sm mt-2"
           >
-            {isRegister ? 'Đăng ký tài khoản' : 'Đăng nhập'}
+            {submitting
+              ? 'Đang xử lý...'
+              : isRegister
+                ? 'Đăng ký tài khoản'
+                : 'Đăng nhập'}
           </button>
 
           <div className="text-center pt-2">

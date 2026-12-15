@@ -1,6 +1,7 @@
 import React from 'react';
 import { ExamPeriod, Exam, User } from '../types';
 import { Calendar, Clock, Play } from 'lucide-react';
+import { HeroBanner } from './HeroBanner';
 
 interface ExamPeriodsViewProps {
   examPeriods: ExamPeriod[];
@@ -20,13 +21,10 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
 }) => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-[#b22222] to-[#006837] text-white p-8 rounded-2xl shadow-xl flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-black">Dữ liệu Kỳ thi Nghiệp vụ</h1>
-          <p className="text-red-100 text-xs mt-1">Danh sách các đợt thi định kỳ hàng năm và các đợt thi riêng lẻ.</p>
-        </div>
-      </div>
+      <HeroBanner
+        title="Dữ liệu Kỳ thi Nghiệp vụ"
+        subtitle="Danh sách các đợt thi định kỳ hàng năm và các đợt thi riêng lẻ."
+      />
 
       {/* Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

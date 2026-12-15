@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import { User, Feedback } from '../types';
 import { MessageSquare, X, Send } from 'lucide-react';
-import { db } from '../firebase/firebase';
-import { doc, setDoc } from 'firebase/firestore';
 
 interface FeedbackModalProps {
   isOpen: boolean;
@@ -32,14 +30,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
       userId: currentUser.id,
       userEmail: currentUser.email,
       userName: currentUser.fullName,
-      content,
+      content: content.trim(),
       type,
       createdAt: new Date().toISOString().split('T')[0],
       status: 'pending',
     };
 
     onAddFeedback(newFb);
-    setDoc(doc(db, 'feedbacks', newFb.id), newFb).catch(() => {});
 
     setSuccess(true);
     setTimeout(() => {

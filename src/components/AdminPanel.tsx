@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Exam, Question, User, TestAttempt, Feedback, ExamPeriod } from '../types';
 import { exportQuestionsToExcel, downloadSampleExcel, parseExcelToQuestions } from '../utils/excelHelper';
-import { Shield, Upload, Download, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar } from 'lucide-react';
+import { Upload, Download, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar } from 'lucide-react';
+import { HeroBanner } from './HeroBanner';
 
 interface AdminPanelProps {
   exams: Exam[];
@@ -11,7 +12,7 @@ interface AdminPanelProps {
   feedbacks: Feedback[];
   examPeriods: ExamPeriod[];
   onAddExam: (exam: Exam) => void;
-  onUpdateQuestions: (newQuestions: Question[]) => void;
+  onUpdateQuestions: (newQuestions: Question[]) => Promise<void> | void;
   onDeleteExam: (examId: string) => void;
   onUpdateUsers: (newUsers: User[]) => void;
   onDeleteUser: (userId: string) => void;
@@ -34,7 +35,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onDeleteFeedback,
   onUpdateExamPeriods,
 }) => {
-  const [activeTab, setActiveTab] = useState<'exams' | 'questions' | 'periods' | 'users' | 'attempts' | 'feedbacks'>('questions');
+  const [activeTab, setActiveTab] = useState<'questions' | 'periods' | 'users' | 'attempts' | 'feedbacks'>('questions');
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>(examPeriods[0]?.id || '');
   const [selectedExamId, setSelectedExamId] = useState<string>(exams[0]?.id || '');
   const [importing, setImporting] = useState(false);
@@ -107,7 +108,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
       // Filter existing questions for this period/exam and add new
       const updated = [...questions.filter((q) => q.examPeriodId !== selectedPeriodId && q.examId !== targetExamId), ...parsed];
-      onUpdateQuestions(updated);
+      await onUpdateQuestions(updated);
 
       if (warningMsg) {
         setImportMessage({ type: 'warning', text: `Đã nạp ${parsed.length} câu hỏi thành công nhưng có cảnh báo:${warningMsg}` });
@@ -115,7 +116,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         setImportMessage({ type: 'success', text: `Nhập thành công ${parsed.length} câu hỏi từ file Excel vào đợt thi!` });
       }
     } catch (err: any) {
-      setImportMessage({ type: 'error', text: `Lỗi đọc file Excel: ${err.message || 'Định dạng không hợp lệ'}` });
+      const msg = String(err?.message || '');
+      if (msg.toLowerCase().includes('permission-denied') || msg.toLowerCase().includes('missing or insufficient permissions')) {
+        setImportMessage({
+          type: 'error',
+          text: 'Lỗi đồng bộ lên Firestore: Thiếu quyền ghi dữ liệu (permission-denied). Vui lòng cập nhật Rules trong file firestore.rules lên Firebase Console cho project aquiz26.',
+        });
+      } else {
+        setImportMessage({ type: 'error', text: `Lỗi nạp dữ liệu: ${msg || 'Định dạng không hợp lệ'}` });
+      }
     } finally {
       setImporting(false);
       e.target.value = '';
@@ -195,36 +204,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-[#b22222] to-[#8b0000] text-white p-8 rounded-2xl shadow-xl flex flex-col md:flex-row justify-between items-center gap-6">
-        <div>
-          <div className="inline-flex items-center space-x-2 bg-white/10 px-3 py-1 rounded-full text-xs font-bold mb-3 border border-white/20">
-            <Shield className="w-3.5 h-3.5" />
-            <span>Khu vực Quản trị Hệ thống (Admin)</span>
-          </div>
-          <h1 className="text-2xl md:text-3xl font-black">Ngân hàng Câu hỏi theo Đợt thi</h1>
-          <p className="text-red-100 text-xs md:text-sm mt-1">
-            Quản lý ngân hàng câu hỏi phân theo từng kỳ thi, đợt thi định kỳ hoặc riêng lẻ.
-          </p>
-        </div>
-
-        <div className="flex gap-2">
-          <button
-            onClick={() => setShowNewExamModal(true)}
-            className="bg-white text-[#b22222] hover:bg-red-50 font-bold px-4 py-2.5 rounded-xl text-xs shadow-lg transition-all flex items-center space-x-1.5 shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Tạo đề thi mới</span>
-          </button>
-          <button
-            onClick={() => setShowNewPeriodModal(true)}
-            className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow-lg transition-all flex items-center space-x-1.5 shrink-0"
-          >
-            <Calendar className="w-4 h-4" />
-            <span>Tạo đợt thi mới</span>
-          </button>
-        </div>
-      </div>
+      <HeroBanner
+        title="Quản trị hệ thống"
+        actions={
+          <>
+            <button
+              onClick={() => setShowNewExamModal(true)}
+              className="bg-white text-[#b22222] hover:bg-red-50 border border-red-200 font-bold px-4 py-2.5 rounded-xl text-xs shadow-lg transition-all flex items-center space-x-1.5 shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Tạo đề thi mới</span>
+            </button>
+            <button
+              onClick={() => setShowNewPeriodModal(true)}
+              className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow-lg transition-all flex items-center space-x-1.5 shrink-0"
+            >
+              <Calendar className="w-4 h-4" />
+              <span>Tạo đợt thi mới</span>
+            </button>
+          </>
+        }
+      />
 
       {/* Tabs */}
       <div className="flex border-b border-gray-200 space-x-6 overflow-x-auto">
@@ -235,7 +235,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <Upload className="w-4 h-4" />
-          <span>Ngân hàng câu hỏi theo đợt thi</span>
+          <span>Dữ liệu câu hỏi</span>
         </button>
         <button
           onClick={() => setActiveTab('periods')}
@@ -244,16 +244,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <Calendar className="w-4 h-4" />
-          <span>Quản lý Đợt thi ({examPeriods.length})</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('exams')}
-          className={`pb-3 font-bold text-sm border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap ${
-            activeTab === 'exams' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
-          }`}
-        >
-          <FileText className="w-4 h-4" />
-          <span>Cơ cấu Đề thi ({exams.length})</span>
+          <span>Quản lý kỳ thi ({examPeriods.length})</span>
         </button>
         <button
           onClick={() => setActiveTab('users')}
@@ -375,7 +366,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <button
                         onClick={() => {
                           const updated = questions.filter((item) => item.id !== q.id);
-                          onUpdateQuestions(updated);
+                          Promise.resolve(onUpdateQuestions(updated)).catch((err: any) => {
+                            const msg = String(err?.message || '');
+                            setImportMessage({
+                              type: 'error',
+                              text: msg.toLowerCase().includes('permission-denied')
+                                ? 'Không thể xóa câu hỏi trên Firestore: Thiếu quyền ghi dữ liệu (permission-denied).'
+                                : `Lỗi xóa câu hỏi: ${msg || 'Không thể đồng bộ'}`,
+                            });
+                          });
                         }}
                         className="text-gray-400 hover:text-red-600 p-1"
                       >
@@ -413,10 +412,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
           <div className="flex justify-between items-center pb-6 border-b border-gray-100">
             <div>
-              <h2 className="text-lg font-black text-gray-900">Quản lý Đợt thi</h2>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Các đợt thi nghiệp vụ định kỳ hàng năm (2 đợt/năm) và các đợt thi riêng lẻ.
-              </p>
+              <h2 className="text-lg font-black text-gray-900">Quản lý kỳ thi</h2>
             </div>
             <button
               onClick={() => setShowNewPeriodModal(true)}
@@ -474,77 +470,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       )}
 
-      {/* TAB 3: EXAMS */}
-      {activeTab === 'exams' && (
-        <div className="space-y-6">
-          <div className="bg-gradient-to-r from-red-50 to-emerald-50 border border-red-200 rounded-2xl p-6 space-y-3">
-            <h3 className="text-base font-black text-gray-900 flex items-center space-x-2">
-              <FileText className="w-5 h-5 text-[#b22222]" />
-              <span>Giải thích cơ cấu đề thi & Quy chế kiểm tra nghiệp vụ</span>
-            </h3>
-            <p className="text-xs text-gray-700 leading-relaxed">
-              Mỗi bộ đề kiểm tra nghiệp vụ tại hệ thống được xây dựng theo chuẩn chuyên môn nghiệp vụ thống nhất gồm 2 phần chính:
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-              <div className="bg-white p-4 rounded-xl border border-red-100 space-y-1">
-                <div className="font-bold text-[#b22222] text-xs">Phần 1: Chuyên môn nghiệp vụ (Chiếm đa số câu hỏi)</div>
-                <p className="text-xs text-gray-600">Tập trung vào các nghiệp vụ chuyên sâu theo từng vị trí (Tín dụng, Kế toán, Thanh toán quốc tế, Thẩm định, Kiểm tra giám sát, CNTT,...), quy chế cho vay, quản lý rủi ro và quy trình tác nghiệp thực tế.</p>
-              </div>
-              <div className="bg-white p-4 rounded-xl border border-emerald-100 space-y-1">
-                <div className="font-bold text-[#006837] text-xs">Phần 2: Kiến thức chung & Pháp luật</div>
-                <p className="text-xs text-gray-600">Bao gồm văn hóa doanh nghiệp, mô hình tổ chức Agribank, pháp luật ngân hàng, quy định bảo mật thông tin và định hướng chuyển đổi số.</p>
-              </div>
-            </div>
-            <div className="text-xs text-gray-600 pt-1">
-              • <b>Quy chế tính điểm:</b> Mỗi câu trả lời đúng được tính điểm tương đương. Điểm đạt yêu cầu tối thiểu là từ <b>50% trở lên</b> trên tổng số câu hỏi. Thời gian làm bài tiêu chuẩn từ 30 - 45 phút tùy theo đợt thi định kỳ.
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {exams.map((exam) => {
-              const qCount = questions.filter((q) => q.examId === exam.id).length;
-              return (
-                <div key={exam.id} className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 space-y-4 flex flex-col justify-between">
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-start">
-                      <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
-                        {exam.code}
-                      </span>
-                      <button
-                        onClick={() => {
-                          if (confirm(`Bạn có chắc muốn xóa đề thi "${exam.title}"?`)) {
-                            onDeleteExam(exam.id);
-                          }
-                        }}
-                        className="text-gray-400 hover:text-red-600 p-1"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                    <h3 className="text-base font-black text-gray-900">{exam.title}</h3>
-                    <p className="text-xs text-gray-600 line-clamp-2">{exam.description}</p>
-                    <div className="bg-gray-50 p-3 rounded-xl text-xs space-y-1 text-gray-700">
-                      <p>• Thời gian: <b>{exam.timeLimitMinutes} phút</b> | Đạt: <b>{exam.passingScore}%</b></p>
-                      <p>• Số câu hỏi hiện có: <b className="text-[#006837]">{qCount} câu</b></p>
-                    </div>
-                  </div>
-
-                  <div className="pt-4 border-t border-gray-100 flex gap-2">
-                    <button
-                      onClick={() => exportQuestionsToExcel(questions.filter((q) => q.examId === exam.id), exam.title)}
-                      className="w-full bg-emerald-50 hover:bg-emerald-100 text-[#006837] font-bold px-3 py-2 rounded-xl text-xs transition-colors flex items-center justify-center space-x-1"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Xuất Excel</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {/* TAB 4: USERS */}
       {activeTab === 'users' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
@@ -576,23 +501,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       </span>
                     </td>
                     <td className="p-3.5 flex items-center space-x-2">
-                      <button
-                        onClick={() => {
-                          const newRole: 'admin' | 'user' = u.role === 'admin' ? 'user' : 'admin';
-                          const updated = users.map(user => user.id === u.id ? { ...user, role: newRole } : user);
-                          onUpdateUsers(updated);
-                        }}
-                        className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-3 py-1.5 rounded-lg border border-gray-300"
-                      >
-                        Đổi quyền ({u.role === 'admin' ? 'Hạ xuống user' : 'Lên admin'})
-                      </button>
-                      <button
-                        onClick={() => onDeleteUser(u.id)}
-                        className="text-gray-400 hover:text-red-600 p-1.5"
-                        title="Xóa người dùng"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {u.email.toLowerCase() !== 'linhnguyenkhanh3@agribank.com.vn' ? (
+                        <>
+                          <button
+                            onClick={() => {
+                              const newRole: 'admin' | 'user' = u.role === 'admin' ? 'user' : 'admin';
+                              const updated = users.map(user => user.id === u.id ? { ...user, role: newRole } : user);
+                              onUpdateUsers(updated);
+                            }}
+                            className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-3 py-1.5 rounded-lg border border-gray-300"
+                          >
+                            Đổi quyền ({u.role === 'admin' ? 'Hạ xuống user' : 'Lên admin'})
+                          </button>
+                          <button
+                            onClick={() => onDeleteUser(u.id)}
+                            className="text-gray-400 hover:text-red-600 p-1.5"
+                            title="Xóa người dùng"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-xs text-gray-500 italic">Quản trị viên gốc</span>
+                      )}
                     </td>
                   </tr>
                 ))}

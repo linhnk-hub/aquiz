@@ -1,6 +1,7 @@
 import React from 'react';
 import { TestAttempt, User } from '../types';
-import { History, Award, CheckCircle2, XCircle, Clock, ArrowLeft } from 'lucide-react';
+import { History, ArrowLeft } from 'lucide-react';
+import { HeroBanner } from './HeroBanner';
 
 interface HistoryViewProps {
   attempts: TestAttempt[];
@@ -16,25 +17,26 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   const userAttempts = attempts.filter((att) => att.userId === currentUser.id);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 space-y-6 animate-fadeIn">
-      <div className="bg-gradient-to-r from-[#b22222] to-[#006837] text-white p-8 rounded-2xl shadow-xl flex justify-between items-center">
-        <div>
-          <div className="inline-flex items-center space-x-2 bg-white/10 px-3 py-1 rounded-full text-xs font-bold mb-2 border border-white/20">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
+      <HeroBanner
+        title={`Lịch sử Thi của ${currentUser.fullName}`}
+        subtitle={`${currentUser.email}${currentUser.branch ? ` • ${currentUser.branch}` : ''}`}
+        badge={
+          <div className="inline-flex items-center space-x-2 bg-white/15 px-3 py-1 rounded-full text-xs font-bold text-white border border-white/25">
             <History className="w-3.5 h-3.5" />
             <span>Lịch sử Ôn luyện & Thi trực tuyến</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-black">Lịch sử Thi của {currentUser.fullName}</h1>
-          <p className="text-red-100 text-xs mt-1">{currentUser.email} • {currentUser.branch}</p>
-        </div>
-
-        <button
-          onClick={onBackToHome}
-          className="bg-white text-[#b22222] hover:bg-red-50 font-bold px-4 py-2 rounded-xl text-xs flex items-center space-x-2 shadow-md transition-all"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Về trang chủ</span>
-        </button>
-      </div>
+        }
+        actions={
+          <button
+            onClick={onBackToHome}
+            className="bg-white text-[#b22222] hover:bg-red-50 border border-red-200 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center space-x-2 shadow-md transition-all"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Về trang chủ</span>
+          </button>
+        }
+      />
 
       <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-4">
         <h2 className="text-lg font-black text-gray-900">Danh sách các bài đã làm ({userAttempts.length})</h2>

@@ -12,7 +12,23 @@ import { ExamResult } from './components/ExamResult';
 import { AdminPanel } from './components/AdminPanel';
 import { HistoryView } from './components/HistoryView';
 import { db } from './firebase/firebase';
-import { collection, getDocs, setDoc, doc } from 'firebase/firestore';
+import {
+  OperationType,
+  buildFirestoreErrorInfo,
+  handleFirestoreError,
+  isPermissionDeniedError,
+  testFirestoreConnection,
+} from './firebase/errorHandler';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  deleteDoc,
+  onSnapshot,
+  writeBatch,
+} from 'firebase/firestore';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
@@ -59,61 +75,184 @@ export default function App() {
     return saved ? JSON.parse(saved) : INITIAL_EXAM_PERIODS;
   });
 
-  // Sync with Firestore on mount
+  const [cloudUsersReady, setCloudUsersReady] = useState(false);
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
+
+  // Seed initial data once (only if never seeded before and collections are empty) + subscribe in real-time
   useEffect(() => {
-    async function fetchFirebaseData() {
-      try {
-        const examsSnap = await getDocs(collection(db, 'exams'));
-        if (!examsSnap.empty) {
-          setExams(examsSnap.docs.map(d => d.data() as Exam));
-        } else {
-          for (const ex of INITIAL_EXAMS) {
-            await setDoc(doc(db, 'exams', ex.id), ex);
-          }
-        }
+    let isMounted = true;
+    const unsubscribes: Array<() => void> = [];
 
-        const questionsSnap = await getDocs(collection(db, 'questions'));
-        if (!questionsSnap.empty) {
-          setQuestions(questionsSnap.docs.map(d => d.data() as Question));
-        } else {
-          for (const q of INITIAL_QUESTIONS) {
-            await setDoc(doc(db, 'questions', q.id), q);
-          }
-        }
-
-        const usersSnap = await getDocs(collection(db, 'users'));
-        if (!usersSnap.empty) {
-          setUsers(usersSnap.docs.map(d => d.data() as User));
-        } else {
-          for (const u of INITIAL_USERS) {
-            await setDoc(doc(db, 'users', u.id), u);
-          }
-        }
-
-        const attemptsSnap = await getDocs(collection(db, 'attempts'));
-        if (!attemptsSnap.empty) {
-          setAttempts(attemptsSnap.docs.map(d => d.data() as TestAttempt));
-        }
-
-        const fbSnap = await getDocs(collection(db, 'feedbacks'));
-        if (!fbSnap.empty) {
-          setFeedbacks(fbSnap.docs.map(d => d.data() as Feedback));
-        }
-
-        const periodsSnap = await getDocs(collection(db, 'exam_periods'));
-        if (!periodsSnap.empty) {
-          setExamPeriods(periodsSnap.docs.map(d => d.data() as ExamPeriod));
-        } else {
-          for (const p of INITIAL_EXAM_PERIODS) {
-            await setDoc(doc(db, 'exam_periods', p.id), p);
-          }
-        }
-      } catch (err) {
-        console.warn('Firebase offline mode or error syncing:', err);
+    const reportSyncFailure = (err: unknown, op: OperationType, path: string) => {
+      const info = buildFirestoreErrorInfo(err, op, path);
+      console.error('Firestore Error: ', JSON.stringify(info));
+      if (isMounted && isPermissionDeniedError(err)) {
+        setCloudSyncError(
+          'Firestore chưa cấp quyền đọc/ghi cho project aquiz26. Vui lòng dán nội dung file firestore.rules lên Firebase Console để bật đồng bộ dữ liệu và nạp câu hỏi mới.'
+        );
       }
+    };
+
+    async function initAndSubscribe() {
+      const conn = await testFirestoreConnection();
+      if (conn.permissionDenied && isMounted) {
+        setCloudSyncError(
+          'Firestore chưa cấp quyền đọc/ghi cho project aquiz26. Vui lòng dán nội dung file firestore.rules lên Firebase Console để bật đồng bộ dữ liệu và nạp câu hỏi mới.'
+        );
+      }
+
+      try {
+        const seedRef = doc(db, 'system_meta', 'seed_v1');
+        const seedSnap = await getDoc(seedRef);
+
+        if (!seedSnap.exists()) {
+          const [examsSnap, questionsSnap, usersSnap, periodsSnap, fbSnap] = await Promise.all([
+            getDocs(collection(db, 'exams')),
+            getDocs(collection(db, 'questions')),
+            getDocs(collection(db, 'users')),
+            getDocs(collection(db, 'exam_periods')),
+            getDocs(collection(db, 'feedbacks')),
+          ]);
+
+          const batch = writeBatch(db);
+          let hasWrites = false;
+
+          if (examsSnap.empty) {
+            INITIAL_EXAMS.forEach((ex) => batch.set(doc(db, 'exams', ex.id), ex));
+            hasWrites = true;
+          }
+          if (questionsSnap.empty) {
+            INITIAL_QUESTIONS.forEach((q) => batch.set(doc(db, 'questions', q.id), q));
+            hasWrites = true;
+          }
+          if (usersSnap.empty) {
+            INITIAL_USERS.forEach((u) => batch.set(doc(db, 'users', u.id), u));
+            hasWrites = true;
+          }
+          if (periodsSnap.empty) {
+            INITIAL_EXAM_PERIODS.forEach((p) => batch.set(doc(db, 'exam_periods', p.id), p));
+            hasWrites = true;
+          }
+          if (fbSnap.empty) {
+            INITIAL_FEEDBACK.forEach((f) => batch.set(doc(db, 'feedbacks', f.id), f));
+            hasWrites = true;
+          }
+
+          batch.set(seedRef, { seededAt: new Date().toISOString() });
+          if (hasWrites || !seedSnap.exists()) {
+            await batch.commit();
+          }
+        }
+        if (isMounted) setCloudSyncError(null);
+      } catch (err) {
+        reportSyncFailure(err, OperationType.GET, 'system_meta/seed_v1');
+      }
+
+      if (!isMounted) return;
+
+      unsubscribes.push(
+        onSnapshot(
+          collection(db, 'exams'),
+          (snap) => {
+            if (snap.metadata.fromCache && snap.empty) return;
+            if (isMounted) setCloudSyncError(null);
+            setExams(snap.docs.map((d) => d.data() as Exam));
+          },
+          (err) => reportSyncFailure(err, OperationType.LIST, 'exams')
+        )
+      );
+
+      unsubscribes.push(
+        onSnapshot(
+          collection(db, 'questions'),
+          (snap) => {
+            if (snap.metadata.fromCache && snap.empty) return;
+            setQuestions(snap.docs.map((d) => d.data() as Question));
+          },
+          (err) => reportSyncFailure(err, OperationType.LIST, 'questions')
+        )
+      );
+
+      unsubscribes.push(
+        onSnapshot(
+          collection(db, 'users'),
+          (snap) => {
+            if (snap.metadata.fromCache && snap.empty) return;
+            const cloudUsers = snap.docs.map((d) => d.data() as User);
+            if (cloudUsers.length > 0) {
+              setUsers(cloudUsers);
+              setCloudUsersReady(true);
+            }
+          },
+          (err) => reportSyncFailure(err, OperationType.LIST, 'users')
+        )
+      );
+
+      unsubscribes.push(
+        onSnapshot(
+          collection(db, 'attempts'),
+          (snap) => {
+            if (snap.metadata.fromCache && snap.empty) return;
+            const list = snap.docs
+              .map((d) => d.data() as TestAttempt)
+              .sort((a, b) => (b.submittedAt || '').localeCompare(a.submittedAt || ''));
+            setAttempts(list);
+          },
+          (err) => reportSyncFailure(err, OperationType.LIST, 'attempts')
+        )
+      );
+
+      unsubscribes.push(
+        onSnapshot(
+          collection(db, 'feedbacks'),
+          (snap) => {
+            if (snap.metadata.fromCache && snap.empty) return;
+            const list = snap.docs
+              .map((d) => d.data() as Feedback)
+              .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+            setFeedbacks(list);
+          },
+          (err) => reportSyncFailure(err, OperationType.LIST, 'feedbacks')
+        )
+      );
+
+      unsubscribes.push(
+        onSnapshot(
+          collection(db, 'exam_periods'),
+          (snap) => {
+            if (snap.metadata.fromCache && snap.empty) return;
+            setExamPeriods(snap.docs.map((d) => d.data() as ExamPeriod));
+          },
+          (err) => reportSyncFailure(err, OperationType.LIST, 'exam_periods')
+        )
+      );
     }
-    fetchFirebaseData();
+
+    initAndSubscribe();
+
+    return () => {
+      isMounted = false;
+      unsubscribes.forEach((unsub) => unsub());
+    };
   }, []);
+
+  // Keep currentUser always synced with latest cloud user profile (name, phone, branch, role)
+  useEffect(() => {
+    if (!cloudUsersReady || !currentUser) return;
+    const matched =
+      users.find((u) => u.id === currentUser.id) ||
+      users.find((u) => u.email.toLowerCase() === currentUser.email.toLowerCase());
+
+    if (matched) {
+      if (JSON.stringify(matched) !== JSON.stringify(currentUser)) {
+        setCurrentUser(matched);
+      }
+    } else if (currentUser.email.toLowerCase() !== 'linhnguyenkhanh3@agribank.com.vn') {
+      // Account was deleted by admin on another device
+      setCurrentUser(null);
+      setActiveTab('home');
+    }
+  }, [users, cloudUsersReady, currentUser]);
 
   useEffect(() => {
     if (currentUser) {
@@ -147,10 +286,24 @@ export default function App() {
     localStorage.setItem('aquiz_exam_periods', JSON.stringify(examPeriods));
   }, [examPeriods]);
 
-  const handleLogin = (user: User) => {
+  const logAndFlagWriteError = (err: unknown, op: OperationType, path: string) => {
+    const info = buildFirestoreErrorInfo(err, op, path);
+    console.error('Firestore Error: ', JSON.stringify(info));
+    if (isPermissionDeniedError(err)) {
+      setCloudSyncError(
+        'Không thể đồng bộ lên Firestore (thiếu quyền ghi dữ liệu). Vui lòng cập nhật file firestore.rules trên Firebase Console cho project aquiz26.'
+      );
+    }
+  };
+
+  const handleLogin = (user: User, isNewUser = false) => {
     setCurrentUser(user);
     setIsAuthOpen(false);
-    setDoc(doc(db, 'users', user.id), user).catch(() => {});
+    if (isNewUser) {
+      setDoc(doc(db, 'users', user.id), user).catch((err) =>
+        logAndFlagWriteError(err, OperationType.CREATE, `users/${user.id}`)
+      );
+    }
 
     if (pendingExam) {
       setCurrentExam(pendingExam);
@@ -166,32 +319,75 @@ export default function App() {
   };
 
   const handleRegister = (newUser: User) => {
-    setUsers((prev) => [...prev, newUser]);
-    setDoc(doc(db, 'users', newUser.id), newUser).catch(() => {});
+    setUsers((prev) => {
+      if (prev.some((u) => u.id === newUser.id || u.email.toLowerCase() === newUser.email.toLowerCase())) {
+        return prev;
+      }
+      return [...prev, newUser];
+    });
+    setDoc(doc(db, 'users', newUser.id), newUser).catch((err) =>
+      logAndFlagWriteError(err, OperationType.CREATE, `users/${newUser.id}`)
+    );
   };
 
-  const handleUpdateUser = (updatedUser: User) => {
-    setCurrentUser(updatedUser);
-    setUsers((prev) => prev.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
-    setDoc(doc(db, 'users', updatedUser.id), updatedUser).catch(() => {});
+  const handleUpdateUser = async (updatedUser: User) => {
+    const normalizedUser: User =
+      updatedUser.email.toLowerCase() === 'linhnguyenkhanh3@agribank.com.vn'
+        ? { ...updatedUser, role: 'admin' }
+        : updatedUser;
+    setCurrentUser(normalizedUser);
+    setUsers((prev) => prev.map((u) => (u.id === normalizedUser.id ? normalizedUser : u)));
+    try {
+      await setDoc(doc(db, 'users', normalizedUser.id), normalizedUser, { merge: true });
+      setCloudSyncError(null);
+    } catch (err) {
+      logAndFlagWriteError(err, OperationType.UPDATE, `users/${normalizedUser.id}`);
+    }
   };
 
   const handleUpdateUsers = (newUsers: User[]) => {
-    setUsers(newUsers);
-    newUsers.forEach((u) => {
-      setDoc(doc(db, 'users', u.id), u).catch(() => {});
+    const oldById = new Map<string, User>(users.map((u) => [u.id, u]));
+    const sanitizedUsers = newUsers.map((u) =>
+      u.email.toLowerCase() === 'linhnguyenkhanh3@agribank.com.vn' ? { ...u, role: 'admin' as const } : u
+    );
+    setUsers(sanitizedUsers);
+    sanitizedUsers.forEach((u) => {
+      const prev = oldById.get(u.id);
+      if (!prev || JSON.stringify(prev) !== JSON.stringify(u)) {
+        setDoc(doc(db, 'users', u.id), u, { merge: true }).catch((err) =>
+          logAndFlagWriteError(err, OperationType.UPDATE, `users/${u.id}`)
+        );
+      }
     });
   };
 
   const handleAddFeedback = (newFb: Feedback) => {
     setFeedbacks((prev) => [newFb, ...prev]);
+    setDoc(doc(db, 'feedbacks', newFb.id), newFb).catch((err) =>
+      logAndFlagWriteError(err, OperationType.CREATE, `feedbacks/${newFb.id}`)
+    );
   };
 
-  const handleUpdateExamPeriods = (periods: ExamPeriod[]) => {
-    setExamPeriods(periods);
-    periods.forEach((p) => {
-      setDoc(doc(db, 'exam_periods', p.id), p).catch(() => {});
+  const handleUpdateExamPeriods = async (newPeriods: ExamPeriod[]) => {
+    const oldById = new Map<string, ExamPeriod>(examPeriods.map((p) => [p.id, p]));
+    const newIds = new Set(newPeriods.map((p) => p.id));
+    const removedIds = examPeriods.filter((p) => !newIds.has(p.id)).map((p) => p.id);
+    const changedPeriods = newPeriods.filter((p) => {
+      const prev = oldById.get(p.id);
+      return !prev || JSON.stringify(prev) !== JSON.stringify(p);
     });
+
+    setExamPeriods(newPeriods);
+
+    try {
+      const batch = writeBatch(db);
+      changedPeriods.forEach((p) => batch.set(doc(db, 'exam_periods', p.id), p));
+      removedIds.forEach((id) => batch.delete(doc(db, 'exam_periods', id)));
+      await batch.commit();
+      setCloudSyncError(null);
+    } catch (err) {
+      logAndFlagWriteError(err, OperationType.WRITE, 'exam_periods');
+    }
   };
 
   const handleStartExam = (exam: Exam) => {
@@ -208,22 +404,41 @@ export default function App() {
     setAttempts((prev) => [attempt, ...prev]);
     setLastAttempt(attempt);
     setCurrentExam(null);
-    setDoc(doc(db, 'attempts', attempt.id), attempt).catch(() => {});
+    setDoc(doc(db, 'attempts', attempt.id), attempt).catch((err) =>
+      logAndFlagWriteError(err, OperationType.CREATE, `attempts/${attempt.id}`)
+    );
   };
 
   const handleAddExam = (newExam: Exam) => {
     setExams((prev) => [newExam, ...prev]);
-    setDoc(doc(db, 'exams', newExam.id), newExam).catch(() => {});
+    setDoc(doc(db, 'exams', newExam.id), newExam).catch((err) =>
+      logAndFlagWriteError(err, OperationType.CREATE, `exams/${newExam.id}`)
+    );
   };
 
-  const handleDeleteExam = (examId: string) => {
+  const handleDeleteExam = async (examId: string) => {
+    const removedQuestionIds = questions.filter((q) => q.examId === examId).map((q) => q.id);
     setExams((prev) => prev.filter((e) => e.id !== examId));
     setQuestions((prev) => prev.filter((q) => q.examId !== examId));
+
+    try {
+      await deleteDoc(doc(db, 'exams', examId));
+      for (let i = 0; i < removedQuestionIds.length; i += 450) {
+        const batch = writeBatch(db);
+        removedQuestionIds.slice(i, i + 450).forEach((qId) => {
+          batch.delete(doc(db, 'questions', qId));
+        });
+        await batch.commit();
+      }
+      setCloudSyncError(null);
+    } catch (err) {
+      logAndFlagWriteError(err, OperationType.DELETE, `exams/${examId}`);
+    }
   };
 
   const handleDeleteUser = (userId: string) => {
-    const target = users.find(u => u.id === userId);
-    if (target?.email === 'linhnguyenkhanh3@agribank.com.vn') {
+    const target = users.find((u) => u.id === userId);
+    if (target?.email.toLowerCase() === 'linhnguyenkhanh3@agribank.com.vn') {
       alert('Không thể xóa tài khoản Quản trị viên gốc hệ thống!');
       return;
     }
@@ -232,21 +447,55 @@ export default function App() {
       return;
     }
     if (confirm('Bạn có chắc chắn muốn xóa người dùng này?')) {
-      setUsers((prev) => prev.filter(u => u.id !== userId));
+      setUsers((prev) => prev.filter((u) => u.id !== userId));
+      deleteDoc(doc(db, 'users', userId)).catch((err) =>
+        logAndFlagWriteError(err, OperationType.DELETE, `users/${userId}`)
+      );
     }
   };
 
   const handleDeleteFeedback = (feedbackId: string) => {
     if (confirm('Bạn có chắc chắn muốn xóa góp ý/báo lỗi này?')) {
-      setFeedbacks((prev) => prev.filter(f => f.id !== feedbackId));
+      setFeedbacks((prev) => prev.filter((f) => f.id !== feedbackId));
+      deleteDoc(doc(db, 'feedbacks', feedbackId)).catch((err) =>
+        logAndFlagWriteError(err, OperationType.DELETE, `feedbacks/${feedbackId}`)
+      );
     }
   };
 
-  const handleUpdateQuestions = (newQuestions: Question[]) => {
-    setQuestions(newQuestions);
-    newQuestions.forEach(q => {
-      setDoc(doc(db, 'questions', q.id), q).catch(() => {});
+  const handleUpdateQuestions = async (newQuestions: Question[]) => {
+    const oldById = new Map<string, Question>(questions.map((q) => [q.id, q]));
+    const newIds = new Set(newQuestions.map((q) => q.id));
+    const removedIds = questions.filter((q) => !newIds.has(q.id)).map((q) => q.id);
+    const changedQuestions = newQuestions.filter((q) => {
+      const prev = oldById.get(q.id);
+      return !prev || JSON.stringify(prev) !== JSON.stringify(q);
     });
+
+    setQuestions(newQuestions);
+
+    try {
+      const ops: Array<{ type: 'set'; q: Question } | { type: 'delete'; id: string }> = [
+        ...removedIds.map((id) => ({ type: 'delete' as const, id })),
+        ...changedQuestions.map((q) => ({ type: 'set' as const, q })),
+      ];
+
+      for (let i = 0; i < ops.length; i += 450) {
+        const batch = writeBatch(db);
+        ops.slice(i, i + 450).forEach((op) => {
+          if (op.type === 'delete') {
+            batch.delete(doc(db, 'questions', op.id));
+          } else {
+            batch.set(doc(db, 'questions', op.q.id), op.q);
+          }
+        });
+        await batch.commit();
+      }
+      setCloudSyncError(null);
+    } catch (err) {
+      logAndFlagWriteError(err, OperationType.WRITE, 'questions');
+      handleFirestoreError(err, OperationType.WRITE, 'questions');
+    }
   };
 
   return (
@@ -266,6 +515,20 @@ export default function App() {
       />
 
       <main className="flex-grow">
+        {cloudSyncError && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+            <div className="bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-4 py-3 text-xs flex items-center justify-between gap-3">
+              <span>{cloudSyncError}</span>
+              <button
+                type="button"
+                onClick={() => setCloudSyncError(null)}
+                className="text-amber-800 hover:text-amber-950 font-bold shrink-0 px-2 py-1"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        )}
         {currentExam && currentUser ? (
           <ExamRoom
             exam={currentExam}

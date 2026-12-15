@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { User } from '../types';
 import { User as UserIcon, Mail, Phone, Building, X } from 'lucide-react';
 
@@ -6,7 +6,7 @@ interface ProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentUser: User;
-  onUpdateUser: (updatedUser: User) => void;
+  onUpdateUser: (updatedUser: User) => void | Promise<void>;
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
@@ -20,22 +20,30 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [branch, setBranch] = useState(currentUser.branch || '');
   const [success, setSuccess] = useState(false);
 
+  useEffect(() => {
+    if (isOpen) {
+      setFullName(currentUser.fullName);
+      setPhone(currentUser.phone || '');
+      setBranch(currentUser.branch || '');
+    }
+  }, [currentUser, isOpen]);
+
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const updated: User = {
       ...currentUser,
-      fullName,
-      phone,
-      branch,
+      fullName: fullName.trim() || currentUser.fullName,
+      phone: phone.trim(),
+      branch: branch.trim(),
     };
-    onUpdateUser(updated);
+    await onUpdateUser(updated);
     setSuccess(true);
     setTimeout(() => {
       setSuccess(false);
       onClose();
-    }, 1200);
+    }, 1000);
   };
 
   return (
@@ -49,7 +57,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <X className="w-5 h-5" />
           </button>
           <h2 className="text-xl font-black pt-2">Thông tin tài khoản cá nhân</h2>
-          <p className="text-red-100 text-xs mt-1">Cập nhật họ tên, số điện thoại và mã chi nhánh IPCAS</p>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
@@ -73,7 +80,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Họ và tên *</label>
+            <label className="block text-xs font-bold text-gray-700 mb-1">Tên tài khoản</label>
             <div className="relative">
               <UserIcon className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
               <input
@@ -87,7 +94,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Số điện thoại</label>
+            <label className="block text-xs font-bold text-gray-700 mb-1">Số điện thoại (không bắt buộc)</label>
             <div className="relative">
               <Phone className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
               <input
@@ -100,7 +107,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Mã chi nhánh IPCAS</label>
+            <label className="block text-xs font-bold text-gray-700 mb-1">Mã chi nhánh IPCAS (không bắt buộc)</label>
             <div className="relative">
               <Building className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
               <input
