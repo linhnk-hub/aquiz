@@ -23,13 +23,15 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
       <HeroBanner
         title="Dữ liệu Kỳ thi Nghiệp vụ"
-        subtitle="Danh sách các kỳ thi định kỳ hàng năm và các kỳ thi riêng lẻ."
       />
 
       {/* Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {examPeriods.map((period) => {
-          const linkedExam = exams.find((e) => e.id === period.examId);
+          const linkedExams = exams.filter(
+            (e) => e.periodId === period.id || (period.examId && e.id === period.examId)
+          );
+          const primaryExam = linkedExams[0];
           return (
             <div key={period.id} className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-4 flex flex-col justify-between hover:border-red-200 transition-colors">
               <div className="space-y-3">
@@ -47,8 +49,10 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
                 </div>
 
                 <h3 className="text-lg font-black text-gray-900">{period.title}</h3>
-                {linkedExam && (
-                  <p className="text-xs text-gray-600">Đề thi liên kết: <b className="text-[#b22222]">{linkedExam.title}</b></p>
+                {linkedExams.length > 0 && (
+                  <p className="text-xs text-gray-600">
+                    Môn thi: <b className="text-[#b22222]">{linkedExams.map((e) => e.title).join(', ')}</b>
+                  </p>
                 )}
 
                 <div className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 text-xs space-y-1.5 text-gray-700">
@@ -60,21 +64,24 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
                 </div>
               </div>
 
-              {linkedExam && (
-                <div className="pt-2 border-t border-gray-100">
-                  <button
-                    onClick={() => {
-                      if (!currentUser) {
-                        onOpenAuth();
-                      } else {
-                        onStartExam(linkedExam);
-                      }
-                    }}
-                    className="w-full bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-sm transition-all flex items-center justify-center space-x-1.5"
-                  >
-                    <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>Vào thi ngay</span>
-                  </button>
+              {primaryExam && (
+                <div className="pt-2 border-t border-gray-100 space-y-2">
+                  {linkedExams.map((ex) => (
+                    <button
+                      key={ex.id}
+                      onClick={() => {
+                        if (!currentUser) {
+                          onOpenAuth();
+                        } else {
+                          onStartExam(ex);
+                        }
+                      }}
+                      className="w-full bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-sm transition-all flex items-center justify-center space-x-1.5"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      <span>Vào thi {linkedExams.length > 1 ? ex.code : 'ngay'}</span>
+                    </button>
+                  ))}
                 </div>
               )}
             </div>

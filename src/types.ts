@@ -47,6 +47,7 @@ export interface Exam {
   structure: ExamStructure;
   status: 'active' | 'draft' | 'closed';
   createdAt: string;
+  periodId?: string;
   questionsCount?: number;
 }
 
@@ -56,7 +57,7 @@ export interface ExamPeriod {
   type: 'periodic' | 'individual'; // Định kỳ hàng năm hoặc Riêng lẻ
   year: number;
   periodNumber?: number;
-  examId: string;
+  examId?: string;
   startDate: string;
   endDate: string;
   status: 'active' | 'upcoming' | 'closed';

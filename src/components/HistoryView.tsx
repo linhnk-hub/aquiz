@@ -1,6 +1,6 @@
 import React from 'react';
 import { TestAttempt, User } from '../types';
-import { History, ArrowLeft } from 'lucide-react';
+import { History } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 
 interface HistoryViewProps {
@@ -14,21 +14,13 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   currentUser,
   onBackToHome,
 }) => {
+  void onBackToHome;
   const userAttempts = attempts.filter((att) => att.userId === currentUser.id);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
       <HeroBanner
         title="Quá trình tham gia thi trực tuyến"
-        actions={
-          <button
-            onClick={onBackToHome}
-            className="bg-white text-[#b22222] hover:bg-red-50 border border-red-200 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center space-x-2 shadow-md transition-all"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Về trang chủ</span>
-          </button>
-        }
       />
 
       <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-4">

@@ -82,7 +82,7 @@ service cloud.firestore {
 
     function isValidExam(data, examId) {
       return data.keys().hasAll(['id', 'title', 'code', 'description', 'category', 'targetAudience', 'timeLimitMinutes', 'passingScore', 'totalQuestions', 'structure', 'status', 'createdAt'])
-        && data.keys().hasOnly(['id', 'title', 'code', 'description', 'category', 'targetAudience', 'timeLimitMinutes', 'passingScore', 'totalQuestions', 'structure', 'status', 'createdAt', 'questionsCount'])
+        && data.keys().hasOnly(['id', 'title', 'code', 'description', 'category', 'targetAudience', 'timeLimitMinutes', 'passingScore', 'totalQuestions', 'structure', 'status', 'createdAt', 'periodId', 'questionsCount'])
         && data.id == examId
         && isValidId(data.id)
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
@@ -96,6 +96,7 @@ service cloud.firestore {
         && isValidExamStructure(data.structure)
         && data.status in ['active', 'draft', 'closed']
         && data.createdAt is string && data.createdAt.size() >= 4 && data.createdAt.size() <= 64
+        && (!('periodId' in data) || data.periodId == '' || isValidId(data.periodId))
         && (!('questionsCount' in data) || (data.questionsCount is number && data.questionsCount >= 0 && data.questionsCount <= 5000));
     }
 
@@ -120,7 +121,7 @@ service cloud.firestore {
     }
 
     function isValidExamPeriod(data, periodId) {
-      return data.keys().hasAll(['id', 'title', 'type', 'year', 'examId', 'startDate', 'endDate', 'status'])
+      return data.keys().hasAll(['id', 'title', 'type', 'year', 'startDate', 'endDate', 'status'])
         && data.keys().hasOnly(['id', 'title', 'type', 'year', 'periodNumber', 'examId', 'startDate', 'endDate', 'status', 'notes'])
         && data.id == periodId
         && isValidId(data.id)
@@ -128,7 +129,7 @@ service cloud.firestore {
         && data.type in ['periodic', 'individual']
         && data.year is int && data.year >= 2000 && data.year <= 2100
         && (!('periodNumber' in data) || (data.periodNumber is int && data.periodNumber >= 1 && data.periodNumber <= 12))
-        && isValidId(data.examId)
+        && (!('examId' in data) || data.examId == '' || isValidId(data.examId))
         && data.startDate is string && data.startDate.size() >= 4 && data.startDate.size() <= 64
         && data.endDate is string && data.endDate.size() >= 4 && data.endDate.size() <= 64
         && data.status in ['active', 'upcoming', 'closed']

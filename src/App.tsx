@@ -47,12 +47,24 @@ export default function App() {
 
   const [exams, setExams] = useState<Exam[]>(() => {
     const saved = localStorage.getItem('aquiz_exams');
-    return saved ? JSON.parse(saved) : INITIAL_EXAMS;
+    if (!saved) return INITIAL_EXAMS;
+    const parsed = JSON.parse(saved) as Exam[];
+    if (!localStorage.getItem('aquiz_default_exams_cleared_v1')) {
+      localStorage.setItem('aquiz_default_exams_cleared_v1', '1');
+      return parsed.filter((e) => e.id !== 'exam_1' && e.id !== 'exam_2');
+    }
+    return parsed;
   });
 
   const [questions, setQuestions] = useState<Question[]>(() => {
     const saved = localStorage.getItem('aquiz_questions');
-    return saved ? JSON.parse(saved) : INITIAL_QUESTIONS;
+    if (!saved) return INITIAL_QUESTIONS;
+    const parsed = JSON.parse(saved) as Question[];
+    if (!localStorage.getItem('aquiz_default_questions_cleared_v1')) {
+      localStorage.setItem('aquiz_default_questions_cleared_v1', '1');
+      return parsed.filter((q) => q.examId !== 'exam_1' && q.examId !== 'exam_2');
+    }
+    return parsed;
   });
 
   const [users, setUsers] = useState<User[]>(() => {
@@ -119,11 +131,11 @@ export default function App() {
 
           if (examsSnap.empty) {
             INITIAL_EXAMS.forEach((ex) => batch.set(doc(db, 'exams', ex.id), ex));
-            hasWrites = true;
+            if (INITIAL_EXAMS.length > 0) hasWrites = true;
           }
           if (questionsSnap.empty) {
             INITIAL_QUESTIONS.forEach((q) => batch.set(doc(db, 'questions', q.id), q));
-            hasWrites = true;
+            if (INITIAL_QUESTIONS.length > 0) hasWrites = true;
           }
           if (usersSnap.empty) {
             INITIAL_USERS.forEach((u) => batch.set(doc(db, 'users', u.id), u));
@@ -156,7 +168,11 @@ export default function App() {
           (snap) => {
             if (snap.metadata.fromCache && snap.empty) return;
             if (isMounted) setCloudSyncError(null);
-            setExams(snap.docs.map((d) => d.data() as Exam));
+            setExams(
+              snap.docs
+                .map((d) => d.data() as Exam)
+                .filter((e) => e.id !== 'exam_1' && e.id !== 'exam_2')
+            );
           },
           (err) => reportSyncFailure(err, OperationType.LIST, 'exams')
         )
@@ -167,7 +183,11 @@ export default function App() {
           collection(db, 'questions'),
           (snap) => {
             if (snap.metadata.fromCache && snap.empty) return;
-            setQuestions(snap.docs.map((d) => d.data() as Question));
+            setQuestions(
+              snap.docs
+                .map((d) => d.data() as Question)
+                .filter((q) => q.examId !== 'exam_1' && q.examId !== 'exam_2')
+            );
           },
           (err) => reportSyncFailure(err, OperationType.LIST, 'questions')
         )

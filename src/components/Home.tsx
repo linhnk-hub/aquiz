@@ -1,5 +1,10 @@
 import React, { useState } from 'react';
 import { Exam, User, Question } from '../types';
+import {
+  TARGET_AUDIENCE_SINGLE,
+  TARGET_AUDIENCE_GROUP_LABEL,
+  TARGET_AUDIENCE_GROUP_ITEMS,
+} from '../data/initialData';
 import { Search, Clock, Users, Play, FileText, CheckCircle2 } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 
@@ -22,14 +27,15 @@ export const Home: React.FC<HomeProps> = ({
   const [selectedAudience, setSelectedAudience] = useState('all');
   const [selectedExamDetail, setSelectedExamDetail] = useState<Exam | null>(null);
 
-  const audiences = Array.from(new Set(exams.map((e) => e.targetAudience)));
-
   const filteredExams = exams.filter((exam) => {
     const matchesSearch =
       exam.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       exam.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
       exam.code.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesAudience = selectedAudience === 'all' || exam.targetAudience === selectedAudience;
+    const matchesAudience =
+      selectedAudience === 'all' ||
+      exam.targetAudience === selectedAudience ||
+      exam.targetAudience.includes(selectedAudience);
     return matchesSearch && matchesAudience;
   });
 
@@ -40,8 +46,7 @@ export const Home: React.FC<HomeProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
       <HeroBanner
-        title="AQuiz"
-        subtitle="Hệ thống ôn luyện và kiểm tra trắc nghiệm trực tuyến."
+        title="Hỗ trợ ôn thi trắc nghiệm kiến thức nghiệp vụ"
       />
 
       {/* Filter & Search Bar */}
@@ -64,11 +69,14 @@ export const Home: React.FC<HomeProps> = ({
             className="bg-white border border-gray-300 text-gray-700 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
           >
             <option value="all">Tất cả đối tượng</option>
-            {audiences.map((aud, idx) => (
-              <option key={idx} value={aud}>
-                Đề thi chuyên môn & quản lý
-              </option>
-            ))}
+            <option value={TARGET_AUDIENCE_SINGLE}>{TARGET_AUDIENCE_SINGLE}</option>
+            <optgroup label={TARGET_AUDIENCE_GROUP_LABEL}>
+              {TARGET_AUDIENCE_GROUP_ITEMS.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </optgroup>
           </select>
         </div>
       </div>
@@ -118,7 +126,12 @@ export const Home: React.FC<HomeProps> = ({
                     <div className="bg-gray-50 rounded-xl p-3 space-y-2 text-xs text-gray-700">
                       <div className="flex items-center space-x-2">
                         <Users className="w-4 h-4 text-[#006837] shrink-0" />
-                        <span className="font-medium truncate">Đối tượng: Chức vụ & Chuyên môn</span>
+                        <span className="font-medium truncate">
+                          Đối tượng:{' '}
+                          {exam.targetAudience.includes('\n')
+                            ? 'Chức vụ & Chuyên môn'
+                            : exam.targetAudience.replace(/^[+\-]\s*/, '')}
+                        </span>
                       </div>
                       <div className="flex justify-between pt-1 border-t border-gray-200">
                         <span className="flex items-center space-x-1 text-gray-600">
