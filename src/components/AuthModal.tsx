@@ -169,7 +169,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           )}
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Email nội bộ *</label>
+            <label className="block text-xs font-bold text-gray-700 mb-1">Email</label>
             <div className="flex rounded-lg border border-gray-300 overflow-hidden focus-within:ring-2 focus-within:ring-[#b22222] focus-within:border-[#b22222]">
               <div className="relative flex-grow flex items-center">
                 <Mail className="absolute left-3 w-4 h-4 text-gray-400" />
@@ -188,7 +188,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Mật khẩu *</label>
+            <label className="block text-xs font-bold text-gray-700 mb-1">Mật khẩu</label>
             <div className="relative">
               <Lock className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
               <input
