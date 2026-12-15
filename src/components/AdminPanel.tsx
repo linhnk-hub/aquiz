@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
-import { Exam, Question, User, TestAttempt } from '../types';
+import { Exam, Question, User, TestAttempt, Feedback } from '../types';
 import { exportQuestionsToExcel, downloadSampleExcel, parseExcelToQuestions } from '../utils/excelHelper';
-import { Shield, Upload, Download, Sparkles, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle } from 'lucide-react';
+import { Shield, Upload, Download, Sparkles, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare } from 'lucide-react';
 
 interface AdminPanelProps {
   exams: Exam[];
   questions: Question[];
   users: User[];
   attempts: TestAttempt[];
+  feedbacks: Feedback[];
   onAddExam: (exam: Exam) => void;
   onUpdateQuestions: (newQuestions: Question[]) => void;
   onDeleteExam: (examId: string) => void;
+  onUpdateUsers: (newUsers: User[]) => void;
 }
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
@@ -18,11 +20,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   questions,
   users,
   attempts,
+  feedbacks,
   onAddExam,
   onUpdateQuestions,
   onDeleteExam,
+  onUpdateUsers,
 }) => {
-  const [activeTab, setActiveTab] = useState<'exams' | 'questions' | 'ai' | 'users' | 'attempts'>('exams');
+  const [activeTab, setActiveTab] = useState<'exams' | 'questions' | 'ai' | 'users' | 'attempts' | 'feedbacks'>('exams');
   const [selectedExamId, setSelectedExamId] = useState<string>(exams[0]?.id || '');
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -30,7 +34,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // AI Generator state
   const [aiTopic, AiTopic] = useState('Nghiệp vụ cho vay hộ sản xuất và doanh nghiệp nhỏ');
   const [aiCount, setAiCount] = useState(5);
-  const [aiAudience, setAiAudience] = useState('Cán bộ Tín dụng Chi nhánh loại I');
+  const [aiAudience, setAiAudience] = useState('Lao động chuyên môn nghiệp vụ');
   const [generating, setGenerating] = useState(false);
 
   // New Exam Modal state
@@ -38,7 +42,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [newTitle, setNewTitle] = useState('');
   const [newCode, setNewCode] = useState('');
   const [newDesc, setNewDesc] = useState('');
-  const [newAudience, setNewAudience] = useState('Cán bộ Tín dụng - Chi nhánh loại I');
+  const [newAudience, setNewAudience] = useState(`+ Lao động giữ chức danh chức vụ
++ Lao động chuyên môn nghiệp vụ
+- Tín dụng KHDN
+- Tín dụng KHCN
+- Thẩm định
+- Kế toán GDNB
+- Kế toán GDKH
+- TTQT & Tài trợ TM
+- Xử lý nợ
+- Kế hoạch & QLRR
+- Kiểm tra giám sát nội bộ
+- Công nghệ thông tin
+- Nhân sự tiền lương
+- Pháp chế
+- Xây dựng cơ bản
+- Quản trị hành chính
+- Văn thư - Lễ tân
+- Kiểm ngân`);
   const [newTime, setNewTime] = useState(45);
   const [newPass, setNewPass] = useState(50);
 
@@ -88,7 +109,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           question: q.question,
           options: q.options,
           correctAnswer: q.correctAnswer,
-          explanation: q.explanation || 'Theo quy định nghiệp vụ Agribank',
+          explanation: q.explanation || 'Theo quy định nghiệp vụ',
           category: q.category || aiTopic,
           difficulty: q.difficulty || 'Trung bình',
         }));
@@ -117,7 +138,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       id: `exam_${Date.now()}`,
       title: newTitle,
       code: newCode.toUpperCase(),
-      description: newDesc || 'Đề kiểm tra nghiệp vụ ngân hàng Agribank.',
+      description: newDesc || 'Đề kiểm tra nghiệp vụ ngân hàng.',
       category: 'Nghiệp vụ chuyên sâu',
       targetAudience: newAudience,
       timeLimitMinutes: Number(newTime),
@@ -127,14 +148,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       createdAt: new Date().toISOString().split('T')[0],
       structure: {
         targetAudience: newAudience,
-        format: `Trắc nghiệm trực tuyến trên hệ thống aQuiz (${newTime} phút / 100 câu hỏi)`,
+        format: `Trắc nghiệm trực tuyến trên hệ thống AQuiz (${newTime} phút / 100 câu hỏi)`,
         totalQuestions: 100,
         timeLimitMinutes: Number(newTime),
         passingScore: Number(newPass),
         breakdown: {
           specializedQuestions: 75,
           generalQuestions: 25,
-          generalTopics: ['Mô hình tổ chức Agribank', 'Văn hóa doanh nghiệp', 'Pháp luật ngân hàng', 'Chuyển đổi số'],
+          generalTopics: ['Mô hình tổ chức', 'Văn hóa doanh nghiệp', 'Pháp luật ngân hàng', 'Chuyển đổi số'],
         },
       },
     };
@@ -156,11 +177,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div>
           <div className="inline-flex items-center space-x-2 bg-white/10 px-3 py-1 rounded-full text-xs font-bold mb-3 border border-white/20">
             <Shield className="w-3.5 h-3.5" />
-            <span>Khu vực Quản trị Hệ thống Agribank</span>
+            <span>Khu vực Quản trị Hệ thống (Admin)</span>
           </div>
           <h1 className="text-2xl md:text-3xl font-black">Quản trị Đề thi & Ngân hàng Câu hỏi</h1>
           <p className="text-red-100 text-xs md:text-sm mt-1">
-            Quản lý đề thi, nhập dữ liệu Excel, tạo câu hỏi tự động bằng AI Gemini và thống kê kết quả.
+            Toàn quyền quản lý đề thi, nhập dữ liệu Excel, tạo câu hỏi tự động bằng AI Gemini, quản lý người dùng và phản hồi.
           </p>
         </div>
 
@@ -218,7 +239,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <BarChart3 className="w-4 h-4" />
-          <span>Lịch sử thi toàn hàng ({attempts.length})</span>
+          <span>Lịch sử thi ({attempts.length})</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('feedbacks')}
+          className={`pb-3 font-bold text-sm border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap ${
+            activeTab === 'feedbacks' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
+          }`}
+        >
+          <MessageSquare className="w-4 h-4" />
+          <span>Báo lỗi / Góp ý ({feedbacks.length})</span>
         </button>
       </div>
 
@@ -249,7 +279,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <h3 className="text-base font-black text-gray-900">{exam.title}</h3>
                     <p className="text-xs text-gray-600 line-clamp-2">{exam.description}</p>
                     <div className="bg-gray-50 p-3 rounded-xl text-xs space-y-1 text-gray-700">
-                      <p>• Đối tượng: <b>{exam.targetAudience}</b></p>
                       <p>• Thời gian: <b>{exam.timeLimitMinutes} phút</b> | Đạt: <b>{exam.passingScore}%</b></p>
                       <p>• Số câu hỏi hiện có: <b className="text-[#006837]">{qCount} câu</b></p>
                     </div>
@@ -306,11 +335,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
           </div>
 
-          {/* Import / Export Controls */}
           <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="space-y-1 text-center md:text-left">
               <div className="text-sm font-bold text-gray-800">Tải file mẫu Excel hoặc Nạp dữ liệu câu hỏi</div>
-              <p className="text-xs text-gray-500">Hỗ trợ định dạng .xlsx theo đúng mẫu tiêu chuẩn Agribank.</p>
+              <p className="text-xs text-gray-500">Hỗ trợ định dạng .xlsx theo đúng mẫu tiêu chuẩn.</p>
             </div>
 
             <div className="flex flex-wrap gap-3">
@@ -339,7 +367,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
           )}
 
-          {/* Questions list table */}
           <div>
             <div className="flex justify-between items-center mb-4">
               <h3 className="font-bold text-gray-800 text-sm">
@@ -404,7 +431,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
             <div>
               <h2 className="text-lg font-black text-gray-900">Tạo câu hỏi trắc nghiệm thông minh bằng AI Gemini</h2>
-              <p className="text-xs text-gray-500">Hệ thống AI tự động biên soạn câu hỏi nghiệp vụ ngân hàng chuẩn quy định Agribank.</p>
+              <p className="text-xs text-gray-500">Hệ thống AI tự động biên soạn câu hỏi nghiệp vụ ngân hàng.</p>
             </div>
           </div>
 
@@ -477,7 +504,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* TAB 4: USERS */}
       {activeTab === 'users' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
-          <h2 className="text-lg font-black text-gray-900">Danh sách Người dùng Hệ thống ({users.length})</h2>
+          <h2 className="text-lg font-black text-gray-900">Quản lý Người dùng Hệ thống ({users.length})</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-50 text-gray-700 uppercase text-xs">
@@ -485,8 +512,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <th className="p-3.5 rounded-l-xl">Họ và tên</th>
                   <th className="p-3.5">Email nội bộ</th>
                   <th className="p-3.5">Số điện thoại</th>
-                  <th className="p-3.5">Đơn vị / Chi nhánh</th>
-                  <th className="p-3.5 rounded-r-xl">Vai trò</th>
+                  <th className="p-3.5">Mã IPCAS / Chi nhánh</th>
+                  <th className="p-3.5">Vai trò</th>
+                  <th className="p-3.5 rounded-r-xl">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 font-medium">
@@ -495,13 +523,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <td className="p-3.5 font-bold text-gray-900">{u.fullName}</td>
                     <td className="p-3.5 text-[#006837] font-mono text-xs">{u.email}</td>
                     <td className="p-3.5 text-gray-600">{u.phone || 'Chưa cập nhật'}</td>
-                    <td className="p-3.5 text-gray-600">{u.branch}</td>
+                    <td className="p-3.5 text-gray-600">{u.branch || 'Chưa cập nhật'}</td>
                     <td className="p-3.5">
                       <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
                         u.role === 'admin' ? 'bg-red-100 text-[#b22222]' : 'bg-emerald-100 text-[#006837]'
                       }`}>
-                        {u.role === 'admin' ? 'Quản trị viên' : 'Cán bộ nhân viên'}
+                        {u.role === 'admin' ? 'Quản trị viên' : 'Thí sinh'}
                       </span>
+                    </td>
+                    <td className="p-3.5">
+                      <button
+                        onClick={() => {
+                          const newRole: 'admin' | 'user' = u.role === 'admin' ? 'user' : 'admin';
+                          const updated = users.map(user => user.id === u.id ? { ...user, role: newRole } : user);
+                          onUpdateUsers(updated);
+                        }}
+                        className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-3 py-1.5 rounded-lg border border-gray-300"
+                      >
+                        Đổi quyền ({u.role === 'admin' ? 'Hạ xuống user' : 'Lên admin'})
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -514,7 +554,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* TAB 5: ATTEMPTS */}
       {activeTab === 'attempts' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
-          <h2 className="text-lg font-black text-gray-900">Lịch sử Kết quả Thi Toàn hàng ({attempts.length})</h2>
+          <h2 className="text-lg font-black text-gray-900">Lịch sử Kết quả Thi ({attempts.length})</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-50 text-gray-700 uppercase text-xs">
@@ -559,6 +599,39 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       )}
 
+      {/* TAB 6: FEEDBACKS */}
+      {activeTab === 'feedbacks' && (
+        <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
+          <h2 className="text-lg font-black text-gray-900">Danh sách Báo lỗi & Góp ý ({feedbacks.length})</h2>
+          <div className="space-y-4">
+            {feedbacks.length === 0 ? (
+              <div className="text-center py-12 bg-gray-50 rounded-xl border border-dashed border-gray-300">
+                <MessageSquare className="w-10 h-10 text-gray-300 mx-auto mb-2" />
+                <p className="text-sm font-semibold text-gray-600">Chưa có phản hồi hoặc báo lỗi nào.</p>
+              </div>
+            ) : (
+              feedbacks.map((fb) => (
+                <div key={fb.id} className="bg-gray-50 border border-gray-200 rounded-xl p-5 space-y-2">
+                  <div className="flex justify-between items-center">
+                    <div className="flex items-center space-x-2">
+                      <span className={`px-2 py-0.5 rounded text-xs font-bold ${
+                        fb.type === 'bug' ? 'bg-red-100 text-[#b22222]' : 'bg-emerald-100 text-[#006837]'
+                      }`}>
+                        {fb.type === 'bug' ? 'Báo lỗi' : 'Góp ý'}
+                      </span>
+                      <span className="text-xs font-bold text-gray-800">{fb.userName}</span>
+                      <span className="text-xs text-gray-500 font-mono">({fb.userEmail})</span>
+                    </div>
+                    <span className="text-xs text-gray-500">{fb.createdAt}</span>
+                  </div>
+                  <p className="text-sm text-gray-700 bg-white p-3 rounded-lg border border-gray-200 leading-relaxed">{fb.content}</p>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
       {/* New Exam Modal */}
       {showNewExamModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
@@ -591,11 +664,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-1">Đối tượng tham dự</label>
-                <input
-                  type="text"
+                <textarea
+                  rows={3}
                   value={newAudience}
                   onChange={(e) => setNewAudience(e.target.value)}
-                  className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#b22222]"
+                  className="w-full px-4 py-2 text-xs border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#b22222]"
                 />
               </div>
 

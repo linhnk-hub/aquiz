@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { User, Exam, Question, TestAttempt } from './types';
-import { INITIAL_USERS, INITIAL_EXAMS, INITIAL_QUESTIONS } from './data/initialData';
+import { User, Exam, Question, TestAttempt, Feedback } from './types';
+import { INITIAL_USERS, INITIAL_EXAMS, INITIAL_QUESTIONS, INITIAL_FEEDBACK } from './data/initialData';
 import { Navbar } from './components/Navbar';
 import { AuthModal } from './components/AuthModal';
+import { ProfileModal } from './components/ProfileModal';
+import { FeedbackModal } from './components/FeedbackModal';
 import { Home } from './components/Home';
 import { ExamRoom } from './components/ExamRoom';
 import { ExamResult } from './components/ExamResult';
@@ -14,14 +16,17 @@ import { collection, getDocs, setDoc, doc } from 'firebase/firestore';
 export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
     const saved = localStorage.getItem('aquiz_current_user');
-    return saved ? JSON.parse(saved) : null; // Default to null so visitors can browse freely before logging in
+    return saved ? JSON.parse(saved) : null;
   });
 
   const [activeTab, setActiveTab] = useState<'home' | 'admin' | 'history'>('home');
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+
   const [currentExam, setCurrentExam] = useState<Exam | null>(null);
   const [lastAttempt, setLastAttempt] = useState<TestAttempt | null>(null);
-  const [pendingExam, setPendingExam] = useState<Exam | null>(null); // Exam to start after successful login
+  const [pendingExam, setPendingExam] = useState<Exam | null>(null);
 
   const [exams, setExams] = useState<Exam[]>(() => {
     const saved = localStorage.getItem('aquiz_exams');
@@ -43,14 +48,18 @@ export default function App() {
     return saved ? JSON.parse(saved) : [];
   });
 
+  const [feedbacks, setFeedbacks] = useState<Feedback[]>(() => {
+    const saved = localStorage.getItem('aquiz_feedbacks');
+    return saved ? JSON.parse(saved) : INITIAL_FEEDBACK;
+  });
+
   // Sync with Firestore on mount
   useEffect(() => {
     async function fetchFirebaseData() {
       try {
         const examsSnap = await getDocs(collection(db, 'exams'));
         if (!examsSnap.empty) {
-          const loadedExams = examsSnap.docs.map(d => d.data() as Exam);
-          setExams(loadedExams);
+          setExams(examsSnap.docs.map(d => d.data() as Exam));
         } else {
           for (const ex of INITIAL_EXAMS) {
             await setDoc(doc(db, 'exams', ex.id), ex);
@@ -59,8 +68,7 @@ export default function App() {
 
         const questionsSnap = await getDocs(collection(db, 'questions'));
         if (!questionsSnap.empty) {
-          const loadedQs = questionsSnap.docs.map(d => d.data() as Question);
-          setQuestions(loadedQs);
+          setQuestions(questionsSnap.docs.map(d => d.data() as Question));
         } else {
           for (const q of INITIAL_QUESTIONS) {
             await setDoc(doc(db, 'questions', q.id), q);
@@ -69,8 +77,7 @@ export default function App() {
 
         const usersSnap = await getDocs(collection(db, 'users'));
         if (!usersSnap.empty) {
-          const loadedUsrs = usersSnap.docs.map(d => d.data() as User);
-          setUsers(loadedUsrs);
+          setUsers(usersSnap.docs.map(d => d.data() as User));
         } else {
           for (const u of INITIAL_USERS) {
             await setDoc(doc(db, 'users', u.id), u);
@@ -79,8 +86,12 @@ export default function App() {
 
         const attemptsSnap = await getDocs(collection(db, 'attempts'));
         if (!attemptsSnap.empty) {
-          const loadedAtts = attemptsSnap.docs.map(d => d.data() as TestAttempt);
-          setAttempts(loadedAtts);
+          setAttempts(attemptsSnap.docs.map(d => d.data() as TestAttempt));
+        }
+
+        const fbSnap = await getDocs(collection(db, 'feedbacks'));
+        if (!fbSnap.empty) {
+          setFeedbacks(fbSnap.docs.map(d => d.data() as Feedback));
         }
       } catch (err) {
         console.warn('Firebase offline mode or error syncing:', err);
@@ -113,12 +124,15 @@ export default function App() {
     localStorage.setItem('aquiz_attempts', JSON.stringify(attempts));
   }, [attempts]);
 
+  useEffect(() => {
+    localStorage.setItem('aquiz_feedbacks', JSON.stringify(feedbacks));
+  }, [feedbacks]);
+
   const handleLogin = (user: User) => {
     setCurrentUser(user);
     setIsAuthOpen(false);
     setDoc(doc(db, 'users', user.id), user).catch(() => {});
 
-    // If there is a pending exam user wanted to take before logging in, start it now
     if (pendingExam) {
       setCurrentExam(pendingExam);
       setPendingExam(null);
@@ -135,6 +149,23 @@ export default function App() {
   const handleRegister = (newUser: User) => {
     setUsers((prev) => [...prev, newUser]);
     setDoc(doc(db, 'users', newUser.id), newUser).catch(() => {});
+  };
+
+  const handleUpdateUser = (updatedUser: User) => {
+    setCurrentUser(updatedUser);
+    setUsers((prev) => prev.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
+    setDoc(doc(db, 'users', updatedUser.id), updatedUser).catch(() => {});
+  };
+
+  const handleUpdateUsers = (newUsers: User[]) => {
+    setUsers(newUsers);
+    newUsers.forEach((u) => {
+      setDoc(doc(db, 'users', u.id), u).catch(() => {});
+    });
+  };
+
+  const handleAddFeedback = (newFb: Feedback) => {
+    setFeedbacks((prev) => [newFb, ...prev]);
   };
 
   const handleStartExam = (exam: Exam) => {
@@ -182,6 +213,8 @@ export default function App() {
           setLastAttempt(null);
         }}
         onOpenAuth={() => setIsAuthOpen(true)}
+        onOpenProfile={() => setIsProfileOpen(true)}
+        onOpenFeedback={() => setIsFeedbackOpen(true)}
         onLogout={handleLogout}
       />
 
@@ -208,9 +241,11 @@ export default function App() {
             questions={questions}
             users={users}
             attempts={attempts}
+            feedbacks={feedbacks}
             onAddExam={handleAddExam}
             onUpdateQuestions={handleUpdateQuestions}
             onDeleteExam={handleDeleteExam}
+            onUpdateUsers={handleUpdateUsers}
           />
         ) : activeTab === 'history' && currentUser ? (
           <HistoryView
@@ -230,7 +265,7 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-gray-200 py-6 text-center text-xs text-gray-500">
+      <footer className="bg-white border-t border-gray-200 py-3 text-center text-xs text-gray-500">
         <p>© 2026 AQuiz</p>
       </footer>
 
@@ -244,6 +279,23 @@ export default function App() {
         users={users}
         onRegister={handleRegister}
       />
+
+      {currentUser && (
+        <>
+          <ProfileModal
+            isOpen={isProfileOpen}
+            onClose={() => setIsProfileOpen(false)}
+            currentUser={currentUser}
+            onUpdateUser={handleUpdateUser}
+          />
+          <FeedbackModal
+            isOpen={isFeedbackOpen}
+            onClose={() => setIsFeedbackOpen(false)}
+            currentUser={currentUser}
+            onAddFeedback={handleAddFeedback}
+          />
+        </>
+      )}
     </div>
   );
 }

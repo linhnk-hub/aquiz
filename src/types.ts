@@ -21,15 +21,15 @@ export interface Question {
 }
 
 export interface ExamStructure {
-  targetAudience: string; // Đối tượng (e.g., Cán bộ Tín dụng Chi nhánh loại I)
-  format: string; // Hình thức (Trắc nghiệm trên hệ thống E-learning / aQuiz)
+  targetAudience: string; // Đối tượng
+  format: string; // Hình thức
   totalQuestions: number; // e.g., 100 câu
   timeLimitMinutes: number; // e.g., 45 phút
-  passingScore: number; // e.g., 50/100 or percentage
+  passingScore: number; // e.g., 50%
   breakdown: {
-    specializedQuestions: number; // 75 câu chuyên môn nghiệp vụ
-    generalQuestions: number; // 25 câu kiến thức chung
-    generalTopics?: string[]; // Điều lệ, văn hóa, sản phẩm, nội quy, pháp luật, CSKH, chuyển đổi số...
+    specializedQuestions: number;
+    generalQuestions: number;
+    generalTopics?: string[];
   };
 }
 
@@ -63,6 +63,17 @@ export interface TestAttempt {
   unansweredCount: number;
   passed: boolean;
   timeSpentSeconds: number;
-  answers: Record<string, number>; // questionId -> selectedOptionIndex (-1 if unanswered)
+  answers: Record<string, number>;
   submittedAt: string;
+}
+
+export interface Feedback {
+  id: string;
+  userId: string;
+  userEmail: string;
+  userName: string;
+  content: string;
+  type: 'bug' | 'suggestion' | 'other';
+  createdAt: string;
+  status: 'pending' | 'resolved';
 }

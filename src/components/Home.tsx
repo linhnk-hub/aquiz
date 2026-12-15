@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Exam, User, Question } from '../types';
-import { Search, Clock, Users, BookOpen, ChevronRight, Play, FileText, CheckCircle2 } from 'lucide-react';
+import { Search, Clock, Users, BookOpen, Play, FileText, CheckCircle2 } from 'lucide-react';
 
 interface HomeProps {
   exams: Exam[];
@@ -38,24 +38,15 @@ export const Home: React.FC<HomeProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
-      {/* Hero Banner */}
-      <div className="bg-gradient-to-r from-[#b22222] via-[#a01818] to-[#006837] rounded-2xl shadow-xl text-white p-8 md:p-12 relative overflow-hidden">
-        <div className="relative z-10 max-w-2xl">
-          <h1 className="text-3xl md:text-5xl font-black tracking-tight mb-4">
-            AQuiz - Ôn thi nghiệp vụ
+      {/* Hero Banner - Burgundy to Light Red Gradient */}
+      <div className="bg-gradient-to-r from-[#8b0000] via-[#b22222] to-[#f8d7da] rounded-2xl shadow-md p-8 md:p-12 relative overflow-hidden">
+        <div className="max-w-2xl">
+          <h1 className="text-3xl md:text-5xl font-black tracking-tight text-white mb-4 drop-shadow-sm">
+            AQuiz
           </h1>
-          <p className="text-red-100 text-sm md:text-base leading-relaxed mb-6">
+          <p className="text-red-100 text-sm md:text-base leading-relaxed font-medium">
             Hệ thống ôn luyện và kiểm tra trắc nghiệm trực tuyến.
           </p>
-          {!currentUser && (
-            <button
-              onClick={onOpenAuth}
-              className="bg-white text-[#b22222] hover:bg-red-50 font-bold px-6 py-3 rounded-xl shadow-lg transition-all text-sm flex items-center space-x-2"
-            >
-              <span>Đăng nhập ngay với email @agribank.com.vn</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          )}
         </div>
       </div>
 

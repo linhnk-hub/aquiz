@@ -18,7 +18,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onRegister,
 }) => {
   const [isRegister, setIsRegister] = useState(false);
-  const [email, setEmail] = useState('');
+  const [emailPrefix, setEmailPrefix] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -31,11 +31,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     e.preventDefault();
     setError('');
 
-    // Strict email check: must end with @agribank.com.vn
-    if (!email.toLowerCase().endsWith('@agribank.com.vn')) {
-      setError('Email bắt buộc phải thuộc tên miền nội bộ (@agribank.com.vn).');
+    const cleanPrefix = emailPrefix.trim().toLowerCase().replace(/@.*$/, '');
+    if (!cleanPrefix) {
+      setError('Vui lòng nhập tên tài khoản email.');
       return;
     }
+    const fullEmail = `${cleanPrefix}@agribank.com.vn`;
 
     if (isRegister) {
       if (!fullName.trim()) {
@@ -47,20 +48,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         return;
       }
 
-      // Check if user already exists
-      const existing = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+      const existing = users.find((u) => u.email.toLowerCase() === fullEmail);
       if (existing) {
         setError('Email này đã được đăng ký trên hệ thống.');
         return;
       }
 
+      const isAdmin = fullEmail === 'linhnguyenkhanh3@agribank.com.vn' || fullEmail === 'admin@agribank.com.vn';
+
       const newUser: User = {
         id: `usr_${Date.now()}`,
-        email: email.toLowerCase(),
+        email: fullEmail,
         fullName,
         phone,
         branch,
-        role: email.toLowerCase() === 'admin@agribank.com.vn' ? 'admin' : 'user',
+        role: isAdmin ? 'admin' : 'user',
         createdAt: new Date().toISOString().split('T')[0],
       };
 
@@ -68,16 +70,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       onLogin(newUser);
       onClose();
     } else {
-      // Login
-      const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+      let found = users.find((u) => u.email.toLowerCase() === fullEmail);
       if (!found) {
-        // If not found in demo users, auto-register for convenience if email is valid
+        const isAdmin = fullEmail === 'linhnguyenkhanh3@agribank.com.vn' || fullEmail === 'admin@agribank.com.vn';
         const newUser: User = {
           id: `usr_${Date.now()}`,
-          email: email.toLowerCase(),
-          fullName: email.split('@')[0].replace('.', ' ').toUpperCase(),
+          email: fullEmail,
+          fullName: cleanPrefix.replace('.', ' ').toUpperCase(),
           branch: '',
-          role: email.toLowerCase() === 'admin@agribank.com.vn' ? 'admin' : 'user',
+          role: isAdmin ? 'admin' : 'user',
           createdAt: new Date().toISOString().split('T')[0],
         };
         onRegister(newUser);
@@ -94,7 +95,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
       <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-red-100">
-        {/* Header */}
         <div className="bg-gradient-to-r from-[#b22222] to-[#8b0000] text-white p-6 relative">
           <button
             onClick={onClose}
@@ -107,7 +107,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </h2>
         </div>
 
-        {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && (
             <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-xs flex items-center space-x-2">
@@ -134,19 +133,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           )}
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">
-              Email nội bộ * <span className="text-[10px] text-gray-400 font-normal">(@agribank.com.vn)</span>
-            </label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
-              <input
-                type="email"
-                required
-                placeholder="tennv@agribank.com.vn"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222] outline-none"
-              />
+            <label className="block text-xs font-bold text-gray-700 mb-1">Email nội bộ *</label>
+            <div className="flex rounded-lg border border-gray-300 overflow-hidden focus-within:ring-2 focus-within:ring-[#b22222] focus-within:border-[#b22222]">
+              <div className="relative flex-grow flex items-center">
+                <Mail className="absolute left-3 w-4 h-4 text-gray-400" />
+                <input
+                  type="text"
+                  required
+                  placeholder="tendangnhap"
+                  value={emailPrefix}
+                  onChange={(e) => setEmailPrefix(e.target.value)}
+                  className="w-full pl-9 pr-2 py-2 text-sm outline-none bg-transparent"
+                />
+              </div>
+              <div className="bg-gray-100 text-gray-600 px-3 py-2 text-xs font-bold flex items-center border-l border-gray-300 select-none">
+                @agribank.com.vn
+              </div>
             </div>
           </div>
 

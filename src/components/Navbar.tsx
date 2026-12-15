@@ -1,12 +1,14 @@
 import React from 'react';
 import { User } from '../types';
-import { Shield, BookOpen, User as UserIcon, LogOut, History } from 'lucide-react';
+import { Shield, BookOpen, User as UserIcon, LogOut, History, MessageSquare, Settings } from 'lucide-react';
 
 interface NavbarProps {
   currentUser: User | null;
   activeTab: 'home' | 'admin' | 'history';
   setActiveTab: (tab: 'home' | 'admin' | 'history') => void;
   onOpenAuth: () => void;
+  onOpenProfile: () => void;
+  onOpenFeedback: () => void;
   onLogout: () => void;
 }
 
@@ -15,6 +17,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   setActiveTab,
   onOpenAuth,
+  onOpenProfile,
+  onOpenFeedback,
   onLogout,
 }) => {
   return (
@@ -24,12 +28,9 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="flex justify-between h-16 items-center">
           {/* Logo & Title */}
           <div className="flex items-center space-x-3 cursor-pointer" onClick={() => setActiveTab('home')}>
-            <div className="w-10 h-10 rounded-lg bg-[#b22222] flex items-center justify-center text-white font-bold text-xl shadow-md border-2 border-[#006837]">
-              AQ
-            </div>
             <div>
-              <div className="text-xl font-black tracking-tight text-[#b22222] flex items-center space-x-1.5">
-                <span>AQuiz</span>
+              <div className="text-2xl font-black tracking-tight text-[#b22222]">
+                AQuiz
               </div>
               <p className="text-xs text-gray-500 font-medium tracking-wide">Ôn thi nghiệp vụ</p>
             </div>
@@ -83,19 +84,35 @@ export const Navbar: React.FC<NavbarProps> = ({
             {currentUser ? (
               <div className="flex items-center space-x-3 border-l pl-3 border-gray-200">
                 <div className="text-right hidden sm:block">
-                  <div className="text-sm font-bold text-gray-800">{currentUser.fullName}</div>
+                  <div className="text-sm font-bold text-gray-800 cursor-pointer hover:underline" onClick={onOpenProfile}>
+                    {currentUser.fullName}
+                  </div>
                   <div className="text-xs text-[#006837] font-medium">{currentUser.email}</div>
                 </div>
-                <div className="w-9 h-9 rounded-full bg-emerald-100 border border-[#006837] flex items-center justify-center text-[#006837] font-bold text-sm">
-                  {currentUser.fullName.charAt(0).toUpperCase()}
+
+                <div className="flex space-x-1">
+                  <button
+                    onClick={onOpenProfile}
+                    title="Cập nhật thông tin cá nhân"
+                    className="p-2 text-gray-500 hover:text-[#b22222] hover:bg-red-50 rounded-lg transition-colors"
+                  >
+                    <Settings className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={onOpenFeedback}
+                    title="Báo lỗi / Góp ý"
+                    className="p-2 text-gray-500 hover:text-[#006837] hover:bg-emerald-50 rounded-lg transition-colors"
+                  >
+                    <MessageSquare className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={onLogout}
+                    title="Đăng xuất"
+                    className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                  >
+                    <LogOut className="w-4 h-4" />
+                  </button>
                 </div>
-                <button
-                  onClick={onLogout}
-                  title="Đăng xuất"
-                  className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                >
-                  <LogOut className="w-5 h-5" />
-                </button>
               </div>
             ) : (
               <button
