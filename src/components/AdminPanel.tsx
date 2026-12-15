@@ -532,10 +532,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-50 text-gray-700 uppercase text-xs">
                 <tr>
-                  <th className="p-3.5 rounded-l-xl">Họ và tên</th>
-                  <th className="p-3.5">Email nội bộ</th>
+                  <th className="p-3.5 rounded-l-xl">Tên TK</th>
+                  <th className="p-3.5">Email</th>
                   <th className="p-3.5">Số điện thoại</th>
-                  <th className="p-3.5">Mã IPCAS / Chi nhánh</th>
+                  <th className="p-3.5">Mã IPCAS</th>
                   <th className="p-3.5">Vai trò</th>
                   <th className="p-3.5 rounded-r-xl">Thao tác</th>
                 </tr>
