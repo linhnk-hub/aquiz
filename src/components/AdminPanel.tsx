@@ -14,6 +14,8 @@ interface AdminPanelProps {
   onUpdateQuestions: (newQuestions: Question[]) => void;
   onDeleteExam: (examId: string) => void;
   onUpdateUsers: (newUsers: User[]) => void;
+  onDeleteUser: (userId: string) => void;
+  onDeleteFeedback: (feedbackId: string) => void;
   onUpdateExamPeriods: (periods: ExamPeriod[]) => void;
 }
 
@@ -28,6 +30,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onUpdateQuestions,
   onDeleteExam,
   onUpdateUsers,
+  onDeleteUser,
+  onDeleteFeedback,
   onUpdateExamPeriods,
 }) => {
   const [activeTab, setActiveTab] = useState<'exams' | 'questions' | 'periods' | 'users' | 'attempts' | 'feedbacks'>('questions');
@@ -473,6 +477,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* TAB 3: EXAMS */}
       {activeTab === 'exams' && (
         <div className="space-y-6">
+          <div className="bg-gradient-to-r from-red-50 to-emerald-50 border border-red-200 rounded-2xl p-6 space-y-3">
+            <h3 className="text-base font-black text-gray-900 flex items-center space-x-2">
+              <FileText className="w-5 h-5 text-[#b22222]" />
+              <span>Giải thích cơ cấu đề thi & Quy chế kiểm tra nghiệp vụ</span>
+            </h3>
+            <p className="text-xs text-gray-700 leading-relaxed">
+              Mỗi bộ đề kiểm tra nghiệp vụ tại hệ thống được xây dựng theo chuẩn chuyên môn nghiệp vụ thống nhất gồm 2 phần chính:
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+              <div className="bg-white p-4 rounded-xl border border-red-100 space-y-1">
+                <div className="font-bold text-[#b22222] text-xs">Phần 1: Chuyên môn nghiệp vụ (Chiếm đa số câu hỏi)</div>
+                <p className="text-xs text-gray-600">Tập trung vào các nghiệp vụ chuyên sâu theo từng vị trí (Tín dụng, Kế toán, Thanh toán quốc tế, Thẩm định, Kiểm tra giám sát, CNTT,...), quy chế cho vay, quản lý rủi ro và quy trình tác nghiệp thực tế.</p>
+              </div>
+              <div className="bg-white p-4 rounded-xl border border-emerald-100 space-y-1">
+                <div className="font-bold text-[#006837] text-xs">Phần 2: Kiến thức chung & Pháp luật</div>
+                <p className="text-xs text-gray-600">Bao gồm văn hóa doanh nghiệp, mô hình tổ chức Agribank, pháp luật ngân hàng, quy định bảo mật thông tin và định hướng chuyển đổi số.</p>
+              </div>
+            </div>
+            <div className="text-xs text-gray-600 pt-1">
+              • <b>Quy chế tính điểm:</b> Mỗi câu trả lời đúng được tính điểm tương đương. Điểm đạt yêu cầu tối thiểu là từ <b>50% trở lên</b> trên tổng số câu hỏi. Thời gian làm bài tiêu chuẩn từ 30 - 45 phút tùy theo đợt thi định kỳ.
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {exams.map((exam) => {
               const qCount = questions.filter((q) => q.examId === exam.id).length;
@@ -548,7 +575,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         {u.role === 'admin' ? 'Quản trị viên' : 'Thí sinh'}
                       </span>
                     </td>
-                    <td className="p-3.5">
+                    <td className="p-3.5 flex items-center space-x-2">
                       <button
                         onClick={() => {
                           const newRole: 'admin' | 'user' = u.role === 'admin' ? 'user' : 'admin';
@@ -558,6 +585,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-3 py-1.5 rounded-lg border border-gray-300"
                       >
                         Đổi quyền ({u.role === 'admin' ? 'Hạ xuống user' : 'Lên admin'})
+                      </button>
+                      <button
+                        onClick={() => onDeleteUser(u.id)}
+                        className="text-gray-400 hover:text-red-600 p-1.5"
+                        title="Xóa người dùng"
+                      >
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </td>
                   </tr>
@@ -639,7 +673,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <span className="text-xs font-bold text-gray-800">{fb.userName}</span>
                       <span className="text-xs text-gray-500 font-mono">({fb.userEmail})</span>
                     </div>
-                    <span className="text-xs text-gray-500">{fb.createdAt}</span>
+                    <div className="flex items-center space-x-3">
+                      <span className="text-xs text-gray-500">{fb.createdAt}</span>
+                      <button
+                        onClick={() => onDeleteFeedback(fb.id)}
+                        className="text-gray-400 hover:text-red-600 p-1"
+                        title="Xóa góp ý"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                   <p className="text-sm text-gray-700 bg-white p-3 rounded-lg border border-gray-200 leading-relaxed">{fb.content}</p>
                 </div>
@@ -660,7 +703,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <input
                   type="text"
                   required
-                  placeholder="Ví dụ: Đề thi nghiệp vụ Tín dụng 2026"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#b22222]"
@@ -672,7 +714,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <input
                   type="text"
                   required
-                  placeholder="TD-2026"
                   value={newCode}
                   onChange={(e) => setNewCode(e.target.value)}
                   className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#b22222]"
@@ -714,7 +755,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <label className="block text-xs font-bold text-gray-700 mb-1">Mô tả chi tiết</label>
                 <textarea
                   rows={2}
-                  placeholder="Mô tả cơ cấu đề thi..."
                   value={newDesc}
                   onChange={(e) => setNewDesc(e.target.value)}
                   className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#b22222]"
@@ -752,7 +792,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <input
                   type="text"
                   required
-                  placeholder="Ví dụ: Đợt thi định kỳ số 1 năm 2026"
                   value={pTitle}
                   onChange={(e) => setPTitle(e.target.value)}
                   className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#006837]"
@@ -839,7 +878,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <label className="block text-xs font-bold text-gray-700 mb-1">Ghi chú</label>
                 <input
                   type="text"
-                  placeholder="Ghi chú đợt thi..."
                   value={pNotes}
                   onChange={(e) => setPNotes(e.target.value)}
                   className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#006837]"

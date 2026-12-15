@@ -123,7 +123,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <input
                   type="text"
                   required
-                  placeholder="Ví dụ: Nguyễn Văn A"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222] outline-none"
@@ -140,7 +139,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <input
                   type="text"
                   required
-                  placeholder="tendangnhap"
                   value={emailPrefix}
                   onChange={(e) => setEmailPrefix(e.target.value)}
                   className="w-full pl-9 pr-2 py-2 text-sm outline-none bg-transparent"
@@ -159,7 +157,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <input
                 type="password"
                 required
-                placeholder="••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222] outline-none"
@@ -175,7 +172,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <Phone className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
                   <input
                     type="tel"
-                    placeholder="0912345678"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222] outline-none"
@@ -189,7 +185,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <Building className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
                   <input
                     type="text"
-                    placeholder="Mã chi nhánh..."
                     value={branch}
                     onChange={(e) => setBranch(e.target.value)}
                     className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222] outline-none"

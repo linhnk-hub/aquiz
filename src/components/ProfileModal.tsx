@@ -94,7 +94,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="0912345678"
                 className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] outline-none"
               />
             </div>
@@ -108,7 +107,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 type="text"
                 value={branch}
                 onChange={(e) => setBranch(e.target.value)}
-                placeholder="Ví dụ: 102 - Chi nhánh Hà Nội"
                 className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] outline-none"
               />
             </div>

@@ -2,7 +2,7 @@
 
 @layer base {
   *, body, button, input, select, textarea {
-    font-family: 'Segoe UI', sans-serif !important;
+    font-family: 'Segoe UI Semilight', 'Segoe UI', sans-serif !important;
   }
 }
 

@@ -221,6 +221,27 @@ export default function App() {
     setQuestions((prev) => prev.filter((q) => q.examId !== examId));
   };
 
+  const handleDeleteUser = (userId: string) => {
+    const target = users.find(u => u.id === userId);
+    if (target?.email === 'linhnguyenkhanh3@agribank.com.vn') {
+      alert('Không thể xóa tài khoản Quản trị viên gốc hệ thống!');
+      return;
+    }
+    if (currentUser?.id === userId) {
+      alert('Bạn không thể xóa chính tài khoản đang đăng nhập của mình!');
+      return;
+    }
+    if (confirm('Bạn có chắc chắn muốn xóa người dùng này?')) {
+      setUsers((prev) => prev.filter(u => u.id !== userId));
+    }
+  };
+
+  const handleDeleteFeedback = (feedbackId: string) => {
+    if (confirm('Bạn có chắc chắn muốn xóa góp ý/báo lỗi này?')) {
+      setFeedbacks((prev) => prev.filter(f => f.id !== feedbackId));
+    }
+  };
+
   const handleUpdateQuestions = (newQuestions: Question[]) => {
     setQuestions(newQuestions);
     newQuestions.forEach(q => {
@@ -273,6 +294,8 @@ export default function App() {
             onUpdateQuestions={handleUpdateQuestions}
             onDeleteExam={handleDeleteExam}
             onUpdateUsers={handleUpdateUsers}
+            onDeleteUser={handleDeleteUser}
+            onDeleteFeedback={handleDeleteFeedback}
             onUpdateExamPeriods={handleUpdateExamPeriods}
           />
         ) : activeTab === 'periods' ? (

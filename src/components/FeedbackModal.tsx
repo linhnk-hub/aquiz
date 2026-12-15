@@ -93,7 +93,6 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               rows={4}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Nhập nội dung báo lỗi hoặc góp ý của bạn..."
               className="w-full p-3 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#006837] outline-none"
             />
           </div>
