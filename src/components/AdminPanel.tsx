@@ -611,12 +611,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* TAB 1: QUESTIONS & EXCEL UPLOAD BY EXAM PERIOD */}
       {activeTab === 'questions' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
-          <div className="flex flex-wrap justify-end items-center gap-3 pb-6 border-b border-gray-100">
-            <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+          <div className="pb-6 border-b border-gray-100 space-y-3">
+            <div className="w-full">
               <select
                 value={selectedPeriodId}
                 onChange={(e) => setSelectedPeriodId(e.target.value)}
-                className="bg-white border border-gray-300 text-gray-800 text-sm rounded-xl px-4 py-2 outline-none font-semibold focus:ring-2 focus:ring-[#b22222]"
+                className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-xl px-4 py-2.5 outline-none font-semibold focus:ring-2 focus:ring-[#b22222]"
               >
                 {examPeriods.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -624,11 +624,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </option>
                 ))}
               </select>
+            </div>
 
+            <div className="w-full">
               <select
                 value={effectiveExamId}
                 onChange={(e) => setSelectedExamId(e.target.value)}
-                className="bg-white border border-gray-300 text-gray-800 text-sm rounded-xl px-4 py-2 outline-none font-semibold focus:ring-2 focus:ring-[#b22222]"
+                className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-xl px-4 py-2.5 outline-none font-semibold focus:ring-2 focus:ring-[#b22222]"
               >
                 {examsForSelectedPeriod.length === 0 ? (
                   <option value="">Chưa có môn thi</option>
@@ -640,7 +642,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   ))
                 )}
               </select>
+            </div>
 
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               {effectiveExamId && (
                 <>
                   <button
@@ -674,14 +678,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
               <button
                 onClick={openCreatePeriodModal}
-                className="bg-emerald-50 text-[#006837] border border-emerald-300 px-3 py-2 rounded-xl text-xs font-bold hover:bg-emerald-100 whitespace-nowrap"
+                className="bg-emerald-50 text-[#006837] border border-emerald-300 px-4 py-2 rounded-xl text-xs font-bold hover:bg-emerald-100 flex items-center space-x-1"
               >
-                + Tạo kỳ thi mới
+                <span>+ Tạo kỳ thi mới</span>
               </button>
+            </div>
 
+            <div>
               <button
                 onClick={() => openCreateExamModal()}
-                className="bg-red-50 text-[#b22222] border border-red-200 px-3 py-2 rounded-xl text-xs font-bold hover:bg-red-100 whitespace-nowrap"
+                className="inline-block bg-red-50 text-[#b22222] border border-red-200 px-4 py-2 rounded-xl text-xs font-bold hover:bg-red-100"
               >
                 + Tạo môn thi mới
               </button>

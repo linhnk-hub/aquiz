@@ -102,13 +102,13 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label="Mở menu điều hướng"
               aria-expanded={mobileMenuOpen}
-              className="md:hidden p-2 rounded-lg text-gray-700 hover:bg-red-50 hover:text-[#b22222] border border-gray-200 transition-colors"
+              className="md:hidden h-9 w-9 flex items-center justify-center rounded-lg text-gray-700 hover:bg-red-50 hover:text-[#b22222] border border-gray-200 transition-colors"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
             {currentUser ? (
-              <div className="flex items-center space-x-2 sm:space-x-3 border-l pl-2 sm:pl-3 border-gray-200">
+              <div className="flex items-center space-x-2 sm:space-x-3 border-l pl-3 border-gray-200">
                 <div className="text-right max-w-[115px] sm:max-w-none">
                   <div
                     className="text-xs sm:text-sm font-bold text-gray-800 cursor-pointer hover:underline truncate"
@@ -151,7 +151,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             ) : (
               <button
                 onClick={onOpenAuth}
-                className="bg-[#b22222] hover:bg-[#991b1b] text-white px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-bold shadow-md transition-all flex items-center space-x-1.5 sm:space-x-2"
+                className="h-9 bg-[#b22222] hover:bg-[#991b1b] text-white px-3.5 sm:px-5 rounded-lg text-xs sm:text-sm font-bold shadow-md transition-all flex items-center space-x-1.5 sm:space-x-2"
               >
                 <UserIcon className="w-4 h-4" />
                 <span>Đăng nhập / Đăng ký</span>

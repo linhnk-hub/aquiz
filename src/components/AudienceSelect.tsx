@@ -66,7 +66,7 @@ export const AudienceSelect: React.FC<AudienceSelectProps> = ({
       {open && (
         <div
           role="listbox"
-          className="absolute left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 z-50 max-h-72 overflow-y-auto min-w-[260px]"
+          className="absolute left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 z-50 max-h-72 overflow-y-auto"
         >
           {includeAllOption && (
             <button

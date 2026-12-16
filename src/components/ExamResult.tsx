@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { TestAttempt, Exam, Question, User } from '../types';
-import { Award, CheckCircle2, XCircle, Clock, ArrowLeft, HelpCircle, Sparkles, AlertCircle } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, ArrowLeft, HelpCircle, AlertCircle } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 import confetti from 'canvas-confetti';
 
@@ -17,12 +17,9 @@ export const ExamResult: React.FC<ExamResultProps> = ({
   exam,
   questions,
   onBackToHome,
-  currentUser,
 }) => {
   const examQuestions = questions.filter((q) => q.examId === exam.id);
   const [filter, setFilter] = useState<'all' | 'correct' | 'incorrect' | 'unanswered'>('all');
-  const [aiExplanations, setAiExplanations] = useState<Record<string, string>>({});
-  const [loadingAiId, setLoadingAiId] = useState<string | null>(null);
 
   useEffect(() => {
     if (attempt.passed) {
@@ -38,32 +35,6 @@ export const ExamResult: React.FC<ExamResultProps> = ({
     const m = Math.floor(seconds / 60);
     const s = seconds % 60;
     return `${m} phút ${s} giây`;
-  };
-
-  const handleAskAI = async (q: Question) => {
-    if (aiExplanations[q.id]) return;
-    setLoadingAiId(q.id);
-    try {
-      const res = await fetch('/api/explain-question', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question: q.question,
-          options: q.options,
-          correctAnswer: q.correctAnswer,
-        }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setAiExplanations((prev) => ({ ...prev, [q.id]: data.explanation }));
-      } else {
-        setAiExplanations((prev) => ({ ...prev, [q.id]: 'Không thể tải giải thích từ AI.' }));
-      }
-    } catch (err) {
-      setAiExplanations((prev) => ({ ...prev, [q.id]: 'Lỗi kết nối tới AI server.' }));
-    } finally {
-      setLoadingAiId(null);
-    }
   };
 
   const filteredQuestions = examQuestions.filter((q) => {
@@ -83,7 +54,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
       <HeroBanner
         title={`Môn thi: ${exam.title}`}
         actions={
-          <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 text-center shrink-0 text-white shadow-lg">
+          <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 text-center shrink-0 text-white shadow-lg flex flex-col items-center justify-center">
             <div className="text-xs uppercase font-bold text-gray-200 mb-1">Kết quả kiểm tra</div>
             <div className="text-4xl md:text-5xl font-black tracking-tight mb-1">{attempt.score}%</div>
             <div className={`inline-flex items-center space-x-1 px-3 py-0.5 rounded-full text-xs font-bold ${
@@ -245,29 +216,6 @@ export const ExamResult: React.FC<ExamResultProps> = ({
                   <span>Trích dẫn nguồn & Giải thích:</span>
                 </div>
                 <p className="text-gray-600 leading-relaxed">{q.explanation}</p>
-
-                {/* AI Explanation Button */}
-                <div className="pt-2">
-                  {aiExplanations[q.id] ? (
-                    <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-lg text-emerald-900 space-y-1">
-                      <div className="font-bold flex items-center space-x-1 text-[#006837]">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>Giải thích chi tiết từ AI Gemini:</span>
-                      </div>
-                      <p className="leading-relaxed">{aiExplanations[q.id]}</p>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleAskAI(q)}
-                      disabled={loadingAiId === q.id}
-                      className="inline-flex items-center space-x-1.5 text-xs font-bold text-[#b22222] bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-1.5 rounded-lg transition-colors"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>{loadingAiId === q.id ? 'AI đang phân tích...' : 'Yêu cầu AI giải thích chi tiết nghiệp vụ'}</span>
-                    </button>
-                  )}
-                </div>
               </div>
             </div>
           );

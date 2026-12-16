@@ -59,6 +59,7 @@ export default function App() {
   const [configExam, setConfigExam] = useState<Exam | null>(null);
   const [activeCustomQuestions, setActiveCustomQuestions] = useState<Question[] | undefined>(undefined);
   const [activeCustomTimeLimit, setActiveCustomTimeLimit] = useState<number | undefined>(undefined);
+  const [activeShowCorrectOnSelect, setActiveShowCorrectOnSelect] = useState<boolean>(false);
 
   const [exams, setExams] = useState<Exam[]>(() => {
     const saved = localStorage.getItem('aquiz_exams');
@@ -673,9 +674,11 @@ export default function App() {
               setCurrentExam(null);
               setActiveCustomQuestions(undefined);
               setActiveCustomTimeLimit(undefined);
+              setActiveShowCorrectOnSelect(false);
             }}
             customQuestions={activeCustomQuestions}
             customTimeLimit={activeCustomTimeLimit}
+            showCorrectOnSelect={activeShowCorrectOnSelect}
           />
         ) : lastAttempt && currentUser ? (
           <ExamResult
@@ -741,9 +744,10 @@ export default function App() {
         <ExamConfigModal
           exam={configExam}
           allQuestions={questions}
-          onStartConfiguredExam={(cfgQuestions, timeLimit) => {
+          onStartConfiguredExam={(cfgQuestions, timeLimit, showCorrect) => {
             setActiveCustomQuestions(cfgQuestions);
             setActiveCustomTimeLimit(timeLimit);
+            setActiveShowCorrectOnSelect(showCorrect);
             setCurrentExam(configExam);
             setConfigExam(null);
             setLastAttempt(null);

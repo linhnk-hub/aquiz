@@ -5,7 +5,7 @@ import { Play, X } from 'lucide-react';
 interface ExamConfigModalProps {
   exam: Exam;
   allQuestions: Question[];
-  onStartConfiguredExam: (configuredQuestions: Question[], timeLimitMinutes: number) => void;
+  onStartConfiguredExam: (configuredQuestions: Question[], timeLimitMinutes: number, showCorrectOnSelect: boolean) => void;
   onClose: () => void;
 }
 
@@ -20,6 +20,7 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
 
   const [shuffleQuestions, setShuffleQuestions] = useState(false);
   const [shuffleAnswers, setShuffleAnswers] = useState(false);
+  const [showCorrectOnSelect, setShowCorrectOnSelect] = useState(false);
   const [questionCountMode, setQuestionCountMode] = useState<'all' | 'custom'>('all');
   const [customCount, setCustomCount] = useState<number>(Math.min(50, totalAvailable));
 
@@ -75,7 +76,7 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
       ? Math.max(5, Math.round((exam.timeLimitMinutes * targetCount) / pool.length))
       : exam.timeLimitMinutes;
 
-    onStartConfiguredExam(finalQuestions, timeLimit);
+    onStartConfiguredExam(finalQuestions, timeLimit, showCorrectOnSelect);
   };
 
   return (
@@ -132,6 +133,16 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
                   className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
                 />
                 <span>Đảo câu trả lời</span>
+              </label>
+
+              <label className="flex items-center space-x-3 text-xs font-bold text-gray-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showCorrectOnSelect}
+                  onChange={(e) => setShowCorrectOnSelect(e.target.checked)}
+                  className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
+                />
+                <span>Hiển thị đáp án đúng ngay khi chọn (đáp án đúng đổi màu xanh)</span>
               </label>
             </div>
           </div>

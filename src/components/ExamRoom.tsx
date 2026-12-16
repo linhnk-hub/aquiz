@@ -10,6 +10,7 @@ interface ExamRoomProps {
   onCancel: () => void;
   customQuestions?: Question[];
   customTimeLimit?: number;
+  showCorrectOnSelect?: boolean;
 }
 
 export const ExamRoom: React.FC<ExamRoomProps> = ({
@@ -20,6 +21,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
   onCancel,
   customQuestions,
   customTimeLimit,
+  showCorrectOnSelect = false,
 }) => {
   const examQuestions = customQuestions && customQuestions.length > 0 
     ? customQuestions 
@@ -135,7 +137,6 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
             {exam.code}
           </span>
           <h1 className="text-lg md:text-xl font-black text-gray-900 mt-1">{exam.title}</h1>
-          <p className="text-xs text-gray-500">Thí sinh: <b className="text-gray-800">{currentUser.fullName}</b> ({currentUser.email})</p>
         </div>
 
         <div className="flex items-center space-x-4">
@@ -186,20 +187,29 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
               {currentQ.options.map((option, idx) => {
                 const optLetter = ['A', 'B', 'C', 'D'][idx];
                 const isSelected = answers[currentQ.id] === idx;
+                const isCorrectOpt = idx === currentQ.correctAnswer;
+                
+                let btnClass = 'bg-gray-50/50 border-gray-200 hover:border-red-200 hover:bg-gray-50 text-gray-800';
+                let spanClass = 'bg-white border border-gray-300 text-gray-600 group-hover:border-red-300';
+
+                if (isSelected) {
+                  if (showCorrectOnSelect && isCorrectOpt) {
+                    btnClass = 'bg-emerald-50 border-emerald-500 text-[#006837] font-bold shadow-sm';
+                    spanClass = 'bg-[#006837] text-white';
+                  } else {
+                    btnClass = 'bg-red-50 border-[#b22222] text-[#b22222] shadow-sm';
+                    spanClass = 'bg-[#b22222] text-white';
+                  }
+                }
+
                 return (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => handleSelectOption(currentQ.id, idx)}
-                    className={`w-full text-left p-4 rounded-xl border transition-all flex items-start space-x-3.5 group ${
-                      isSelected
-                        ? 'bg-red-50 border-[#b22222] text-[#b22222] shadow-sm'
-                        : 'bg-gray-50/50 border-gray-200 hover:border-red-200 hover:bg-gray-50 text-gray-800'
-                    }`}
+                    className={`w-full text-left p-4 rounded-xl border transition-all flex items-start space-x-3.5 group ${btnClass}`}
                   >
-                    <span className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${
-                      isSelected ? 'bg-[#b22222] text-white' : 'bg-white border border-gray-300 text-gray-600 group-hover:border-red-300'
-                    }`}>
+                    <span className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${spanClass}`}>
                       {optLetter}
                     </span>
                     <span className="text-sm font-medium leading-relaxed pt-0.5">{option}</span>
@@ -212,9 +222,15 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
           {/* Navigation Bottom Buttons */}
           <div className="flex justify-between items-center pt-8 mt-8 border-t border-gray-100">
             <button
-              onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
+              onClick={() => {
+                setCurrentIndex((prev) => {
+                  const next = Math.max(0, prev - 1);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  return next;
+                });
+              }}
               disabled={currentIndex === 0}
-              className="px-5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center space-x-1"
+              className="px-3.5 py-2 border border-gray-300 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center space-x-1"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>Câu trước</span>
@@ -225,9 +241,15 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
             </span>
 
             <button
-              onClick={() => setCurrentIndex((prev) => Math.min(examQuestions.length - 1, prev + 1))}
+              onClick={() => {
+                setCurrentIndex((prev) => {
+                  const next = Math.min(examQuestions.length - 1, prev + 1);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  return next;
+                });
+              }}
               disabled={currentIndex === examQuestions.length - 1}
-              className="px-5 py-2.5 bg-[#b22222] hover:bg-[#991b1b] text-white rounded-xl text-xs font-bold shadow-sm disabled:opacity-40 disabled:cursor-not-allowed flex items-center space-x-1"
+              className="px-3.5 py-2 bg-[#b22222] hover:bg-[#991b1b] text-white rounded-xl text-xs font-bold shadow-sm disabled:opacity-40 disabled:cursor-not-allowed flex items-center space-x-1"
             >
               <span>Câu tiếp</span>
               <ChevronRight className="w-4 h-4" />
@@ -263,7 +285,10 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
                 return (
                   <button
                     key={q.id}
-                    onClick={() => setCurrentIndex(idx)}
+                    onClick={() => {
+                      setCurrentIndex(idx);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
                     className={`h-10 rounded-lg border text-xs font-bold transition-all relative flex items-center justify-center ${btnStyle}`}
                   >
                     {idx + 1}
