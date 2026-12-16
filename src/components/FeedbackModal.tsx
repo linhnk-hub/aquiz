@@ -78,8 +78,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#006837]"
             >
               <option value="bug">Báo lỗi câu hỏi / Hệ thống</option>
-              <option value="suggestion">Đóng góp ý kiến cải thiện</option>
-              <option value="other">Ý kiến khác</option>
+              <option value="suggestion">Đóng góp ý kiến</option>
             </select>
           </div>
 

@@ -29,7 +29,7 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {examPeriods.map((period) => {
           const linkedExams = exams.filter(
-            (e) => e.periodId === period.id || (period.examId && e.id === period.examId)
+            (e) => (e.periodId === period.id || (period.examId && e.id === period.examId)) && (!e.isHidden || currentUser?.role === 'admin')
           );
           const primaryExam = linkedExams[0];
           return (

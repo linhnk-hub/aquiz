@@ -34,6 +34,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
   const [timeLeft, setTimeLeft] = useState((customTimeLimit ?? exam.timeLimitMinutes) * 60);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [startTime] = useState(Date.now());
+  const [startedAt] = useState(new Date().toISOString());
 
   // Timer countdown
   useEffect(() => {
@@ -101,6 +102,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
       passed,
       timeSpentSeconds,
       answers,
+      startedAt,
       submittedAt: new Date().toISOString(),
     };
 

@@ -72,7 +72,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [newAudience, setNewAudience] = useState(audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
   const [newTime, setNewTime] = useState(45);
   const [newPass, setNewPass] = useState(50);
-  const [newStatus, setNewStatus] = useState<'active' | 'draft' | 'closed'>('active');
+  const [newIsHidden, setNewIsHidden] = useState(false);
 
   // Target Audience Manager inside Subject Modal
   const [showAudienceManager, setShowAudienceManager] = useState(false);
@@ -216,7 +216,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           timeLimitMinutes: 45,
           passingScore: 50,
           totalQuestions: 100,
-          status: 'active',
           createdAt: new Date().toISOString().split('T')[0],
           periodId: examPeriods[0]?.id || undefined,
           structure: {
@@ -253,7 +252,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setNewAudience(audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
     setNewTime(45);
     setNewPass(50);
-    setNewStatus('active');
+    setNewIsHidden(false);
     setShowAudienceManager(false);
     setNewAudienceText('');
     setShowNewExamModal(true);
@@ -268,7 +267,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setNewAudience(exam.targetAudience || audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
     setNewTime(exam.timeLimitMinutes);
     setNewPass(exam.passingScore);
-    setNewStatus(exam.status);
+    setNewIsHidden(Boolean(exam.isHidden));
     setShowAudienceManager(false);
     setNewAudienceText('');
     setShowNewExamModal(true);
@@ -385,7 +384,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         targetAudience: newAudience,
         timeLimitMinutes: Number(newTime),
         passingScore: Number(newPass),
-        status: newStatus,
+        isHidden: newIsHidden,
         ...(newPeriodId ? { periodId: newPeriodId } : {}),
         structure: {
           ...editingExam.structure,
@@ -414,7 +413,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         timeLimitMinutes: Number(newTime),
         passingScore: Number(newPass),
         totalQuestions: 100,
-        status: 'active',
+        isHidden: newIsHidden,
         createdAt: new Date().toISOString().split('T')[0],
         ...(newPeriodId ? { periodId: newPeriodId } : {}),
         structure: {
@@ -928,16 +927,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       </div>
                     </div>
 
-                    <div className="pt-2">
+                    <div className="pt-2 flex justify-between items-center">
                       <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold ${
-                        ex.status === 'active'
-                          ? 'bg-emerald-100 text-[#006837]'
-                          : ex.status === 'draft'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-gray-200 text-gray-700'
+                        ex.isHidden ? 'bg-gray-200 text-gray-700' : 'bg-emerald-100 text-[#006837]'
                       }`}>
-                        {ex.status === 'active' ? 'Đang mở' : ex.status === 'draft' ? 'Bản nháp' : 'Đã đóng'}
+                        {ex.isHidden ? 'Đang ẩn' : 'Đang hoạt động'}
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onUpdateExam({ ...ex, isHidden: !ex.isHidden });
+                        }}
+                        className="text-[11px] font-bold text-gray-600 hover:text-[#b22222] px-2.5 py-1 rounded-lg border border-gray-200 bg-white shadow-xs"
+                      >
+                        {ex.isHidden ? 'Bỏ ẩn' : 'Ẩn môn thi'}
+                      </button>
                     </div>
                   </div>
                 );
@@ -1018,12 +1022,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-50 text-gray-700 uppercase text-xs">
                 <tr>
-                  <th className="p-3.5 rounded-l-xl">Thí sinh</th>
+                  <th className="p-3.5 rounded-l-xl">Tên tài khoản</th>
                   <th className="p-3.5">Đề thi</th>
                   <th className="p-3.5">Điểm số</th>
                   <th className="p-3.5">Kết quả</th>
-                  <th className="p-3.5">Thời gian nộp</th>
-                  <th className="p-3.5 rounded-r-xl">Thời gian làm bài</th>
+                  <th className="p-3.5">Giờ bắt đầu</th>
+                  <th className="p-3.5">Giờ kết thúc</th>
+                  <th className="p-3.5 rounded-r-xl">Thời gian thi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 font-medium">
@@ -1047,6 +1052,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           {att.passed ? 'ĐẠT' : 'CHƯA ĐẠT'}
                         </span>
                       </td>
+                      <td className="p-3.5 text-xs text-gray-600">{att.startedAt ? new Date(att.startedAt).toLocaleString('vi-VN') : '---'}</td>
                       <td className="p-3.5 text-xs text-gray-600">{new Date(att.submittedAt).toLocaleString('vi-VN')}</td>
                       <td className="p-3.5 text-xs text-gray-600">{Math.floor(att.timeSpentSeconds / 60)} phút {att.timeSpentSeconds % 60} giây</td>
                     </tr>
@@ -1285,20 +1291,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </div>
               </div>
 
-              {editingExam && (
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Trạng thái</label>
-                  <select
-                    value={newStatus}
-                    onChange={(e) => setNewStatus(e.target.value as 'active' | 'draft' | 'closed')}
-                    className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
-                  >
-                    <option value="active">Đang mở</option>
-                    <option value="draft">Bản nháp</option>
-                    <option value="closed">Đã đóng</option>
-                  </select>
-                </div>
-              )}
+              <div>
+                <label className="flex items-center space-x-2.5 text-xs font-bold text-gray-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={newIsHidden}
+                    onChange={(e) => setNewIsHidden(e.target.checked)}
+                    className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
+                  />
+                  <span>Ẩn môn thi (Không hiển thị cho học viên)</span>
+                </label>
+              </div>
 
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-1">Mô tả chi tiết</label>

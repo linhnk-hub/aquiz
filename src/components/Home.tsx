@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Exam, User, Question } from '../types';
 import { Search, Clock, Users, Play, FileText, CheckCircle2 } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
-import { AudienceSelect } from './AudienceSelect';
 
 interface HomeProps {
   exams: Exam[];
@@ -17,24 +16,19 @@ export const Home: React.FC<HomeProps> = ({
   exams,
   questions,
   currentUser,
-  audienceOptions,
   onStartExam,
   onOpenAuth,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedAudience, setSelectedAudience] = useState('all');
   const [selectedExamDetail, setSelectedExamDetail] = useState<Exam | null>(null);
 
   const filteredExams = exams.filter((exam) => {
+    if (exam.isHidden && currentUser?.role !== 'admin') return false;
     const matchesSearch =
       exam.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       exam.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
       exam.code.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesAudience =
-      selectedAudience === 'all' ||
-      exam.targetAudience === selectedAudience ||
-      exam.targetAudience.includes(selectedAudience);
-    return matchesSearch && matchesAudience;
+    return matchesSearch;
   });
 
   const getQuestionCountForExam = (examId: string) => {
@@ -45,31 +39,19 @@ export const Home: React.FC<HomeProps> = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
       <HeroBanner
         title="Hỗ trợ ôn thi trắc nghiệm kiến thức nghiệp vụ"
+        actions={
+          <div className="relative w-full sm:w-72 md:w-80">
+            <Search className="absolute left-3.5 top-3 w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Tìm kiếm môn thi, nội dung..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-white/90 backdrop-blur-md border border-white/30 rounded-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-white shadow-lg"
+            />
+          </div>
+        }
       />
-
-      {/* Filter & Search Bar */}
-      <div className="bg-white rounded-xl shadow-sm border border-red-100 p-6 flex flex-col md:flex-row gap-4 justify-between items-center">
-        <div className="relative w-full md:w-96">
-          <Search className="absolute left-3.5 top-3 w-4 h-4 text-gray-400" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222] outline-none"
-          />
-        </div>
-
-        <div className="flex items-center space-x-3 w-full md:w-auto">
-          <span className="text-xs font-bold text-gray-600 whitespace-nowrap">Chọn đối tượng thi: </span>
-          <AudienceSelect
-            value={selectedAudience}
-            onChange={setSelectedAudience}
-            audienceOptions={audienceOptions}
-            includeAllOption
-            className="flex-1 md:w-72"
-          />
-        </div>
-      </div>
 
       {/* Exam Grid */}
       <div>
@@ -83,35 +65,21 @@ export const Home: React.FC<HomeProps> = ({
           <div className="bg-white rounded-xl p-12 text-center border border-gray-200">
             <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
             <h3 className="text-base font-bold text-gray-700">Không tìm thấy đề thi phù hợp</h3>
-            <p className="text-xs text-gray-500 mt-1">Vui lòng thử lại với từ khóa hoặc bộ lọc khác.</p>
+            <p className="text-xs text-gray-500 mt-1">Vui lòng thử lại với từ khóa khác.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredExams.map((exam) => {
-              const qCount = Math.max(getQuestionCountForExam(exam.id), exam.totalQuestions);
+              const qCount = getQuestionCountForExam(exam.id);
               return (
                 <div
                   key={exam.id}
-                  className="bg-white rounded-2xl shadow-sm hover:shadow-md border border-red-100 overflow-hidden transition-all flex flex-col justify-between group"
+                  className="bg-white hover:bg-red-50/50 rounded-2xl shadow-sm hover:shadow-md border border-red-100 overflow-hidden transition-all flex flex-col justify-between group"
                 >
                   <div className="p-6 space-y-4">
                     <div className="flex justify-between items-start">
                       <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
                         {exam.code}
-                      </span>
-                      <span
-                        className={`font-semibold text-xs px-2.5 py-1 rounded-md border flex items-center space-x-1 ${
-                          exam.status === 'active'
-                            ? 'bg-emerald-50 text-[#006837] border-emerald-200'
-                            : exam.status === 'draft'
-                            ? 'bg-amber-50 text-amber-800 border-amber-200'
-                            : 'bg-gray-100 text-gray-600 border-gray-200'
-                        }`}
-                      >
-                        <CheckCircle2 className="w-3 h-3" />
-                        <span>
-                          {exam.status === 'active' ? 'Đang mở' : exam.status === 'draft' ? 'Bản nháp' : 'Đã đóng'}
-                        </span>
                       </span>
                     </div>
 
@@ -123,7 +91,7 @@ export const Home: React.FC<HomeProps> = ({
                       {exam.description}
                     </p>
 
-                    <div className="bg-gray-50 rounded-xl p-3 space-y-2 text-xs text-gray-700">
+                    <div className="bg-gray-50/80 group-hover:bg-white/60 rounded-xl p-3 space-y-2 text-xs text-gray-700 transition-colors">
                       <div className="flex items-center space-x-2">
                         <Users className="w-4 h-4 text-[#006837] shrink-0" />
                         <span className="font-medium truncate">
@@ -133,7 +101,7 @@ export const Home: React.FC<HomeProps> = ({
                             : exam.targetAudience.replace(/^[+\-]\s*/, '')}
                         </span>
                       </div>
-                      <div className="flex justify-between pt-1 border-t border-gray-200">
+                      <div className="flex justify-between pt-1 border-t border-gray-200/60">
                         <span className="flex items-center space-x-1 text-gray-600">
                           <Clock className="w-3.5 h-3.5 text-red-600" />
                           <span>{exam.timeLimitMinutes} phút</span>
@@ -144,7 +112,7 @@ export const Home: React.FC<HomeProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-4 bg-gray-50 border-t border-gray-100 flex gap-2">
+                  <div className="p-4 bg-gray-50/80 group-hover:bg-transparent border-t border-gray-100/80 flex gap-2 transition-colors">
                     <button
                       onClick={() => setSelectedExamDetail(exam)}
                       className="flex-1 bg-white hover:bg-gray-100 text-gray-700 font-bold py-2 rounded-xl text-xs border border-gray-300 transition-colors"

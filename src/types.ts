@@ -45,11 +45,11 @@ export interface Exam {
   passingScore: number;
   totalQuestions: number;
   structure: ExamStructure;
-  status: 'active' | 'draft' | 'closed';
   createdAt: string;
   periodId?: string;
   questionsCount?: number;
   order?: number;
+  isHidden?: boolean;
 }
 
 export interface ExamPeriod {
@@ -63,6 +63,17 @@ export interface ExamPeriod {
   endDate?: string;
   status: 'active' | 'upcoming' | 'closed';
   notes?: string;
+}
+
+export interface MockExamConfig {
+  id: string;
+  periodId: string;
+  targetAudience: string;
+  examIds: string[];
+  questionCounts: Record<string, number>; // examId -> count
+  timeLimitMinutes: number;
+  passingScore: number;
+  updatedAt?: string;
 }
 
 export interface TestAttempt {
@@ -80,6 +91,7 @@ export interface TestAttempt {
   passed: boolean;
   timeSpentSeconds: number;
   answers: Record<string, number>;
+  startedAt?: string;
   submittedAt: string;
 }
 
