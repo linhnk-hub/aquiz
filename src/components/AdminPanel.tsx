@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Exam, Question, User, TestAttempt, Feedback, ExamPeriod } from '../types';
 import { parseExcelToQuestions } from '../utils/excelHelper';
 import {
@@ -52,6 +52,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [selectedExamId, setSelectedExamId] = useState<string>(exams[0]?.id || '');
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState<{ type: 'success' | 'error' | 'warning'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (importMessage) {
+      const timer = setTimeout(() => {
+        setImportMessage(null);
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [importMessage]);
 
   // Subject/Exam Modal state (create & edit)
   const [showNewExamModal, setShowNewExamModal] = useState(false);
@@ -605,9 +614,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-gray-100">
             <div>
               <h2 className="text-lg font-black text-gray-900">Nạp dữ liệu câu hỏi</h2>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Chọn kỳ thi (hoặc tạo mới nếu chưa có) và upload file Excel chứa ngân hàng câu hỏi cập nhật kiến thức mới nhất.
-              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
