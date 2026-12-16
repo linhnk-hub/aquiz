@@ -114,11 +114,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [showMockModal, setShowMockModal] = useState(false);
   const [editingMockConfig, setEditingMockConfig] = useState<MockExamConfig | null>(null);
   const [mockPeriodId, setMockPeriodId] = useState(examPeriods[0]?.id || '');
+  const [mockTitle, setMockTitle] = useState('');
   const [mockAudience, setMockAudience] = useState(audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
-  const [mockExamIds, setMockExamIds] = useState<string[]>([]);
+  const [mockExamIds, setMockExamIds] = useState<string[]>([]); // Nhóm nghiệp vụ
+  const [mockGeneralExamIds, setMockGeneralExamIds] = useState<string[]>([]); // Kiến thức chung
   const [mockQuestionCounts, setMockQuestionCounts] = useState<Record<string, number>>({});
-  const [mockTime, setMockTime] = useState(45);
-  const [mockPass, setMockPass] = useState(50);
   const [mockSpecialized, setMockSpecialized] = useState(75);
   const [mockGeneral, setMockGeneral] = useState(25);
   const [mockGeneralTopics, setMockGeneralTopics] = useState<Record<string, number>>(TEMPLATE_B.generalTopicsBreakdown);
@@ -132,11 +132,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const openCreateMockModal = () => {
     setEditingMockConfig(null);
     setMockPeriodId(examPeriods[0]?.id || '');
+    setMockTitle('Thi thử trực tuyến');
     setMockAudience(audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
-    setMockExamIds([]);
+    setMockExamIds(exams.filter((e) => !e.isGeneral).map((e) => e.id));
+    setMockGeneralExamIds(exams.filter((e) => e.isGeneral).map((e) => e.id));
     setMockQuestionCounts({});
-    setMockTime(45);
-    setMockPass(50);
     applyTemplate(TEMPLATE_B);
     setShowMockModal(true);
   };
@@ -144,11 +144,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const openEditMockModal = (cfg: MockExamConfig) => {
     setEditingMockConfig(cfg);
     setMockPeriodId(cfg.periodId);
+    setMockTitle(cfg.title || cfg.targetAudience);
     setMockAudience(cfg.targetAudience);
-    setMockExamIds(cfg.examIds);
-    setMockQuestionCounts(cfg.questionCounts);
-    setMockTime(cfg.timeLimitMinutes);
-    setMockPass(cfg.passingScore);
+    setMockExamIds(cfg.examIds || []);
+    setMockGeneralExamIds(cfg.generalExamIds || exams.filter((e) => e.isGeneral).map((e) => e.id));
+    setMockQuestionCounts(cfg.questionCounts || {});
     if (cfg.structureBreakdown) {
       setMockSpecialized(cfg.structureBreakdown.specializedQuestions);
       setMockGeneral(cfg.structureBreakdown.generalQuestions);
@@ -162,17 +162,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const handleSaveMockConfig = (e: React.FormEvent) => {
     e.preventDefault();
     if (mockExamIds.length === 0) {
-      alert('Vui lòng chọn ít nhất 1 môn thi cho thiết lập thi thử.');
+      alert('Vui lòng chọn ít nhất 1 nhóm nghiệp vụ cho thiết lập thi thử.');
       return;
     }
     const newConfig: MockExamConfig = {
       id: editingMockConfig ? editingMockConfig.id : `mock_cfg_${Date.now()}`,
       periodId: mockPeriodId,
+      title: mockTitle.trim() || `Thi thử: ${mockAudience}`,
       targetAudience: mockAudience,
       examIds: mockExamIds,
+      generalExamIds: mockGeneralExamIds,
       questionCounts: mockQuestionCounts,
-      timeLimitMinutes: Number(mockTime),
-      passingScore: Number(mockPass),
+      timeLimitMinutes: 45,
+      passingScore: 50,
       structureBreakdown: {
         specializedQuestions: Number(mockSpecialized),
         generalQuestions: Number(mockGeneral),
@@ -388,7 +390,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setNewDesc('');
     setNewPeriodId(defaultPeriodId ?? (selectedPeriodId || examPeriods[0]?.id || ''));
     setNewAudience(audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
-    setNewTime(45);
+    setNewTime('');
     setNewPass(50);
     setNewIsHidden(false);
     setNewIsGeneral(false);
@@ -405,7 +407,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setNewDesc(exam.description);
     setNewPeriodId(exam.periodId || '');
     setNewAudience(exam.targetAudience || audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
-    setNewTime(exam.timeLimitMinutes ?? 45);
+    setNewTime(exam.timeLimitMinutes ? exam.timeLimitMinutes : '');
     setNewPass(exam.passingScore);
     setNewIsHidden(Boolean(exam.isHidden));
     setNewIsGeneral(Boolean(exam.isGeneral));
@@ -1082,7 +1084,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <div className="bg-white p-3 rounded-xl border border-gray-200 text-xs space-y-1 text-gray-700">
                         <p>• Kỳ thi: <b>{linkedPeriod ? linkedPeriod.title : 'Chưa gắn kỳ thi'}</b></p>
                         <p>• Đối tượng: <b>{ex.targetAudience.replace(/^[+\-]\s*/, '')}</b></p>
-                        <p>• Thời gian: <b>{ex.timeLimitMinutes} phút</b> • Đạt: <b>{ex.passingScore}%</b></p>
+                        <p>• Thời gian: <b>{ex.timeLimitMinutes ? `${ex.timeLimitMinutes} phút` : 'Không giới hạn'}</b> • Đạt: <b>{ex.passingScore}%</b></p>
                       </div>
                     </div>
 
@@ -1186,54 +1188,67 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* Mock Exam Config Modal */}
       {showMockModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden border border-red-100 p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden border border-red-100 p-6 space-y-4 max-h-[92vh] overflow-y-auto">
             <h3 className="text-lg font-black text-gray-900">
               {editingMockConfig ? 'Chỉnh sửa thiết lập thi thử' : 'Tạo thiết lập thi thử mới'}
             </h3>
             <form onSubmit={handleSaveMockConfig} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Kỳ thi</label>
-                <select
-                  value={mockPeriodId}
-                  onChange={(e) => setMockPeriodId(e.target.value)}
-                  className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
-                >
-                  {examPeriods.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title} ({p.year})
-                    </option>
-                  ))}
-                </select>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Tiêu đề thiết lập thi thử *</label>
+                <input
+                  type="text"
+                  required
+                  value={mockTitle}
+                  onChange={(e) => setMockTitle(e.target.value)}
+                  className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#b22222]"
+                  placeholder="Ví dụ: Thi thử Lao động giữ chức danh chức vụ"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Kỳ thi</label>
+                  <select
+                    value={mockPeriodId}
+                    onChange={(e) => setMockPeriodId(e.target.value)}
+                    className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
+                  >
+                    {examPeriods.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title} ({p.year})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Đối tượng thi</label>
+                  <select
+                    value={mockAudience}
+                    onChange={(e) => setMockAudience(e.target.value)}
+                    className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
+                  >
+                    {audienceOptions.map((aud, idx) => (
+                      <option key={idx} value={aud}>
+                        {aud}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Đối tượng thi</label>
-                <select
-                  value={mockAudience}
-                  onChange={(e) => setMockAudience(e.target.value)}
-                  className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
-                >
-                  {audienceOptions.map((aud, idx) => (
-                    <option key={idx} value={aud}>
-                      {aud}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-2">Chọn các môn Kiến thức chung và số lượng câu hỏi</label>
-                <div className="space-y-2 max-h-60 overflow-y-auto pr-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
-                  {exams.filter((ex) => ex.isGeneral).length === 0 ? (
-                    <div className="text-center py-6 text-xs text-gray-500">
-                      Chưa có môn Kiến thức chung nào. Vui lòng tạo môn thi và tích chọn "Môn Kiến thức chung" trong mục Môn thi.
+                <label className="block text-xs font-bold text-gray-700 mb-2">Nhóm nghiệp vụ (Chọn các môn nghiệp vụ áp dụng)</label>
+                <div className="space-y-2 max-h-48 overflow-y-auto pr-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                  {exams.filter((ex) => !ex.isGeneral).length === 0 ? (
+                    <div className="text-center py-4 text-xs text-gray-500">
+                      Chưa có môn nghiệp vụ nào. Vui lòng tạo môn thi trong mục Kiến thức nghiệp vụ.
                     </div>
                   ) : (
-                    exams.filter((ex) => ex.isGeneral).map((ex) => {
+                    exams.filter((ex) => !ex.isGeneral).map((ex) => {
                       const isChecked = mockExamIds.includes(ex.id);
-                      const count = mockQuestionCounts[ex.id] || 3;
                       return (
-                        <div key={ex.id} className="bg-white p-3 rounded-lg border border-gray-200 flex items-center justify-between gap-3">
+                        <div key={ex.id} className="bg-white p-2.5 rounded-lg border border-gray-200 flex items-center justify-between gap-3">
                           <label className="flex items-center space-x-2 text-xs font-bold text-gray-800 cursor-pointer flex-1">
                             <input
                               type="checkbox"
@@ -1241,9 +1256,44 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               onChange={(e) => {
                                 if (e.target.checked) {
                                   setMockExamIds([...mockExamIds, ex.id]);
-                                  setMockQuestionCounts({ ...mockQuestionCounts, [ex.id]: 3 });
                                 } else {
                                   setMockExamIds(mockExamIds.filter((id) => id !== ex.id));
+                                }
+                              }}
+                              className="rounded text-[#b22222] focus:ring-[#b22222]"
+                            />
+                            <span className="truncate">{ex.title}</span>
+                          </label>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-2">Môn Kiến thức chung (Chọn và số lượng câu hỏi)</label>
+                <div className="space-y-2 max-h-48 overflow-y-auto pr-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                  {exams.filter((ex) => ex.isGeneral).length === 0 ? (
+                    <div className="text-center py-4 text-xs text-gray-500">
+                      Chưa có môn Kiến thức chung nào. Vui lòng tạo môn thi và tích chọn "Môn Kiến thức chung".
+                    </div>
+                  ) : (
+                    exams.filter((ex) => ex.isGeneral).map((ex) => {
+                      const isChecked = mockGeneralExamIds.includes(ex.id);
+                      const count = mockQuestionCounts[ex.id] || 3;
+                      return (
+                        <div key={ex.id} className="bg-white p-2.5 rounded-lg border border-gray-200 flex items-center justify-between gap-3">
+                          <label className="flex items-center space-x-2 text-xs font-bold text-gray-800 cursor-pointer flex-1">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setMockGeneralExamIds([...mockGeneralExamIds, ex.id]);
+                                  setMockQuestionCounts({ ...mockQuestionCounts, [ex.id]: 3 });
+                                } else {
+                                  setMockGeneralExamIds(mockGeneralExamIds.filter((id) => id !== ex.id));
                                   const nextCounts = { ...mockQuestionCounts };
                                   delete nextCounts[ex.id];
                                   setMockQuestionCounts(nextCounts);
@@ -1279,7 +1329,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
               <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-3">
                 <div className="flex justify-between items-center">
-                  <h4 className="font-bold text-[#006837] text-xs uppercase tracking-wider">Cơ cấu đề kiểm tra (75 Chuyên môn + 25 Kiến thức chung)</h4>
+                  <h4 className="font-bold text-[#006837] text-xs uppercase tracking-wider">Cơ cấu đề kiểm tra (75 Chuyên môn nghiệp vụ + 25 Kiến thức chung)</h4>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -1307,7 +1357,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                 <div className="grid grid-cols-2 gap-3 text-xs pt-1">
                   <div>
-                    <label className="block font-bold text-gray-700 mb-1">Số câu Chuyên môn</label>
+                    <label className="block font-bold text-gray-700 mb-1">Số câu Chuyên môn nghiệp vụ</label>
                     <input
                       type="number"
                       value={mockSpecialized}
@@ -1351,27 +1401,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <div className="text-right text-xs font-bold text-[#006837] pt-1">
                     Tổng số câu kiến thức chung hiện tại: {Object.values(mockGeneralTopics).reduce((a, b) => a + b, 0)} / {mockGeneral} câu
                   </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Thời gian thi (phút)</label>
-                  <input
-                    type="number"
-                    value={mockTime}
-                    onChange={(e) => setMockTime(Number(e.target.value))}
-                    className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#b22222]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Điểm đạt (%)</label>
-                  <input
-                    type="number"
-                    value={mockPass}
-                    onChange={(e) => setMockPass(Number(e.target.value))}
-                    className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#b22222]"
-                  />
                 </div>
               </div>
 

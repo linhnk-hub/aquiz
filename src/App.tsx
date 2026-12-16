@@ -522,45 +522,46 @@ export default function App() {
     }
   };
 
-  const handleStartMockPreset = (presetType: 'manager' | 'specialist', specializedExamId: string) => {
+  const handleStartMockConfig = (config: MockExamConfig, specializedExamId?: string) => {
     if (!currentUser) {
       setIsAuthOpen(true);
       return;
     }
 
-    const specializedExam = exams.find((e) => e.id === specializedExamId) || exams.filter((e) => !e.isGeneral)[0];
-    const specQuestions = specializedExam ? questions.filter((q) => q.examId === specializedExam.id) : [];
+    const specExamId = specializedExamId || config.examIds[0];
+    const specQuestions = specExamId ? questions.filter((q) => q.examId === specExamId) : [];
     const shuffledSpec = [...specQuestions].sort(() => 0.5 - Math.random());
-    const pickedSpec = shuffledSpec.slice(0, 75);
+    const pickedSpec = shuffledSpec.slice(0, config.structureBreakdown?.specializedQuestions || 75);
 
-    // Pick 25 general questions from general knowledge exams
-    const generalExams = exams.filter((e) => e.isGeneral);
-    const generalQuestions = questions.filter((q) => generalExams.some((e) => e.id === q.examId));
+    const generalExamIds =
+      config.generalExamIds && config.generalExamIds.length > 0
+        ? config.generalExamIds
+        : exams.filter((e) => e.isGeneral).map((e) => e.id);
+    const generalQuestions = questions.filter((q) => generalExamIds.includes(q.examId));
     const shuffledGen = [...generalQuestions].sort(() => 0.5 - Math.random());
-    const pickedGen = shuffledGen.slice(0, 25);
+    const pickedGen = shuffledGen.slice(0, config.structureBreakdown?.generalQuestions || 25);
 
     const combinedQuestions = [...pickedSpec, ...pickedGen].sort(() => 0.5 - Math.random());
 
-    const title =
-      presetType === 'manager'
-        ? `Thi thử: Lao động giữ chức danh chức vụ (${specializedExam?.title || 'Chuyên môn'})`
-        : `Thi thử: Lao động chuyên môn nghiệp vụ (${specializedExam?.title || 'Chuyên môn'})`;
+    const specializedExamObj = exams.find((e) => e.id === specExamId);
+    const title = config.title || `Thi thử: ${config.targetAudience} (${specializedExamObj?.title || 'Chuyên môn'})`;
 
     const mockExamObj: Exam = {
-      id: `mock_preset_${Date.now()}`,
+      id: `mock_${config.id}_${Date.now()}`,
       title,
-      code: `TT_${Math.floor(1000 + Math.random() * 9000)}`,
-      description: `Kỳ thi thử trực tuyến 100 câu (75 câu chuyên môn + 25 câu kiến thức chung)`,
+      code: `TT_${config.id.substring(Math.max(0, config.id.length - 4))}`,
+      description: `Kỳ thi thử trực tuyến dành cho ${config.targetAudience}`,
       category: 'Thi thử',
-      targetAudience: presetType === 'manager' ? 'Lao động giữ chức danh chức vụ' : 'Lao động chuyên môn nghiệp vụ',
+      targetAudience: config.targetAudience,
       timeLimitMinutes: 45,
       passingScore: 50,
       totalQuestions: combinedQuestions.length,
       createdAt: new Date().toISOString().split('T')[0],
+      periodId: config.periodId,
       structure: {
-        targetAudience: presetType === 'manager' ? 'Lao động giữ chức danh chức vụ' : 'Lao động chuyên môn nghiệp vụ',
-        format: 'Thi thử trực tuyến (45 phút / 100 câu)',
-        totalQuestions: 100,
+        targetAudience: config.targetAudience,
+        format: `Thi thử trực tuyến (45 phút / ${combinedQuestions.length} câu)`,
+        totalQuestions: combinedQuestions.length,
         timeLimitMinutes: 45,
         passingScore: 50,
         breakdown: {
@@ -827,7 +828,7 @@ export default function App() {
             mockExamConfigs={mockExamConfigs}
             examPeriods={examPeriods}
             onStartExam={handleStartExam}
-            onStartMockPreset={handleStartMockPreset}
+            onStartMockConfig={handleStartMockConfig}
             onOpenAuth={() => setIsAuthOpen(true)}
           />
         )}

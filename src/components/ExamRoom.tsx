@@ -31,13 +31,15 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [flagged, setFlagged] = useState<Record<string, boolean>>({});
-  const [timeLeft, setTimeLeft] = useState((customTimeLimit ?? exam.timeLimitMinutes) * 60);
+  const hasTimeLimit = (customTimeLimit ?? exam.timeLimitMinutes) && (customTimeLimit ?? exam.timeLimitMinutes!) > 0;
+  const [timeLeft, setTimeLeft] = useState(hasTimeLimit ? (customTimeLimit ?? exam.timeLimitMinutes!) * 60 : 0);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [startTime] = useState(Date.now());
   const [startedAt] = useState(new Date().toISOString());
 
   // Timer countdown
   useEffect(() => {
+    if (!hasTimeLimit) return;
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
@@ -50,7 +52,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [hasTimeLimit]);
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
@@ -143,10 +145,10 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
 
         <div className="flex items-center space-x-4">
           <div className={`flex items-center space-x-2 px-4 py-2 rounded-xl font-mono font-bold text-base shadow-inner ${
-            timeLeft < 300 ? 'bg-red-100 text-red-700 animate-pulse border border-red-300' : 'bg-gray-100 text-gray-800'
+            hasTimeLimit && timeLeft < 300 ? 'bg-red-100 text-red-700 animate-pulse border border-red-300' : 'bg-gray-100 text-gray-800'
           }`}>
             <Clock className="w-5 h-5 text-[#b22222]" />
-            <span>{formatTime(timeLeft)}</span>
+            <span>{hasTimeLimit ? formatTime(timeLeft) : 'Không giới hạn'}</span>
           </div>
 
           <button

@@ -11,7 +11,7 @@ interface HomeProps {
   mockExamConfigs?: MockExamConfig[];
   examPeriods?: ExamPeriod[];
   onStartExam: (exam: Exam) => void;
-  onStartMockPreset?: (presetType: 'manager' | 'specialist', specializedExamId: string) => void;
+  onStartMockConfig?: (config: MockExamConfig, specializedExamId: string) => void;
   onOpenAuth: () => void;
 }
 
@@ -22,15 +22,13 @@ export const Home: React.FC<HomeProps> = ({
   mockExamConfigs = [],
   examPeriods = [],
   onStartExam,
-  onStartMockPreset,
+  onStartMockConfig,
   onOpenAuth,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeMockPreset, setActiveMockPreset] = useState<'manager' | 'specialist' | null>(null);
-  const [selectedSpecializedExamId, setSelectedSpecializedExamId] = useState<string>(
-    exams.filter((e) => !e.isGeneral)[0]?.id || exams[0]?.id || ''
-  );
-  const [showStructureModal, setShowStructureModal] = useState<'manager' | 'specialist' | null>(null);
+  const [selectedMockConfigForTest, setSelectedMockConfigForTest] = useState<MockExamConfig | null>(null);
+  const [selectedSpecializedExamId, setSelectedSpecializedExamId] = useState<string>('');
+  const [showStructureModal, setShowStructureModal] = useState<MockExamConfig | null>(null);
 
   const specializedExams = exams.filter((e) => !e.isGeneral && !e.isHiddenInMock && (!e.isHidden || currentUser?.role === 'admin'));
 
@@ -45,6 +43,37 @@ export const Home: React.FC<HomeProps> = ({
   const getQuestionCountForExam = (examId: string) => {
     return questions.filter((q) => q.examId === examId).length;
   };
+
+  const defaultMockConfigs: MockExamConfig[] = mockExamConfigs.length > 0 ? mockExamConfigs : [
+    {
+      id: 'default_manager',
+      periodId: examPeriods[0]?.id || '',
+      title: 'Lao động giữ chức danh chức vụ',
+      targetAudience: 'Lao động giữ chức danh chức vụ',
+      examIds: specializedExams.map(e => e.id),
+      generalExamIds: exams.filter(e => e.isGeneral).map(e => e.id),
+      questionCounts: {},
+      structureBreakdown: {
+        specializedQuestions: 75,
+        generalQuestions: 25,
+        generalTopicsBreakdown: {},
+      }
+    },
+    {
+      id: 'default_specialist',
+      periodId: examPeriods[0]?.id || '',
+      title: 'Lao động chuyên môn nghiệp vụ',
+      targetAudience: 'Lao động chuyên môn nghiệp vụ',
+      examIds: specializedExams.map(e => e.id),
+      generalExamIds: exams.filter(e => e.isGeneral).map(e => e.id),
+      questionCounts: {},
+      structureBreakdown: {
+        specializedQuestions: 75,
+        generalQuestions: 25,
+        generalTopicsBreakdown: {},
+      }
+    }
+  ];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
@@ -72,72 +101,51 @@ export const Home: React.FC<HomeProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Card 1: Manager */}
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-red-100 flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow">
-            <div className="space-y-3">
-              <h3 className="text-base font-black text-gray-900">Lao động giữ chức danh chức vụ</h3>
-              <div className="bg-gray-50 p-3 rounded-xl text-xs space-y-1 text-gray-700">
-                <p>• Cơ cấu: <b>75 câu Chuyên môn nghiệp vụ + 25 câu Kiến thức chung</b></p>
-                <p>• Thời gian: <b>45 phút</b> • Điểm đạt: <b>50%</b></p>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {defaultMockConfigs.map((cfg) => {
+            const period = examPeriods.find((p) => p.id === cfg.periodId);
+            return (
+              <div key={cfg.id} className="bg-white rounded-2xl p-6 shadow-sm border border-red-100 flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow">
+                <div className="space-y-3">
+                  {period && (
+                    <span className="bg-red-100 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md">
+                      {period.title}
+                    </span>
+                  )}
+                  <h3 className="text-base font-black text-gray-900">{cfg.title || `Thi thử: ${cfg.targetAudience}`}</h3>
+                  <div className="bg-gray-50 p-3 rounded-xl text-xs space-y-1 text-gray-700">
+                    <p>• Cơ cấu: <b>75 câu Chuyên môn nghiệp vụ + 25 câu Kiến thức chung</b></p>
+                    <p>• Số nhóm nghiệp vụ: <b>{cfg.examIds?.length || 0} môn</b></p>
+                    <p>• Thời gian: <b>45 phút</b> • Điểm đạt: <b>50%</b></p>
+                  </div>
+                </div>
+
+                <div className="flex gap-2 pt-2 border-t border-gray-100">
+                  <button
+                    onClick={() => setShowStructureModal(cfg)}
+                    className="flex-1 bg-white hover:bg-gray-100 text-gray-700 font-bold py-2 rounded-xl text-xs border border-gray-300 transition-colors"
+                  >
+                    Cơ cấu đề thi
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (!currentUser) {
+                        onOpenAuth();
+                      } else {
+                        setSelectedMockConfigForTest(cfg);
+                        const specIds = cfg.examIds || [];
+                        setSelectedSpecializedExamId(specIds[0] || specializedExams[0]?.id || '');
+                      }
+                    }}
+                    className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-1.5"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <span>Vào thi thử</span>
+                  </button>
+                </div>
               </div>
-            </div>
-
-            <div className="flex gap-2 pt-2 border-t border-gray-100">
-              <button
-                onClick={() => setShowStructureModal('manager')}
-                className="flex-1 bg-white hover:bg-gray-100 text-gray-700 font-bold py-2 rounded-xl text-xs border border-gray-300 transition-colors"
-              >
-                Cơ cấu đề thi
-              </button>
-              <button
-                onClick={() => {
-                  if (!currentUser) {
-                    onOpenAuth();
-                  } else {
-                    setActiveMockPreset('manager');
-                  }
-                }}
-                className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-1.5"
-              >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Vào thi thử</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Card 2: Specialist */}
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-red-100 flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow">
-            <div className="space-y-3">
-              <h3 className="text-base font-black text-gray-900">Lao động chuyên môn nghiệp vụ</h3>
-              <div className="bg-gray-50 p-3 rounded-xl text-xs space-y-1 text-gray-700">
-                <p>• Cơ cấu: <b>75 câu Chuyên môn nghiệp vụ + 25 câu Kiến thức chung</b></p>
-                <p>• Thời gian: <b>45 phút</b> • Điểm đạt: <b>50%</b></p>
-              </div>
-            </div>
-
-            <div className="flex gap-2 pt-2 border-t border-gray-100">
-              <button
-                onClick={() => setShowStructureModal('specialist')}
-                className="flex-1 bg-white hover:bg-gray-100 text-gray-700 font-bold py-2 rounded-xl text-xs border border-gray-300 transition-colors"
-              >
-                Cơ cấu đề thi
-              </button>
-              <button
-                onClick={() => {
-                  if (!currentUser) {
-                    onOpenAuth();
-                  } else {
-                    setActiveMockPreset('specialist');
-                  }
-                }}
-                className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-1.5"
-              >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Vào thi thử</span>
-              </button>
-            </div>
-          </div>
+            );
+          })}
         </div>
       </div>
 
@@ -189,7 +197,7 @@ export const Home: React.FC<HomeProps> = ({
                       <div className="flex justify-between pt-1 border-t border-gray-200/60">
                         <span className="flex items-center space-x-1 text-gray-600">
                           <Clock className="w-3.5 h-3.5 text-red-600" />
-                          <span>{exam.timeLimitMinutes} phút</span>
+                          <span>{exam.timeLimitMinutes ? `${exam.timeLimitMinutes} phút` : 'Không giới hạn'}</span>
                         </span>
                         <span className="font-bold text-[#b22222]">{qCount} câu hỏi</span>
                         <span className="text-gray-600">Đạt: {exam.passingScore}%</span>
@@ -220,31 +228,34 @@ export const Home: React.FC<HomeProps> = ({
       </div>
 
       {/* Select Specialized Exam Modal for Mock Test */}
-      {activeMockPreset && (
+      {selectedMockConfigForTest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-red-100 p-6 space-y-5">
             <h3 className="text-lg font-black text-gray-900">
-              Chọn môn nghiệp vụ cho kỳ thi thử ({activeMockPreset === 'manager' ? 'Lao động giữ chức danh' : 'Lao động chuyên môn'})
+              Chọn môn nghiệp vụ cho kỳ thi thử: {selectedMockConfigForTest.title}
             </h3>
             <p className="text-xs text-gray-600">
-              Hệ thống sẽ lấy ngẫu nhiên 75 câu hỏi từ môn nghiệp vụ bạn chọn và kết hợp 25 câu hỏi kiến thức chung theo cơ cấu quy định.
+              Hệ thống sẽ lấy ngẫu nhiên 75 câu hỏi từ môn nghiệp vụ bạn chọn trong Nhóm nghiệp vụ và kết hợp 25 câu hỏi kiến thức chung theo cơ cấu quy định.
             </p>
 
             <div className="space-y-2">
-              <label className="block text-xs font-bold text-gray-700">Môn thi nghiệp vụ</label>
+              <label className="block text-xs font-bold text-gray-700">Môn thi nghiệp vụ (Nhóm nghiệp vụ)</label>
               <select
                 value={selectedSpecializedExamId}
                 onChange={(e) => setSelectedSpecializedExamId(e.target.value)}
                 className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-xl px-4 py-2.5 outline-none font-semibold focus:ring-2 focus:ring-[#b22222]"
               >
-                {specializedExams.length === 0 ? (
-                  <option value="">Chưa có môn nghiệp vụ nào</option>
+                {(selectedMockConfigForTest.examIds || []).length === 0 ? (
+                  <option value="">Chưa có môn nghiệp vụ trong thiết lập này</option>
                 ) : (
-                  specializedExams.map((ex) => (
-                    <option key={ex.id} value={ex.id}>
-                      {ex.title}
-                    </option>
-                  ))
+                  (selectedMockConfigForTest.examIds || []).map((exId) => {
+                    const ex = exams.find((e) => e.id === exId);
+                    return (
+                      <option key={exId} value={exId}>
+                        {ex ? ex.title : exId}
+                      </option>
+                    );
+                  })
                 )}
               </select>
             </div>
@@ -252,7 +263,7 @@ export const Home: React.FC<HomeProps> = ({
             <div className="flex space-x-3 pt-2">
               <button
                 type="button"
-                onClick={() => setActiveMockPreset(null)}
+                onClick={() => setSelectedMockConfigForTest(null)}
                 className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs"
               >
                 Hủy
@@ -260,10 +271,11 @@ export const Home: React.FC<HomeProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  const preset = activeMockPreset;
-                  setActiveMockPreset(null);
-                  if (onStartMockPreset) {
-                    onStartMockPreset(preset, selectedSpecializedExamId);
+                  const cfg = selectedMockConfigForTest;
+                  const specId = selectedSpecializedExamId;
+                  setSelectedMockConfigForTest(null);
+                  if (onStartMockConfig) {
+                    onStartMockConfig(cfg, specId);
                   }
                 }}
                 className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md"
@@ -280,7 +292,7 @@ export const Home: React.FC<HomeProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden border border-red-100 p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-black text-gray-900">
-              Cơ cấu đề thi thử: {showStructureModal === 'manager' ? 'Lao động giữ chức danh chức vụ' : 'Lao động chuyên môn nghiệp vụ'}
+              Cơ cấu đề thi thử: {showStructureModal.title || showStructureModal.targetAudience}
             </h3>
             <div className="bg-gray-50 p-4 rounded-xl text-xs space-y-2 text-gray-700 border border-gray-200">
               <p>• Tổng số câu: <b>100 câu trắc nghiệm</b></p>
@@ -289,27 +301,14 @@ export const Home: React.FC<HomeProps> = ({
               <div className="pt-2 border-t border-gray-200 space-y-1">
                 <p className="font-bold text-[#006837]">• 75 câu hỏi Chuyên môn nghiệp vụ (lấy ngẫu nhiên từ môn nghiệp vụ)</p>
                 <p className="font-bold text-[#006837]">• 25 câu hỏi Kiến thức chung theo cơ cấu:</p>
-                {showStructureModal === 'manager' ? (
-                  <ul className="list-disc pl-5 space-y-1 text-gray-600">
-                    <li>03 câu về mô hình tổ chức, điều lệ, văn hóa</li>
-                    <li>04 câu về sản phẩm dịch vụ</li>
-                    <li>02 câu về nội quy lao động</li>
-                    <li>05 câu về kỹ năng quản lý lãnh đạo</li>
-                    <li>04 câu về pháp luật liên quan đến dịch vụ ngân hàng</li>
-                    <li>04 câu về kỹ năng giao tiếp, chăm sóc và phát triển khách hàng</li>
-                    <li>03 câu về chuyển đổi số</li>
-                  </ul>
-                ) : (
-                  <ul className="list-disc pl-5 space-y-1 text-gray-600">
-                    <li>03 câu về mô hình tổ chức, điều lệ văn hóa</li>
-                    <li>04 câu về sản phẩm dịch vụ</li>
-                    <li>03 câu về nội quy lao động</li>
-                    <li>04 câu về pháp luật liên quan đến hoạt động ngân hàng</li>
-                    <li>05 câu về kỹ năng giao tiếp, chăm sóc và phát triển khách hàng</li>
-                    <li>03 câu về tiêu chuẩn phong cách giao dịch</li>
-                    <li>03 câu về chuyển đổi số</li>
-                  </ul>
-                )}
+                <ul className="list-disc pl-5 space-y-1 text-gray-600">
+                  <li>03 câu về mô hình tổ chức, điều lệ, văn hóa</li>
+                  <li>04 câu về sản phẩm dịch vụ</li>
+                  <li>03 câu về nội quy lao động</li>
+                  <li>04 câu về pháp luật liên quan đến hoạt động ngân hàng</li>
+                  <li>05 câu về kỹ năng giao tiếp, chăm sóc và phát triển khách hàng</li>
+                  <li>03 câu về chuyển đổi số</li>
+                </ul>
               </div>
             </div>
             <div className="flex justify-end pt-2">

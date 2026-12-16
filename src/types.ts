@@ -70,12 +70,14 @@ export interface ExamPeriod {
 export interface MockExamConfig {
   id: string;
   periodId: string;
+  title?: string;
   targetAudience: string;
   targetType?: 'manager' | 'specialist';
-  examIds: string[];
+  examIds: string[]; // Nhóm nghiệp vụ
+  generalExamIds?: string[]; // Kiến thức chung
   questionCounts: Record<string, number>; // examId -> count
-  timeLimitMinutes: number;
-  passingScore: number;
+  timeLimitMinutes?: number;
+  passingScore?: number;
   structureBreakdown?: {
     specializedQuestions: number;
     generalQuestions: number;
