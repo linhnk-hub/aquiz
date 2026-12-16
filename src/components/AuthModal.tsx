@@ -211,7 +211,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           {isRegister && (
             <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Họ và tên *</label>
+              <label className="block text-xs font-bold text-gray-700 mb-1">Tên tài khoản</label>
               <div className="relative">
                 <UserIcon className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
                 <input
