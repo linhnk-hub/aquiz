@@ -491,6 +491,10 @@ export default function App() {
     );
   };
 
+  const handleReorderExams = (newExams: Exam[]) => {
+    setExams(newExams);
+  };
+
   const handleUpdateExam = async (updatedExam: Exam) => {
     const cleanExam = stripUndefined(updatedExam);
     setExams((prev) => prev.map((e) => (e.id === cleanExam.id ? cleanExam : e)));
@@ -662,6 +666,7 @@ export default function App() {
             onDeleteFeedback={handleDeleteFeedback}
             onUpdateExamPeriods={handleUpdateExamPeriods}
             onUpdateAudiences={handleUpdateAudiences}
+            onReorderExams={handleReorderExams}
           />
         ) : activeTab === 'periods' ? (
           <ExamPeriodsView

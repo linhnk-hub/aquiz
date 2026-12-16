@@ -24,7 +24,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       />
 
       <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-4">
-        <h2 className="text-lg font-black text-gray-900">Danh sách các bài đã làm ({userAttempts.length})</h2>
+        <h2 className="text-lg font-black text-gray-900">Danh sách lượt thi ({userAttempts.length})</h2>
 
         {userAttempts.length === 0 ? (
           <div className="text-center py-16 bg-gray-50 rounded-xl border border-dashed border-gray-300">

@@ -4,7 +4,7 @@ import { parseExcelToQuestions } from '../utils/excelHelper';
 import {
   TARGET_AUDIENCE_SINGLE,
 } from '../data/initialData';
-import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil } from 'lucide-react';
+import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil, GripVertical } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 import { AudienceSelect } from './AudienceSelect';
 
@@ -25,6 +25,7 @@ interface AdminPanelProps {
   onDeleteFeedback: (feedbackId: string) => void;
   onUpdateExamPeriods: (periods: ExamPeriod[]) => void;
   onUpdateAudiences: (audiences: string[]) => void;
+  onReorderExams?: (exams: Exam[]) => void;
 }
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
@@ -44,6 +45,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onDeleteFeedback,
   onUpdateExamPeriods,
   onUpdateAudiences,
+  onReorderExams,
 }) => {
   const [activeTab, setActiveTab] = useState<'questions' | 'periods' | 'subjects' | 'attempts' | 'feedbacks' | 'users'>('questions');
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>(examPeriods[0]?.id || '');
@@ -77,6 +79,72 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [pEndDate, setPEndDate] = useState('');
   const [pStatus, setPStatus] = useState<'active' | 'upcoming' | 'closed'>('upcoming');
   const [pNotes, setPNotes] = useState('');
+
+  // Drag and drop reordering for subjects
+  const [draggedExamId, setDraggedExamId] = useState<string | null>(null);
+  const [dragOverExamId, setDragOverExamId] = useState<string | null>(null);
+
+  const handleExamDragStart = (e: React.DragEvent, id: string) => {
+    e.dataTransfer.setData('text/plain', id);
+    setDraggedExamId(id);
+  };
+
+  const handleExamDragOver = (e: React.DragEvent, id: string) => {
+    e.preventDefault();
+    if (id !== dragOverExamId) {
+      setDragOverExamId(id);
+    }
+  };
+
+  const handleExamDrop = (e: React.DragEvent, targetId: string) => {
+    e.preventDefault();
+    const sourceId = draggedExamId || e.dataTransfer.getData('text/plain');
+    if (sourceId && sourceId !== targetId && onReorderExams) {
+      const oldIndex = exams.findIndex((ex) => ex.id === sourceId);
+      const newIndex = exams.findIndex((ex) => ex.id === targetId);
+      if (oldIndex !== -1 && newIndex !== -1) {
+        const updated = [...exams];
+        const [moved] = updated.splice(oldIndex, 1);
+        updated.splice(newIndex, 0, moved);
+        onReorderExams(updated);
+      }
+    }
+    setDraggedExamId(null);
+    setDragOverExamId(null);
+  };
+
+  // Drag and drop reordering for target audiences
+  const [draggedAudienceItem, setDraggedAudienceItem] = useState<string | null>(null);
+  const [dragOverAudienceItem, setDragOverAudienceItem] = useState<string | null>(null);
+
+  const handleAudienceDragStart = (e: React.DragEvent, item: string) => {
+    e.dataTransfer.setData('text/plain', item);
+    setDraggedAudienceItem(item);
+  };
+
+  const handleAudienceDragOver = (e: React.DragEvent, item: string) => {
+    e.preventDefault();
+    if (item !== dragOverAudienceItem) {
+      setDragOverAudienceItem(item);
+    }
+  };
+
+  const handleAudienceDrop = (e: React.DragEvent, targetItem: string) => {
+    e.preventDefault();
+    const sourceItem = draggedAudienceItem || e.dataTransfer.getData('text/plain');
+    if (sourceItem && sourceItem !== targetItem) {
+      const oldIndex = audienceOptions.indexOf(sourceItem);
+      const newIndex = audienceOptions.indexOf(targetItem);
+      if (oldIndex !== -1 && newIndex !== -1) {
+        const updated = [...audienceOptions];
+        const [moved] = updated.splice(oldIndex, 1);
+        updated.splice(newIndex, 0, moved);
+        onUpdateAudiences(updated);
+      }
+    }
+    setDraggedAudienceItem(null);
+    setDragOverAudienceItem(null);
+  };
 
   const handleImportSubjectsFromAudiences = () => {
     if (!audienceOptions || audienceOptions.length === 0) {
@@ -805,12 +873,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               {exams.map((ex) => {
                 const linkedPeriod = examPeriods.find((p) => p.id === ex.periodId);
                 return (
-                  <div key={ex.id} className="bg-gray-50 border border-gray-200 rounded-2xl p-6 space-y-3 flex flex-col justify-between">
+                  <div
+                    key={ex.id}
+                    draggable={true}
+                    onDragStart={(e) => handleExamDragStart(e, ex.id)}
+                    onDragOver={(e) => handleExamDragOver(e, ex.id)}
+                    onDrop={(e) => handleExamDrop(e, ex.id)}
+                    onDragEnd={() => { setDraggedExamId(null); setDragOverExamId(null); }}
+                    className={`bg-gray-50 border border-gray-200 rounded-2xl p-6 space-y-3 flex flex-col justify-between transition-all duration-300 cursor-move ${
+                      draggedExamId === ex.id ? 'opacity-40 scale-95 border-dashed border-2 border-[#b22222]' : ''
+                    } ${
+                      dragOverExamId === ex.id ? 'scale-[1.03] -translate-y-1 shadow-xl border-2 border-[#b22222] bg-red-50/50' : ''
+                    }`}
+                  >
                     <div className="space-y-2">
                       <div className="flex justify-between items-start gap-2">
-                        <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded border border-red-200">
-                          {ex.code}
-                        </span>
+                        <div className="flex items-center space-x-1.5 cursor-grab active:cursor-grabbing" title="Kéo để sắp xếp môn thi">
+                          <GripVertical className="w-4 h-4 text-gray-400 shrink-0" />
+                          <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded border border-red-200">
+                            {ex.code}
+                          </span>
+                        </div>
                         <div className="flex items-center space-x-1 shrink-0">
                           <button
                             type="button"
@@ -1111,9 +1194,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       {audienceOptions.map((item) => (
                         <div
                           key={item}
-                          className="flex items-center justify-between bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-700"
+                          draggable={true}
+                          onDragStart={(e) => handleAudienceDragStart(e, item)}
+                          onDragOver={(e) => handleAudienceDragOver(e, item)}
+                          onDrop={(e) => handleAudienceDrop(e, item)}
+                          onDragEnd={() => { setDraggedAudienceItem(null); setDragOverAudienceItem(null); }}
+                          className={`flex items-center justify-between bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-700 transition-all duration-300 cursor-move ${
+                            draggedAudienceItem === item ? 'opacity-40 scale-95 border-dashed border-[#b22222]' : ''
+                          } ${
+                            dragOverAudienceItem === item ? 'scale-[1.02] -translate-y-0.5 shadow-md border-[#b22222] bg-red-50/50' : ''
+                          }`}
                         >
-                          <span className="truncate pr-2">{item}</span>
+                          <div className="flex items-center space-x-2 truncate pr-2 cursor-grab active:cursor-grabbing" title="Kéo để sắp xếp đối tượng">
+                            <GripVertical className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                            <span className="truncate">{item}</span>
+                          </div>
                           <button
                             type="button"
                             onClick={() => handleDeleteAudience(item)}
