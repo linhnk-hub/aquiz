@@ -146,6 +146,38 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setDragOverAudienceItem(null);
   };
 
+  const [editingAudienceItem, setEditingAudienceItem] = useState<string | null>(null);
+  const [editingAudienceText, setEditingAudienceText] = useState('');
+
+  const handleStartEditAudience = (item: string) => {
+    setEditingAudienceItem(item);
+    setEditingAudienceText(item);
+  };
+
+  const handleSaveEditAudience = (oldItem: string) => {
+    const cleaned = editingAudienceText.trim();
+    if (!cleaned) {
+      alert('Tên đối tượng không được để trống.');
+      return;
+    }
+    const prefix = oldItem.startsWith('+') ? '+ ' : oldItem.startsWith('-') ? '- ' : '';
+    const cleanName = cleaned.replace(/^[+\-]\s*/, '');
+    const formatted = `${prefix}${cleanName}`;
+
+    if (audienceOptions.some((a) => a.toLowerCase() === formatted.toLowerCase() && a !== oldItem)) {
+      alert('Tên đối tượng này đã tồn tại trong danh sách.');
+      return;
+    }
+
+    const updated = audienceOptions.map((a) => (a === oldItem ? formatted : a));
+    onUpdateAudiences(updated);
+    if (newAudience === oldItem) {
+      setNewAudience(formatted);
+    }
+    setEditingAudienceItem(null);
+    setEditingAudienceText('');
+  };
+
   const handleImportSubjectsFromAudiences = () => {
     if (!audienceOptions || audienceOptions.length === 0) {
       alert('Danh sách đối tượng đang trống.');
@@ -1222,29 +1254,69 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       {audienceOptions.map((item) => (
                         <div
                           key={item}
-                          draggable={true}
+                          draggable={editingAudienceItem !== item}
                           onDragStart={(e) => handleAudienceDragStart(e, item)}
                           onDragOver={(e) => handleAudienceDragOver(e, item)}
                           onDrop={(e) => handleAudienceDrop(e, item)}
                           onDragEnd={() => { setDraggedAudienceItem(null); setDragOverAudienceItem(null); }}
-                          className={`flex items-center justify-between bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-700 transition-all duration-300 cursor-move ${
+                          className={`flex items-center justify-between bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-700 transition-all duration-300 ${
+                            editingAudienceItem === item ? '' : 'cursor-move'
+                          } ${
                             draggedAudienceItem === item ? 'opacity-40 scale-95 border-dashed border-[#b22222]' : ''
                           } ${
                             dragOverAudienceItem === item ? 'scale-[1.02] -translate-y-0.5 shadow-md border-[#b22222] bg-red-50/50' : ''
                           }`}
                         >
-                          <div className="flex items-center space-x-2 truncate pr-2 cursor-grab active:cursor-grabbing" title="Kéo để sắp xếp đối tượng">
-                            <GripVertical className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                            <span className="truncate">{item}</span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteAudience(item)}
-                            title="Xóa đối tượng"
-                            className="text-gray-400 hover:text-red-600 p-0.5 shrink-0"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {editingAudienceItem === item ? (
+                            <div className="flex items-center space-x-1.5 w-full pr-2">
+                              <input
+                                type="text"
+                                value={editingAudienceText}
+                                onChange={(e) => setEditingAudienceText(e.target.value)}
+                                className="flex-1 px-2 py-1 text-xs border border-gray-300 rounded outline-none focus:ring-2 focus:ring-[#006837]"
+                                autoFocus
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleSaveEditAudience(item)}
+                                className="bg-[#006837] text-white px-2 py-1 rounded text-xs font-bold shrink-0"
+                              >
+                                Lưu
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingAudienceItem(null)}
+                                className="bg-gray-200 text-gray-700 px-2 py-1 rounded text-xs shrink-0"
+                              >
+                                Hủy
+                              </button>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="flex items-center space-x-2 truncate pr-2 cursor-grab active:cursor-grabbing" title="Kéo để sắp xếp đối tượng">
+                                <GripVertical className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                                <span className="truncate">{item}</span>
+                              </div>
+                              <div className="flex items-center space-x-1 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartEditAudience(item)}
+                                  title="Chỉnh sửa tên đối tượng"
+                                  className="text-gray-400 hover:text-[#006837] p-0.5"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteAudience(item)}
+                                  title="Xóa đối tượng"
+                                  className="text-gray-400 hover:text-red-600 p-0.5"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </>
+                          )}
                         </div>
                       ))}
                     </div>
