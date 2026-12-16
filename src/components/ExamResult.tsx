@@ -145,7 +145,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
             >
               <div className="flex justify-between items-start">
                 <span className="text-xs font-black text-gray-500 uppercase">
-                  Câu hỏi {q.stt || idx + 1}
+                  Câu hỏi {idx + 1} (Câu gốc: {q.stt || idx + 1})
                 </span>
                 <span className={`px-2.5 py-1 rounded-md text-xs font-bold flex items-center space-x-1 ${
                   isCorrect
@@ -199,10 +199,6 @@ export const ExamResult: React.FC<ExamResultProps> = ({
                           {optLetter}
                         </span>
                         <span>{opt}</span>
-                      </div>
-                      <div className="flex items-center space-x-2 text-xs font-semibold">
-                        {isRightAnswer && <span className="text-[#006837]">Đáp án đúng</span>}
-                        {isUserSelection && !isRightAnswer && <span className="text-[#b22222]">Bạn đã chọn</span>}
                       </div>
                     </div>
                   );

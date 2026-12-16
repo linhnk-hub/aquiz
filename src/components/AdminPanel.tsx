@@ -530,24 +530,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
       <HeroBanner
         title="Quản trị hệ thống"
-        actions={
-          <>
-            <button
-              onClick={openCreatePeriodModal}
-              className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow-lg transition-all flex items-center space-x-1.5 shrink-0"
-            >
-              <Calendar className="w-4 h-4" />
-              <span>Tạo kỳ thi mới</span>
-            </button>
-            <button
-              onClick={() => openCreateExamModal()}
-              className="bg-white text-[#b22222] hover:bg-red-50 border border-red-200 font-bold px-4 py-2.5 rounded-xl text-xs shadow-lg transition-all flex items-center space-x-1.5 shrink-0"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Tạo môn thi mới</span>
-            </button>
-          </>
-        }
       />
 
       {/* Tabs */}
@@ -611,8 +593,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* TAB 1: QUESTIONS & EXCEL UPLOAD BY EXAM PERIOD */}
       {activeTab === 'questions' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
-          <div className="pb-6 border-b border-gray-100 space-y-3">
-            <div className="w-full">
+          <div className="pb-6 border-b border-gray-100">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <select
                 value={selectedPeriodId}
                 onChange={(e) => setSelectedPeriodId(e.target.value)}
@@ -624,9 +606,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </option>
                 ))}
               </select>
-            </div>
 
-            <div className="w-full">
               <select
                 value={effectiveExamId}
                 onChange={(e) => setSelectedExamId(e.target.value)}
@@ -642,55 +622,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   ))
                 )}
               </select>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              {effectiveExamId && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const target = exams.find((ex) => ex.id === effectiveExamId);
-                      if (target) {
-                        openEditExamModal(target);
-                      }
-                    }}
-                    title="Chỉnh sửa môn thi đang chọn"
-                    className="text-gray-500 hover:text-[#006837] p-2 rounded-xl border border-gray-200 bg-white"
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const target = exams.find((ex) => ex.id === effectiveExamId);
-                      if (target && confirm(`Xóa môn thi "${target.code} - ${target.title}"?`)) {
-                        onDeleteExam(target.id);
-                      }
-                    }}
-                    title="Xóa môn thi đang chọn"
-                    className="text-gray-400 hover:text-red-600 p-2 rounded-xl border border-gray-200 bg-white"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </>
-              )}
-
-              <button
-                onClick={openCreatePeriodModal}
-                className="bg-emerald-50 text-[#006837] border border-emerald-300 px-4 py-2 rounded-xl text-xs font-bold hover:bg-emerald-100 flex items-center space-x-1"
-              >
-                <span>+ Tạo kỳ thi mới</span>
-              </button>
-            </div>
-
-            <div>
-              <button
-                onClick={() => openCreateExamModal()}
-                className="inline-block bg-red-50 text-[#b22222] border border-red-200 px-4 py-2 rounded-xl text-xs font-bold hover:bg-red-100"
-              >
-                + Tạo môn thi mới
-              </button>
             </div>
           </div>
 
@@ -749,10 +680,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       });
                     }
                   }}
-                  className="bg-red-50 text-[#b22222] hover:bg-red-100 border border-red-200 font-bold px-3 py-1.5 rounded-xl text-xs flex items-center space-x-1.5 transition-all shadow-sm"
+                  className="bg-red-50 text-[#b22222] hover:bg-red-100 border border-red-200 font-bold p-2 md:px-3 md:py-1.5 rounded-xl text-xs flex items-center space-x-1.5 transition-all shadow-sm"
+                  title="Xóa toàn bộ câu hỏi"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Xóa toàn bộ câu hỏi</span>
+                  <Trash2 className="w-4 h-4" />
+                  <span className="hidden md:inline">Xóa toàn bộ câu hỏi</span>
                 </button>
               )}
             </div>

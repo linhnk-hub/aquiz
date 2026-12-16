@@ -116,9 +116,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                   >
                     {currentUser.fullName}
                   </div>
-                  <div className="text-[11px] sm:text-xs text-[#006837] font-medium truncate hidden sm:block">
-                    {currentUser.email}
-                  </div>
                 </div>
 
                 <div className="flex space-x-0.5 sm:space-x-1">

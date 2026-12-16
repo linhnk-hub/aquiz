@@ -80,7 +80,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
         </div>
 
         {actions && (
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-2 shrink-0 w-full md:w-auto">
             {actions}
           </div>
         )}

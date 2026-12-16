@@ -22,7 +22,7 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
       <HeroBanner
-        title="Dữ liệu Kỳ thi Nghiệp vụ"
+        title="Dữ liệu kỳ thi"
       />
 
       {/* Grid */}

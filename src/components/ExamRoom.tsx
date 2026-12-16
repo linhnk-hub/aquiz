@@ -134,7 +134,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
       <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-4 sm:p-6 flex flex-col md:flex-row justify-between items-center gap-4 sticky top-20 z-30">
         <div>
           <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
-            {exam.code}
+            {exam.code} - {exam.title}
           </span>
           <h1 className="text-lg md:text-xl font-black text-gray-900 mt-1">{exam.title}</h1>
         </div>
