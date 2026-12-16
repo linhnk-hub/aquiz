@@ -773,11 +773,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-xl px-4 py-2.5 outline-none font-semibold focus:ring-2 focus:ring-[#b22222]"
               >
                 {examsForSelectedPeriod.length === 0 ? (
-                  <option value="">Chưa có môn thi</option>
+                  <option value="">Chưa có kiến thức nghiệp vụ</option>
                 ) : (
                   examsForSelectedPeriod.map((ex) => (
                     <option key={ex.id} value={ex.id}>
-                      {ex.title}
+                      {`Thi nghiệp vụ ${ex.title.replace(/^Kiểm tra nghiệp vụ\s*-\s*/i, '')}${currentPeriod ? ` - ${currentPeriod.title}` : ''}`}
                     </option>
                   ))
                 )}
@@ -816,9 +816,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div>
             <div className="flex justify-between items-center mb-4">
               <h3 className="font-bold text-gray-800 text-sm">
-                Danh sách câu hỏi trong kỳ thi: <b className="text-[#b22222]">{currentPeriod?.title}</b>{' '}
+                Danh sách câu hỏi: <b className="text-[#b22222]">{currentPeriod?.title}</b>{' '}
                 {exams.find((e) => e.id === effectiveExamId) && (
-                  <>— Môn thi: <b className="text-[#006837]">{exams.find((e) => e.id === effectiveExamId)?.title}</b>{' '}</>
+                  <>— <b className="text-[#006837]">{`Thi nghiệp vụ ${exams.find((e) => e.id === effectiveExamId)?.title.replace(/^Kiểm tra nghiệp vụ\s*-\s*/i, '')}${currentPeriod ? ` - ${currentPeriod.title}` : ''}`}</b>{' '}</>
                 )}
                 ({currentPeriodQuestions.length} câu)
               </h3>

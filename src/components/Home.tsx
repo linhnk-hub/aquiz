@@ -167,6 +167,7 @@ export const Home: React.FC<HomeProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredExams.map((exam) => {
               const qCount = getQuestionCountForExam(exam.id);
+              const linkedPeriod = examPeriods.find((p) => p.id === exam.periodId);
               return (
                 <div
                   key={exam.id}
@@ -174,6 +175,11 @@ export const Home: React.FC<HomeProps> = ({
                 >
                   <div className="p-6 space-y-4">
                     <div className="flex justify-between items-start">
+                      {linkedPeriod && (
+                        <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
+                          {linkedPeriod.title}
+                        </span>
+                      )}
                     </div>
 
                     <h3 className="text-lg font-black text-gray-900 group-hover:text-[#b22222] transition-colors line-clamp-2">
