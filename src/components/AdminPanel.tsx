@@ -210,6 +210,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [newPass, setNewPass] = useState(50);
   const [newIsHidden, setNewIsHidden] = useState(false);
   const [newIsGeneral, setNewIsGeneral] = useState(false);
+  const [newIsHiddenInMock, setNewIsHiddenInMock] = useState(false);
 
   // Target Audience Manager inside Subject Modal
   const [showAudienceManager, setShowAudienceManager] = useState(false);
@@ -391,6 +392,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setNewPass(50);
     setNewIsHidden(false);
     setNewIsGeneral(false);
+    setNewIsHiddenInMock(false);
     setShowAudienceManager(false);
     setNewAudienceText('');
     setShowNewExamModal(true);
@@ -407,6 +409,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setNewPass(exam.passingScore);
     setNewIsHidden(Boolean(exam.isHidden));
     setNewIsGeneral(Boolean(exam.isGeneral));
+    setNewIsHiddenInMock(Boolean(exam.isHiddenInMock));
     setShowAudienceManager(false);
     setNewAudienceText('');
     setShowNewExamModal(true);
@@ -524,6 +527,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         timeLimitMinutes: Number(newTime),
         passingScore: Number(newPass),
         isHidden: newIsHidden,
+        isHiddenInMock: newIsHiddenInMock,
         isGeneral: newIsGeneral,
         category: newIsGeneral ? 'Kiến thức chung' : 'Nghiệp vụ',
         ...(newPeriodId ? { periodId: newPeriodId } : {}),
@@ -555,6 +559,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         passingScore: Number(newPass),
         totalQuestions: 100,
         isHidden: newIsHidden,
+        isHiddenInMock: newIsHiddenInMock,
         isGeneral: newIsGeneral,
         createdAt: new Date().toISOString().split('T')[0],
         ...(newPeriodId ? { periodId: newPeriodId } : {}),
@@ -1729,6 +1734,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               <div>
+                <label className="flex items-center space-x-2.5 text-xs font-bold text-gray-700 cursor-pointer mb-2">
+                  <input
+                    type="checkbox"
+                    checked={newIsHiddenInMock}
+                    onChange={(e) => setNewIsHiddenInMock(e.target.checked)}
+                    className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
+                  />
+                  <span>Ẩn môn thi trong danh sách thi thử (Không hiển thị khi chọn môn chuyên môn thi thử)</span>
+                </label>
                 <label className="flex items-center space-x-2.5 text-xs font-bold text-gray-700 cursor-pointer mb-2">
                   <input
                     type="checkbox"

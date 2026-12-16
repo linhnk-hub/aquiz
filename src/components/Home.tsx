@@ -32,7 +32,7 @@ export const Home: React.FC<HomeProps> = ({
   );
   const [showStructureModal, setShowStructureModal] = useState<'manager' | 'specialist' | null>(null);
 
-  const specializedExams = exams.filter((e) => !e.isGeneral && (!e.isHidden || currentUser?.role === 'admin'));
+  const specializedExams = exams.filter((e) => !e.isGeneral && !e.isHiddenInMock && (!e.isHidden || currentUser?.role === 'admin'));
 
   const filteredExams = exams.filter((exam) => {
     if (exam.isHidden && currentUser?.role !== 'admin') return false;
@@ -173,9 +173,11 @@ export const Home: React.FC<HomeProps> = ({
                 >
                   <div className="p-6 space-y-4">
                     <div className="flex justify-between items-start">
-                      <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
-                        {exam.category || 'Môn thi'}
-                      </span>
+                      {exam.category && exam.category !== 'Nghiệp vụ chuyên sâu' && (
+                        <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
+                          {exam.category}
+                        </span>
+                      )}
                     </div>
 
                     <h3 className="text-lg font-black text-gray-900 group-hover:text-[#b22222] transition-colors line-clamp-2">

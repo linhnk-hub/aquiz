@@ -50,6 +50,7 @@ export interface Exam {
   questionsCount?: number;
   order?: number;
   isHidden?: boolean;
+  isHiddenInMock?: boolean;
   isGeneral?: boolean;
 }
 
