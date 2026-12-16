@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { User, Exam, Question, TestAttempt, Feedback, ExamPeriod } from './types';
 import {
   INITIAL_USERS,
@@ -49,6 +49,8 @@ export default function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+
+  const lastLocalReorderRef = useRef<number>(0);
 
   const [currentExam, setCurrentExam] = useState<Exam | null>(null);
   const [lastAttempt, setLastAttempt] = useState<TestAttempt | null>(null);
@@ -188,6 +190,7 @@ export default function App() {
         onSnapshot(
           collection(db, 'exams'),
           (snap) => {
+            if (Date.now() - lastLocalReorderRef.current < 2000) return;
             if (snap.metadata.fromCache && snap.empty) return;
             if (isMounted) setCloudSyncError(null);
             setExams(
@@ -502,6 +505,7 @@ export default function App() {
   };
 
   const handleReorderExams = async (newExams: Exam[]) => {
+    lastLocalReorderRef.current = Date.now();
     const orderedExams = newExams.map((ex, idx) => ({ ...ex, order: idx }));
     setExams(orderedExams);
     localStorage.setItem('aquiz_exams', JSON.stringify(orderedExams));
