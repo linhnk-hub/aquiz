@@ -72,9 +72,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [showNewPeriodModal, setShowNewPeriodModal] = useState(false);
   const [editingPeriod, setEditingPeriod] = useState<ExamPeriod | null>(null);
   const [pTitle, setPTitle] = useState('');
-  const [pType, setPType] = useState<'periodic' | 'individual'>('periodic');
   const [pYear, setPYear] = useState(new Date().getFullYear());
-  const [pPeriodNum, setPPeriodNum] = useState<number>(1);
   const [pStartDate, setPStartDate] = useState('');
   const [pEndDate, setPEndDate] = useState('');
   const [pStatus, setPStatus] = useState<'active' | 'upcoming' | 'closed'>('upcoming');
@@ -113,9 +111,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const openCreatePeriodModal = () => {
     setEditingPeriod(null);
     setPTitle('');
-    setPType('periodic');
     setPYear(new Date().getFullYear());
-    setPPeriodNum(1);
     setPStartDate('');
     setPEndDate('');
     setPStatus('upcoming');
@@ -126,9 +122,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const openEditPeriodModal = (period: ExamPeriod) => {
     setEditingPeriod(period);
     setPTitle(period.title);
-    setPType(period.type);
     setPYear(period.year);
-    setPPeriodNum(period.periodNumber || 1);
     setPStartDate(period.startDate || '');
     setPEndDate(period.endDate || '');
     setPStatus(period.status);
@@ -296,9 +290,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       const updatedPeriod: ExamPeriod = {
         id: editingPeriod.id,
         title: pTitle.trim(),
-        type: pType,
+        type: 'periodic',
         year: Number(pYear),
-        ...(pType === 'periodic' ? { periodNumber: Number(pPeriodNum) } : {}),
         ...(editingPeriod.examId ? { examId: editingPeriod.examId } : {}),
         startDate: pStartDate || '',
         endDate: pEndDate || '',
@@ -310,9 +303,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       const newPeriod: ExamPeriod = {
         id: `period_${Date.now()}`,
         title: pTitle.trim(),
-        type: pType,
+        type: 'periodic',
         year: Number(pYear),
-        ...(pType === 'periodic' ? { periodNumber: Number(pPeriodNum) } : {}),
         startDate: pStartDate || '',
         endDate: pEndDate || '',
         status: 'upcoming',
@@ -1152,43 +1144,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Loại kỳ thi</label>
-                  <select
-                    value={pType}
-                    onChange={(e) => setPType(e.target.value as 'periodic' | 'individual')}
-                    className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#006837]"
-                  >
-                    <option value="periodic">Định kỳ hàng năm</option>
-                    <option value="individual">Kỳ thi riêng lẻ</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Năm</label>
-                  <input
-                    type="number"
-                    value={pYear}
-                    onChange={(e) => setPYear(Number(e.target.value))}
-                    className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#006837]"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Năm</label>
+                <input
+                  type="number"
+                  value={pYear}
+                  onChange={(e) => setPYear(Number(e.target.value))}
+                  className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#006837]"
+                />
               </div>
-
-              {pType === 'periodic' && (
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Đợt số (1 hoặc 2 trong năm)</label>
-                  <select
-                    value={pPeriodNum}
-                    onChange={(e) => setPPeriodNum(Number(e.target.value))}
-                    className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#006837]"
-                  >
-                    <option value={1}>Đợt 1 (6 tháng đầu năm)</option>
-                    <option value={2}>Đợt 2 (6 tháng cuối năm)</option>
-                  </select>
-                </div>
-              )}
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
