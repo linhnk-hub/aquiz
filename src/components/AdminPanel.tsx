@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Exam, Question, User, TestAttempt, Feedback, ExamPeriod } from '../types';
+import { Exam, Question, User, TestAttempt, Feedback, ExamPeriod, MockExamConfig } from '../types';
 import { parseExcelToQuestions } from '../utils/excelHelper';
 import {
   TARGET_AUDIENCE_SINGLE,
@@ -16,6 +16,7 @@ interface AdminPanelProps {
   feedbacks: Feedback[];
   examPeriods: ExamPeriod[];
   audienceOptions: string[];
+  mockExamConfigs: MockExamConfig[];
   onAddExam: (exam: Exam) => void;
   onUpdateExam: (exam: Exam) => void;
   onUpdateQuestions: (newQuestions: Question[]) => Promise<void> | void;
@@ -26,6 +27,7 @@ interface AdminPanelProps {
   onUpdateExamPeriods: (periods: ExamPeriod[]) => void;
   onUpdateAudiences: (audiences: string[]) => void;
   onReorderExams?: (exams: Exam[]) => void;
+  onUpdateMockExamConfigs: (configs: MockExamConfig[]) => void;
 }
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
@@ -36,6 +38,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   feedbacks,
   examPeriods,
   audienceOptions,
+  mockExamConfigs,
   onAddExam,
   onUpdateExam,
   onUpdateQuestions,
@@ -46,12 +49,70 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onUpdateExamPeriods,
   onUpdateAudiences,
   onReorderExams,
+  onUpdateMockExamConfigs,
 }) => {
-  const [activeTab, setActiveTab] = useState<'questions' | 'periods' | 'subjects' | 'attempts' | 'feedbacks' | 'users'>('questions');
+  const [activeTab, setActiveTab] = useState<'questions' | 'periods' | 'subjects' | 'mock' | 'attempts' | 'feedbacks' | 'users'>('questions');
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>(examPeriods[0]?.id || '');
   const [selectedExamId, setSelectedExamId] = useState<string>(exams[0]?.id || '');
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState<{ type: 'success' | 'error' | 'warning'; text: string } | null>(null);
+
+  // Mock Exam Setup state
+  const [showMockModal, setShowMockModal] = useState(false);
+  const [editingMockConfig, setEditingMockConfig] = useState<MockExamConfig | null>(null);
+  const [mockPeriodId, setMockPeriodId] = useState(examPeriods[0]?.id || '');
+  const [mockAudience, setMockAudience] = useState(audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
+  const [mockExamIds, setMockExamIds] = useState<string[]>([]);
+  const [mockQuestionCounts, setMockQuestionCounts] = useState<Record<string, number>>({});
+  const [mockTime, setMockTime] = useState(45);
+  const [mockPass, setMockPass] = useState(50);
+
+  const openCreateMockModal = () => {
+    setEditingMockConfig(null);
+    setMockPeriodId(examPeriods[0]?.id || '');
+    setMockAudience(audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
+    setMockExamIds([]);
+    setMockQuestionCounts({});
+    setMockTime(45);
+    setMockPass(50);
+    setShowMockModal(true);
+  };
+
+  const openEditMockModal = (cfg: MockExamConfig) => {
+    setEditingMockConfig(cfg);
+    setMockPeriodId(cfg.periodId);
+    setMockAudience(cfg.targetAudience);
+    setMockExamIds(cfg.examIds);
+    setMockQuestionCounts(cfg.questionCounts);
+    setMockTime(cfg.timeLimitMinutes);
+    setMockPass(cfg.passingScore);
+    setShowMockModal(true);
+  };
+
+  const handleSaveMockConfig = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (mockExamIds.length === 0) {
+      alert('Vui lòng chọn ít nhất 1 môn thi cho thiết lập thi thử.');
+      return;
+    }
+    const newConfig: MockExamConfig = {
+      id: editingMockConfig ? editingMockConfig.id : `mock_cfg_${Date.now()}`,
+      periodId: mockPeriodId,
+      targetAudience: mockAudience,
+      examIds: mockExamIds,
+      questionCounts: mockQuestionCounts,
+      timeLimitMinutes: Number(mockTime),
+      passingScore: Number(mockPass),
+      updatedAt: new Date().toISOString(),
+    };
+
+    if (editingMockConfig) {
+      onUpdateMockExamConfigs(mockExamConfigs.map((c) => (c.id === editingMockConfig.id ? newConfig : c)));
+    } else {
+      onUpdateMockExamConfigs([...mockExamConfigs, newConfig]);
+    }
+    setShowMockModal(false);
+  };
 
   useEffect(() => {
     if (importMessage) {
@@ -561,6 +622,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <span>Môn thi ({exams.length})</span>
         </button>
         <button
+          onClick={() => setActiveTab('mock')}
+          className={`pb-3 font-bold text-sm border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap ${
+            activeTab === 'mock' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
+          }`}
+        >
+          <FileText className="w-4 h-4" />
+          <span>Thiết lập thi thử ({mockExamConfigs.length})</span>
+        </button>
+        <button
           onClick={() => setActiveTab('attempts')}
           className={`pb-3 font-bold text-sm border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap ${
             activeTab === 'attempts' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
@@ -948,6 +1018,222 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               })}
             </div>
           )}
+        </div>
+      )}
+
+      {/* TAB MOCK EXAM SETUPS */}
+      {activeTab === 'mock' && (
+        <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
+          <div className="flex justify-between items-center pb-6 border-b border-gray-100">
+            <div>
+              <h2 className="text-lg font-black text-gray-900">Thiết lập Thi thử ({mockExamConfigs.length})</h2>
+              <p className="text-xs text-gray-500 mt-0.5">Cấu hình đề thi thử tổng hợp từ các môn thi hiện có trên hệ thống.</p>
+            </div>
+            <button
+              onClick={openCreateMockModal}
+              className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Tạo thiết lập thi thử</span>
+            </button>
+          </div>
+
+          {mockExamConfigs.length === 0 ? (
+            <div className="text-center py-12 bg-gray-50 rounded-xl border border-dashed border-gray-300">
+              <FileText className="w-10 h-10 text-gray-300 mx-auto mb-2" />
+              <p className="text-sm font-semibold text-gray-600">Chưa có thiết lập thi thử nào.</p>
+              <p className="text-xs text-gray-400 mt-1">Bấm "Tạo thiết lập thi thử" để cấu hình.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {mockExamConfigs.map((cfg) => {
+                const period = examPeriods.find((p) => p.id === cfg.periodId);
+                const totalQ = Object.values(cfg.questionCounts).reduce((a, b) => a + b, 0);
+                return (
+                  <div key={cfg.id} className="bg-gray-50 border border-gray-200 rounded-2xl p-6 space-y-4 flex flex-col justify-between">
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-start">
+                        <span className="bg-red-100 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded">
+                          {period ? period.title : 'Kỳ thi'}
+                        </span>
+                        <div className="flex items-center space-x-1">
+                          <button
+                            type="button"
+                            onClick={() => openEditMockModal(cfg)}
+                            className="text-gray-400 hover:text-[#006837] p-1"
+                            title="Chỉnh sửa"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (confirm('Xóa thiết lập thi thử này?')) {
+                                onUpdateMockExamConfigs(mockExamConfigs.filter((c) => c.id !== cfg.id));
+                              }
+                            }}
+                            className="text-gray-400 hover:text-red-600 p-1"
+                            title="Xóa"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <h3 className="text-base font-black text-gray-900">Thi thử: {cfg.targetAudience}</h3>
+                      <div className="bg-white p-3 rounded-xl border border-gray-200 text-xs space-y-1 text-gray-700">
+                        <p>• Số môn thành phần: <b>{cfg.examIds.length} môn</b></p>
+                        <p>• Thời gian: <b>{cfg.timeLimitMinutes} phút</b> • Tổng số câu: <b>{totalQ} câu</b></p>
+                        <p>• Điểm đạt: <b>{cfg.passingScore}%</b></p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Mock Exam Config Modal */}
+      {showMockModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden border border-red-100 p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+            <h3 className="text-lg font-black text-gray-900">
+              {editingMockConfig ? 'Chỉnh sửa thiết lập thi thử' : 'Tạo thiết lập thi thử mới'}
+            </h3>
+            <form onSubmit={handleSaveMockConfig} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Kỳ thi</label>
+                <select
+                  value={mockPeriodId}
+                  onChange={(e) => setMockPeriodId(e.target.value)}
+                  className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
+                >
+                  {examPeriods.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.title} ({p.year})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Đối tượng thi</label>
+                <select
+                  value={mockAudience}
+                  onChange={(e) => setMockAudience(e.target.value)}
+                  className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
+                >
+                  {audienceOptions.map((aud, idx) => (
+                    <option key={idx} value={aud}>
+                      {aud}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-2">Chọn các môn thi và số lượng câu hỏi lấy từ mỗi môn</label>
+                <div className="space-y-2 max-h-60 overflow-y-auto pr-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                  {exams.map((ex) => {
+                    const isChecked = mockExamIds.includes(ex.id);
+                    const count = mockQuestionCounts[ex.id] || 20;
+                    return (
+                      <div key={ex.id} className="bg-white p-3 rounded-lg border border-gray-200 flex items-center justify-between gap-3">
+                        <label className="flex items-center space-x-2 text-xs font-bold text-gray-800 cursor-pointer flex-1">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setMockExamIds([...mockExamIds, ex.id]);
+                                setMockQuestionCounts({ ...mockQuestionCounts, [ex.id]: 20 });
+                              } else {
+                                setMockExamIds(mockExamIds.filter((id) => id !== ex.id));
+                                const nextCounts = { ...mockQuestionCounts };
+                                delete nextCounts[ex.id];
+                                setMockQuestionCounts(nextCounts);
+                              }
+                            }}
+                            className="rounded text-[#b22222] focus:ring-[#b22222]"
+                          />
+                          <span className="truncate">{ex.code} - {ex.title}</span>
+                        </label>
+                        {isChecked && (
+                          <div className="flex items-center space-x-1 shrink-0">
+                            <span className="text-[11px] text-gray-500">Số câu:</span>
+                            <input
+                              type="number"
+                              min={1}
+                              value={count}
+                              onChange={(e) => {
+                                setMockQuestionCounts({
+                                  ...mockQuestionCounts,
+                                  [ex.id]: Number(e.target.value) || 0,
+                                });
+                              }}
+                              className="w-16 px-2 py-1 text-xs border border-gray-300 rounded outline-none text-center font-bold"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMockExamIds(mockExamIds.filter((id) => id !== ex.id));
+                                const nextCounts = { ...mockQuestionCounts };
+                                delete nextCounts[ex.id];
+                                setMockQuestionCounts(nextCounts);
+                              }}
+                              className="text-gray-400 hover:text-red-600 p-1"
+                              title="Xóa môn khỏi thiết lập"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Thời gian thi (phút)</label>
+                  <input
+                    type="number"
+                    value={mockTime}
+                    onChange={(e) => setMockTime(Number(e.target.value))}
+                    className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#b22222]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Điểm đạt (%)</label>
+                  <input
+                    type="number"
+                    value={mockPass}
+                    onChange={(e) => setMockPass(Number(e.target.value))}
+                    className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#b22222]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex space-x-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowMockModal(false)}
+                  className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md"
+                >
+                  {editingMockConfig ? 'Lưu thay đổi' : 'Lưu thiết lập'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 

@@ -184,6 +184,8 @@ service cloud.firestore {
         && data.status in ['pending', 'resolved'];
     }
 
+
+
     // --- Collection Rules ---
 
     // Connection check endpoint
@@ -195,10 +197,8 @@ service cloud.firestore {
     // One-time seed metadata & audience configuration
     match /system_meta/{docId} {
       allow get: if isValidId(docId);
-      allow create: if isValidId(docId)
-        && ((docId == 'seed_v1' && isValidSystemMeta(incoming()))
-          || (docId == 'audiences' && isValidAudienceConfig(incoming())));
-      allow update: if docId == 'audiences' && isValidAudienceConfig(incoming());
+      allow create, update: if isValidId(docId)
+        && (docId == 'seed_v1' || docId == 'audiences' || docId == 'mock_exams');
       allow list, delete: if false;
     }
 
@@ -250,6 +250,8 @@ service cloud.firestore {
         && incoming().id == existing().id;
       allow delete: if isValidId(periodId);
     }
+
+
 
     // Exam Attempts (immutable after submission)
     match /attempts/{attemptId} {

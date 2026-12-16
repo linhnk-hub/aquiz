@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { User, Exam, Question, TestAttempt, Feedback, ExamPeriod } from './types';
+import { User, Exam, Question, TestAttempt, Feedback, ExamPeriod, MockExamConfig } from './types';
 import {
   INITIAL_USERS,
   INITIAL_EXAMS,
@@ -114,6 +114,11 @@ export default function App() {
       }
     }
     return [TARGET_AUDIENCE_SINGLE, ...TARGET_AUDIENCE_GROUP_ITEMS];
+  });
+
+  const [mockExamConfigs, setMockExamConfigs] = useState<MockExamConfig[]>(() => {
+    const saved = localStorage.getItem('aquiz_mock_configs');
+    return saved ? JSON.parse(saved) : [];
   });
 
   const [cloudUsersReady, setCloudUsersReady] = useState(false);
@@ -281,6 +286,22 @@ export default function App() {
 
       unsubscribes.push(
         onSnapshot(
+          doc(db, 'system_meta', 'mock_exams'),
+          (snap) => {
+            if (snap.metadata.fromCache && !snap.exists()) return;
+            if (snap.exists()) {
+              const data = snap.data() as { items?: unknown };
+              if (Array.isArray(data?.items)) {
+                setMockExamConfigs(data.items.filter((item): item is MockExamConfig => item && typeof item === 'object'));
+              }
+            }
+          },
+          (err) => reportSyncFailure(err, OperationType.GET, 'system_meta/mock_exams')
+        )
+      );
+
+      unsubscribes.push(
+        onSnapshot(
           doc(db, 'system_meta', 'audiences'),
           (snap) => {
             if (snap.metadata.fromCache && !snap.exists()) return;
@@ -357,6 +378,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('aquiz_audiences', JSON.stringify(audienceOptions));
   }, [audienceOptions]);
+
+  useEffect(() => {
+    localStorage.setItem('aquiz_mock_configs', JSON.stringify(mockExamConfigs));
+  }, [mockExamConfigs]);
 
   const logAndFlagWriteError = (err: unknown, op: OperationType, path: string) => {
     const info = buildFirestoreErrorInfo(err, op, path);
@@ -481,6 +506,91 @@ export default function App() {
       return;
     }
     setConfigExam(exam);
+    setLastAttempt(null);
+  };
+
+  const handleUpdateMockExamConfigs = async (newConfigs: MockExamConfig[]) => {
+    setMockExamConfigs(newConfigs);
+    try {
+      await setDoc(doc(db, 'system_meta', 'mock_exams'), {
+        items: newConfigs,
+        updatedAt: new Date().toISOString(),
+      });
+      setCloudSyncError(null);
+    } catch (err) {
+      logAndFlagWriteError(err, OperationType.WRITE, 'system_meta/mock_exams');
+    }
+  };
+
+  const handleStartMockExam = (config: MockExamConfig) => {
+    if (!currentUser) {
+      const mockExamObj: Exam = {
+        id: `mock_${config.id}`,
+        title: `Thi thử: ${config.targetAudience}`,
+        code: `TT_${config.id.substring(config.id.length - 4)}`,
+        description: `Kỳ thi thử trực tuyến dành cho ${config.targetAudience}`,
+        category: 'Thi thử',
+        targetAudience: config.targetAudience,
+        timeLimitMinutes: config.timeLimitMinutes,
+        passingScore: config.passingScore,
+        totalQuestions: Object.values(config.questionCounts).reduce((a, b) => a + b, 0),
+        createdAt: new Date().toISOString().split('T')[0],
+        periodId: config.periodId,
+        structure: {
+          targetAudience: config.targetAudience,
+          format: `Thi thử trực tuyến (${config.timeLimitMinutes} phút)`,
+          totalQuestions: Object.values(config.questionCounts).reduce((a, b) => a + b, 0),
+          timeLimitMinutes: config.timeLimitMinutes,
+          passingScore: config.passingScore,
+          breakdown: {
+            specializedQuestions: Object.values(config.questionCounts).reduce((a, b) => a + b, 0),
+            generalQuestions: 0,
+          },
+        },
+      };
+      setPendingExam(mockExamObj);
+      setIsAuthOpen(true);
+      return;
+    }
+
+    const selectedQuestions: Question[] = [];
+    config.examIds.forEach((examId) => {
+      const count = config.questionCounts[examId] || 0;
+      const examQuestions = questions.filter((q) => q.examId === examId);
+      const shuffled = [...examQuestions].sort(() => 0.5 - Math.random());
+      const picked = shuffled.slice(0, count);
+      selectedQuestions.push(...picked);
+    });
+
+    const mockExamObj: Exam = {
+      id: `mock_${config.id}`,
+      title: `Thi thử: ${config.targetAudience}`,
+      code: `TT_${config.id.substring(config.id.length - 4)}`,
+      description: `Kỳ thi thử trực tuyến dành cho ${config.targetAudience}`,
+      category: 'Thi thử',
+      targetAudience: config.targetAudience,
+      timeLimitMinutes: config.timeLimitMinutes,
+      passingScore: config.passingScore,
+      totalQuestions: selectedQuestions.length,
+      createdAt: new Date().toISOString().split('T')[0],
+      periodId: config.periodId,
+      structure: {
+        targetAudience: config.targetAudience,
+        format: `Thi thử trực tuyến (${config.timeLimitMinutes} phút / ${selectedQuestions.length} câu)`,
+        totalQuestions: selectedQuestions.length,
+        timeLimitMinutes: config.timeLimitMinutes,
+        passingScore: config.passingScore,
+        breakdown: {
+          specializedQuestions: selectedQuestions.length,
+          generalQuestions: 0,
+        },
+      },
+    };
+
+    setActiveCustomQuestions(selectedQuestions);
+    setActiveCustomTimeLimit(config.timeLimitMinutes);
+    setActiveShowCorrectOnSelect(false);
+    setCurrentExam(mockExamObj);
     setLastAttempt(null);
   };
 
@@ -697,6 +807,7 @@ export default function App() {
             feedbacks={feedbacks}
             examPeriods={examPeriods}
             audienceOptions={audienceOptions}
+            mockExamConfigs={mockExamConfigs}
             onAddExam={handleAddExam}
             onUpdateExam={handleUpdateExam}
             onUpdateQuestions={handleUpdateQuestions}
@@ -707,6 +818,7 @@ export default function App() {
             onUpdateExamPeriods={handleUpdateExamPeriods}
             onUpdateAudiences={handleUpdateAudiences}
             onReorderExams={handleReorderExams}
+            onUpdateMockExamConfigs={handleUpdateMockExamConfigs}
           />
         ) : activeTab === 'periods' ? (
           <ExamPeriodsView
@@ -729,7 +841,10 @@ export default function App() {
             questions={questions}
             currentUser={currentUser}
             audienceOptions={audienceOptions}
+            mockExamConfigs={mockExamConfigs}
+            examPeriods={examPeriods}
             onStartExam={handleStartExam}
+            onStartMockExam={handleStartMockExam}
             onOpenAuth={() => setIsAuthOpen(true)}
           />
         )}

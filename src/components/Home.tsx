@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Exam, User, Question } from '../types';
-import { Search, Clock, Users, Play, FileText, CheckCircle2 } from 'lucide-react';
+import { Exam, User, Question, MockExamConfig, ExamPeriod } from '../types';
+import { Search, Clock, Users, Play, FileText } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 
 interface HomeProps {
@@ -8,7 +8,10 @@ interface HomeProps {
   questions: Question[];
   currentUser: User | null;
   audienceOptions: string[];
+  mockExamConfigs?: MockExamConfig[];
+  examPeriods?: ExamPeriod[];
   onStartExam: (exam: Exam) => void;
+  onStartMockExam?: (config: MockExamConfig) => void;
   onOpenAuth: () => void;
 }
 
@@ -16,11 +19,15 @@ export const Home: React.FC<HomeProps> = ({
   exams,
   questions,
   currentUser,
+  mockExamConfigs = [],
+  examPeriods = [],
   onStartExam,
+  onStartMockExam,
   onOpenAuth,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedExamDetail, setSelectedExamDetail] = useState<Exam | null>(null);
+  const [selectedMockDetail, setSelectedMockDetail] = useState<MockExamConfig | null>(null);
 
   const filteredExams = exams.filter((exam) => {
     if (exam.isHidden && currentUser?.role !== 'admin') return false;
@@ -52,6 +59,62 @@ export const Home: React.FC<HomeProps> = ({
           </div>
         }
       />
+
+      {/* Mock Exam Section ("Thi thử") */}
+      {mockExamConfigs.length > 0 && (
+        <div className="bg-gradient-to-br from-red-50 to-emerald-50 rounded-2xl p-6 md:p-8 border border-red-200 shadow-sm space-y-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <span className="bg-[#b22222] text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Kỳ thi thử trực tuyến</span>
+              <h2 className="text-xl font-black text-gray-900 mt-2">Phòng Thi Thử</h2>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {mockExamConfigs.map((cfg) => {
+              const period = examPeriods.find((p) => p.id === cfg.periodId);
+              const totalQ = Object.values(cfg.questionCounts).reduce((a, b) => a + b, 0);
+              return (
+                <div key={cfg.id} className="bg-white rounded-2xl p-6 shadow-sm border border-red-100 flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow">
+                  <div className="space-y-3">
+                    <span className="bg-red-100 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md">
+                      {period ? period.title : 'Thi thử tổng hợp'}
+                    </span>
+                    <h3 className="text-base font-black text-gray-900">Thi thử: {cfg.targetAudience}</h3>
+                    <div className="bg-gray-50 p-3 rounded-xl text-xs space-y-1 text-gray-700">
+                      <p>• Số môn thành phần: <b>{cfg.examIds.length} môn</b></p>
+                      <p>• Thời gian: <b>{cfg.timeLimitMinutes} phút</b> • Tổng số câu: <b>{totalQ} câu</b></p>
+                      <p>• Điểm đạt: <b>{cfg.passingScore}%</b></p>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2 pt-2 border-t border-gray-100">
+                    <button
+                      onClick={() => setSelectedMockDetail(cfg)}
+                      className="flex-1 bg-white hover:bg-gray-100 text-gray-700 font-bold py-2 rounded-xl text-xs border border-gray-300 transition-colors"
+                    >
+                      Cơ cấu đề thi
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (!currentUser) {
+                          onOpenAuth();
+                        } else if (onStartMockExam) {
+                          onStartMockExam(cfg);
+                        }
+                      }}
+                      className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-1.5"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      <span>Vào thi thử</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Exam Grid */}
       <div>
@@ -112,13 +175,7 @@ export const Home: React.FC<HomeProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-4 bg-gray-50/80 group-hover:bg-transparent border-t border-gray-100/80 flex gap-2 transition-colors">
-                    <button
-                      onClick={() => setSelectedExamDetail(exam)}
-                      className="flex-1 bg-white hover:bg-gray-100 text-gray-700 font-bold py-2 rounded-xl text-xs border border-gray-300 transition-colors"
-                    >
-                      Cơ cấu đề thi
-                    </button>
+                  <div className="p-4 bg-gray-50/80 group-hover:bg-transparent border-t border-gray-100/80 flex transition-colors">
                     <button
                       onClick={() => {
                         if (!currentUser) {
@@ -127,7 +184,7 @@ export const Home: React.FC<HomeProps> = ({
                           onStartExam(exam);
                         }
                       }}
-                      className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2 rounded-xl text-xs shadow-sm transition-all flex items-center justify-center space-x-1.5"
+                      className="w-full bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-1.5"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" />
                       <span>Vào thi ngay</span>
@@ -140,85 +197,66 @@ export const Home: React.FC<HomeProps> = ({
         )}
       </div>
 
-      {/* Exam Structure / Detail Modal */}
-      {selectedExamDetail && (
+      {/* Mock Exam Structure / Detail Modal */}
+      {selectedMockDetail && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-red-100 max-h-[90vh] flex flex-col">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden border border-red-100 max-h-[90vh] flex flex-col">
             <div className="bg-gradient-to-r from-[#b22222] to-[#8b0000] text-white p-6 relative">
               <button
-                onClick={() => setSelectedExamDetail(null)}
+                onClick={() => setSelectedMockDetail(null)}
                 className="absolute top-4 right-4 text-white/80 hover:text-white bg-black/10 hover:bg-black/20 p-1.5 rounded-full transition-colors"
               >
                 ✕
               </button>
-              <div className="text-xs uppercase font-bold text-red-200 mb-1">{selectedExamDetail.code}</div>
-              <h2 className="text-xl font-black">{selectedExamDetail.title}</h2>
+              <div className="text-xs uppercase font-bold text-red-200 mb-1">Thi thử tổng hợp</div>
+              <h2 className="text-xl font-black">Cơ cấu đề thi: {selectedMockDetail.targetAudience}</h2>
             </div>
 
-            <div className="p-6 overflow-y-auto space-y-6 text-sm text-gray-700">
-              <div>
-                <h4 className="font-bold text-[#b22222] text-xs uppercase tracking-wider mb-2">1. Đối tượng tham dự kiểm tra</h4>
-                <div className="bg-red-50 p-4 rounded-xl border border-red-200 text-gray-800 font-medium whitespace-pre-line text-xs leading-relaxed">
-                  {selectedExamDetail.structure.targetAudience}
-                </div>
+            <div className="p-6 overflow-y-auto space-y-4 text-sm text-gray-700">
+              <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-1 text-xs">
+                <p>• Thời gian thi: <b>{selectedMockDetail.timeLimitMinutes} phút</b></p>
+                <p>• Điểm đạt yêu cầu: <b>Từ {selectedMockDetail.passingScore}% trở lên</b></p>
+                <p>• Tổng số câu hỏi: <b>{Object.values(selectedMockDetail.questionCounts).reduce((a, b) => a + b, 0)} câu</b></p>
               </div>
 
               <div>
-                <h4 className="font-bold text-[#b22222] text-xs uppercase tracking-wider mb-2">2. Hình thức và Thời gian làm bài</h4>
-                <div className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-1">
-                  <p>• Hình thức: {selectedExamDetail.structure.format}</p>
-                  <p>• Thời gian làm bài: <b>{selectedExamDetail.timeLimitMinutes} phút</b></p>
-                  <p>• Tổng số câu hỏi: <b>{selectedExamDetail.structure.totalQuestions} câu hỏi trắc nghiệm khách quan (A, B, C, D)</b></p>
-                  <p>• Điểm đạt yêu cầu: <b>Từ {selectedExamDetail.passingScore}% trở lên</b></p>
-                </div>
-              </div>
-
-              <div>
-                <h4 className="font-bold text-[#b22222] text-xs uppercase tracking-wider mb-2">3. Cơ cấu đề kiểm tra</h4>
-                <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-200 space-y-2">
-                  <div className="flex justify-between font-bold text-[#006837]">
-                    <span>Phần 1: Chuyên môn nghiệp vụ</span>
-                    <span>{selectedExamDetail.structure.breakdown.specializedQuestions} câu</span>
-                  </div>
-                  <div className="flex justify-between font-bold text-[#006837]">
-                    <span>Phần 2: Kiến thức chung</span>
-                    <span>{selectedExamDetail.structure.breakdown.generalQuestions} câu</span>
-                  </div>
-                  {selectedExamDetail.structure.breakdown.generalTopics && (
-                    <div className="pt-2 border-t border-emerald-200 text-xs space-y-1">
-                      <p className="font-semibold text-gray-700">Các nội dung kiến thức chung gồm:</p>
-                      <ul className="list-disc pl-5 space-y-0.5 text-gray-600">
-                        {selectedExamDetail.structure.breakdown.generalTopics.map((topic, idx) => (
-                          <li key={idx}>{topic}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                <h4 className="font-bold text-[#b22222] text-xs uppercase tracking-wider mb-2">Các môn thành phần cấu thành</h4>
+                <div className="space-y-2">
+                  {selectedMockDetail.examIds.map((exId) => {
+                    const ex = exams.find((e) => e.id === exId);
+                    const qCount = selectedMockDetail.questionCounts[exId] || 0;
+                    return (
+                      <div key={exId} className="flex justify-between items-center p-3 rounded-lg border border-gray-200 bg-white text-xs">
+                        <span className="font-bold text-gray-800">{ex ? `${ex.code} - ${ex.title}` : exId}</span>
+                        <span className="font-bold text-[#006837]">{qCount} câu</span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
 
             <div className="p-4 bg-gray-50 border-t border-gray-200 flex justify-end space-x-3">
               <button
-                onClick={() => setSelectedExamDetail(null)}
+                onClick={() => setSelectedMockDetail(null)}
                 className="px-4 py-2 border border-gray-300 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-100"
               >
                 Đóng
               </button>
               <button
                 onClick={() => {
-                  const exam = selectedExamDetail;
-                  setSelectedExamDetail(null);
+                  const cfg = selectedMockDetail;
+                  setSelectedMockDetail(null);
                   if (!currentUser) {
                     onOpenAuth();
-                  } else {
-                    onStartExam(exam);
+                  } else if (onStartMockExam) {
+                    onStartMockExam(cfg);
                   }
                 }}
                 className="bg-[#b22222] hover:bg-[#991b1b] text-white px-6 py-2 rounded-xl text-xs font-bold shadow-md flex items-center space-x-2"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Bắt đầu vào thi</span>
+                <span>Bắt đầu thi thử</span>
               </button>
             </div>
           </div>

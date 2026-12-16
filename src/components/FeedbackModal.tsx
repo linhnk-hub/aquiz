@@ -60,7 +60,6 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
             <MessageSquare className="w-5 h-5" />
             <span>Gửi Báo lỗi & Góp ý</span>
           </h2>
-          <p className="text-emerald-100 text-xs mt-1">Đóng góp ý kiến hoặc báo lỗi đề thi tới Quản trị viên</p>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
@@ -77,7 +76,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               onChange={(e) => setType(e.target.value as any)}
               className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#006837]"
             >
-              <option value="bug">Báo lỗi câu hỏi / Hệ thống</option>
+              <option value="bug">Thông báo lỗi phát sinh</option>
               <option value="suggestion">Đóng góp ý kiến</option>
             </select>
           </div>
