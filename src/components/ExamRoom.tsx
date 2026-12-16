@@ -8,6 +8,8 @@ interface ExamRoomProps {
   currentUser: User;
   onFinishExam: (attempt: TestAttempt) => void;
   onCancel: () => void;
+  customQuestions?: Question[];
+  customTimeLimit?: number;
 }
 
 export const ExamRoom: React.FC<ExamRoomProps> = ({
@@ -16,14 +18,18 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
   currentUser,
   onFinishExam,
   onCancel,
+  customQuestions,
+  customTimeLimit,
 }) => {
-  const examQuestions = questions.filter((q) => q.examId === exam.id);
+  const examQuestions = customQuestions && customQuestions.length > 0 
+    ? customQuestions 
+    : questions.filter((q) => q.examId === exam.id).sort((a, b) => (a.stt ?? 0) - (b.stt ?? 0));
   const totalQ = examQuestions.length > 0 ? examQuestions.length : 10; // fallback if fewer
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [flagged, setFlagged] = useState<Record<string, boolean>>({});
-  const [timeLeft, setTimeLeft] = useState(exam.timeLimitMinutes * 60);
+  const [timeLeft, setTimeLeft] = useState((customTimeLimit ?? exam.timeLimitMinutes) * 60);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [startTime] = useState(Date.now());
 

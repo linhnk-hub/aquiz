@@ -524,7 +524,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     (q) =>
       (q.examPeriodId === selectedPeriodId || (!q.examPeriodId && currentPeriod?.examId === q.examId)) &&
       (!effectiveExamId || q.examId === effectiveExamId)
-  );
+  ).sort((a, b) => (a.stt ?? 0) - (b.stt ?? 0));
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
@@ -611,11 +611,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* TAB 1: QUESTIONS & EXCEL UPLOAD BY EXAM PERIOD */}
       {activeTab === 'questions' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-gray-100">
-            <div>
-              <h2 className="text-lg font-black text-gray-900">Nạp dữ liệu câu hỏi</h2>
-            </div>
-
+          <div className="flex flex-wrap justify-end items-center gap-3 pb-6 border-b border-gray-100">
             <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
               <select
                 value={selectedPeriodId}

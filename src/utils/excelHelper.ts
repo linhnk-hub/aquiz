@@ -119,8 +119,9 @@ export function parseExcelToQuestions(file: File, examId: string, examPeriodId?:
           const opt4 = String(findVal(['ĐÁP ÁN 4', 'DAP AN 4', 'OPT4', 'D']) || '').trim().slice(0, 1000);
           const rawCorrect = String(findVal(['ĐÁP ÁN ĐÚNG', 'DAP AN DUNG', 'CORRECT']) || 'A').trim().toUpperCase();
           const explanation = String(findVal(['TRÍCH DẪN', 'NGUỒN', 'GIẢI THÍCH', 'EXPLANATION']) || 'Theo quy định nghiệp vụ').trim().slice(0, 4000);
-          const rawStt = Number(row['STT'] ?? row['stt']);
-          const stt = Number.isInteger(rawStt) && rawStt >= 0 && rawStt <= 20000 ? rawStt : index + 1;
+          const valStt = findVal(['STT']);
+          const rawStt = valStt !== '' && valStt !== undefined && !isNaN(Number(valStt)) ? Number(valStt) : (index + 1);
+          const stt = Number.isInteger(rawStt) && rawStt > 0 && rawStt <= 20000 ? rawStt : (index + 1);
 
           let correctIndex = 0;
           if (rawCorrect.includes('B') || rawCorrect === '2') correctIndex = 1;
@@ -139,7 +140,7 @@ export function parseExcelToQuestions(file: File, examId: string, examPeriodId?:
             category: 'Nghiệp vụ chung',
             difficulty: 'Trung bình' as 'Dễ' | 'Trung bình' | 'Khó'
           };
-        }).filter(q => q.question && q.question !== 'Câu hỏi');
+        }).filter(q => q.question && q.question !== 'Câu hỏi').sort((a, b) => a.stt - b.stt);
 
         resolve({ questions, extractedTitle });
       } catch (err) {

@@ -1,0 +1,203 @@
+import React, { useState } from 'react';
+import { Exam, Question } from '../types';
+import { Play, X } from 'lucide-react';
+
+interface ExamConfigModalProps {
+  exam: Exam;
+  allQuestions: Question[];
+  onStartConfiguredExam: (configuredQuestions: Question[], timeLimitMinutes: number) => void;
+  onClose: () => void;
+}
+
+export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
+  exam,
+  allQuestions,
+  onStartConfiguredExam,
+  onClose,
+}) => {
+  const examPool = allQuestions.filter((q) => q.examId === exam.id);
+  const totalAvailable = examPool.length > 0 ? examPool.length : (exam.totalQuestions || 100);
+
+  const [shuffleQuestions, setShuffleQuestions] = useState(false);
+  const [shuffleAnswers, setShuffleAnswers] = useState(false);
+  const [questionCountMode, setQuestionCountMode] = useState<'all' | 'custom'>('all');
+  const [customCount, setCustomCount] = useState<number>(Math.min(50, totalAvailable));
+
+  const handleConfirm = () => {
+    let pool = examPool.length > 0 
+      ? JSON.parse(JSON.stringify(examPool)) 
+      : Array.from({ length: totalAvailable }, (_, i) => ({
+          id: `sample_${i}`,
+          examId: exam.id,
+          question: `Câu hỏi ôn tập số ${i + 1} cho môn thi ${exam.title}?`,
+          options: ['Đáp án A đúng', 'Đáp án B sai', 'Đáp án C sai', 'Đáp án D sai'],
+          correctAnswer: 0,
+          explanation: 'Theo quy định nghiệp vụ ngân hàng hiện hành.',
+          category: 'Nghiệp vụ chuyên sâu',
+          stt: i + 1
+        }));
+
+    // 1. Shuffle questions if requested
+    if (shuffleQuestions) {
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+    }
+
+    // 2. Shuffle answers if requested
+    if (shuffleAnswers) {
+      pool = pool.map((q: Question) => {
+        const optsWithIndex = q.options.map((opt, idx) => ({ opt, isCorrect: idx === q.correctAnswer }));
+        for (let i = optsWithIndex.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [optsWithIndex[i], optsWithIndex[j]] = [optsWithIndex[j], optsWithIndex[i]];
+        }
+        const newOptions = optsWithIndex.map((item) => item.opt) as [string, string, string, string];
+        const newCorrectAnswer = optsWithIndex.findIndex((item) => item.isCorrect);
+        return {
+          ...q,
+          options: newOptions,
+          correctAnswer: newCorrectAnswer >= 0 ? newCorrectAnswer : 0
+        };
+      });
+    }
+
+    // 3. Select question count
+    const targetCount = questionCountMode === 'all' 
+      ? pool.length 
+      : Math.max(1, Math.min(Number(customCount) || pool.length, pool.length));
+
+    const finalQuestions = pool.slice(0, targetCount);
+    
+    // Proportional time limit adjustment if custom count
+    const timeLimit = questionCountMode === 'custom' && pool.length > 0
+      ? Math.max(5, Math.round((exam.timeLimitMinutes * targetCount) / pool.length))
+      : exam.timeLimitMinutes;
+
+    onStartConfiguredExam(finalQuestions, timeLimit);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
+      <div className="bg-white rounded-2xl shadow-2xl border border-red-100 max-w-lg w-full overflow-hidden">
+        <div className="bg-gradient-to-r from-[#8b0000] via-[#b22222] to-[#991b1b] p-6 text-white flex justify-between items-center relative">
+          <div className="space-y-1">
+            <span className="bg-white/20 px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider">Cấu hình bài thi</span>
+            <h2 className="text-lg font-black">{exam.title} ({exam.code})</h2>
+          </div>
+          <button
+            onClick={onClose}
+            className="text-white/80 hover:text-white bg-black/10 hover:bg-black/20 p-1.5 rounded-full transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="p-6 space-y-6">
+          {/* Section 1: Question & Answer Shuffling */}
+          <div className="space-y-3">
+            <label className="block text-xs font-black text-gray-800 uppercase tracking-wider">Cấu hình bài thi</label>
+            <div className="space-y-2.5 bg-gray-50 p-4 rounded-xl border border-gray-200">
+              <label className="flex items-center space-x-3 text-xs font-bold text-gray-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={!shuffleQuestions && !shuffleAnswers}
+                  onChange={(e) => {
+                    if (e.target.checked) {
+                      setShuffleQuestions(false);
+                      setShuffleAnswers(false);
+                    }
+                  }}
+                  className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
+                />
+                <span>Theo thứ tự mặc định</span>
+              </label>
+
+              <label className="flex items-center space-x-3 text-xs font-bold text-gray-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={shuffleQuestions}
+                  onChange={(e) => setShuffleQuestions(e.target.checked)}
+                  className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
+                />
+                <span>Đảo câu hỏi</span>
+              </label>
+
+              <label className="flex items-center space-x-3 text-xs font-bold text-gray-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={shuffleAnswers}
+                  onChange={(e) => setShuffleAnswers(e.target.checked)}
+                  className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
+                />
+                <span>Đảo câu trả lời</span>
+              </label>
+            </div>
+          </div>
+
+          {/* Section 2: Question Count */}
+          <div className="space-y-3">
+            <label className="block text-xs font-black text-gray-800 uppercase tracking-wider">Số lượng câu hỏi</label>
+            <div className="space-y-3 bg-gray-50 p-4 rounded-xl border border-gray-200">
+              <label className="flex items-center space-x-3 text-xs font-bold text-gray-700 cursor-pointer">
+                <input
+                  type="radio"
+                  name="qCountMode"
+                  checked={questionCountMode === 'all'}
+                  onChange={() => setQuestionCountMode('all')}
+                  className="text-[#b22222] focus:ring-[#b22222] w-4 h-4"
+                />
+                <span>Thi toàn bộ ({totalAvailable} câu)</span>
+              </label>
+
+              <label className="flex items-center space-x-3 text-xs font-bold text-gray-700 cursor-pointer">
+                <input
+                  type="radio"
+                  name="qCountMode"
+                  checked={questionCountMode === 'custom'}
+                  onChange={() => setQuestionCountMode('custom')}
+                  className="text-[#b22222] focus:ring-[#b22222] w-4 h-4"
+                />
+                <span>Thi theo số câu tùy chọn</span>
+              </label>
+
+              {questionCountMode === 'custom' && (
+                <div className="pl-7 pt-1 flex items-center space-x-2">
+                  <input
+                    type="number"
+                    min={1}
+                    max={totalAvailable}
+                    value={customCount}
+                    onChange={(e) => setCustomCount(Number(e.target.value))}
+                    className="w-28 px-3 py-1.5 text-xs border border-gray-300 rounded-lg outline-none font-bold text-gray-800 focus:ring-2 focus:ring-[#b22222]"
+                  />
+                  <span className="text-xs text-gray-500 font-medium">câu (Nhập số lượng câu hỏi muốn thi, tối đa {totalAvailable} câu)</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="flex space-x-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-3 rounded-xl text-xs transition-colors"
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirm}
+              className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-3 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-2"
+            >
+              <Play className="w-4 h-4 fill-current" />
+              <span>Vào thi ngay</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

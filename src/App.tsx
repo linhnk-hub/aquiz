@@ -16,6 +16,7 @@ import { FeedbackModal } from './components/FeedbackModal';
 import { Home } from './components/Home';
 import { ExamPeriodsView } from './components/ExamPeriodsView';
 import { ExamRoom } from './components/ExamRoom';
+import { ExamConfigModal } from './components/ExamConfigModal';
 import { ExamResult } from './components/ExamResult';
 import { AdminPanel } from './components/AdminPanel';
 import { HistoryView } from './components/HistoryView';
@@ -55,6 +56,9 @@ export default function App() {
   const [currentExam, setCurrentExam] = useState<Exam | null>(null);
   const [lastAttempt, setLastAttempt] = useState<TestAttempt | null>(null);
   const [pendingExam, setPendingExam] = useState<Exam | null>(null);
+  const [configExam, setConfigExam] = useState<Exam | null>(null);
+  const [activeCustomQuestions, setActiveCustomQuestions] = useState<Question[] | undefined>(undefined);
+  const [activeCustomTimeLimit, setActiveCustomTimeLimit] = useState<number | undefined>(undefined);
 
   const [exams, setExams] = useState<Exam[]>(() => {
     const saved = localStorage.getItem('aquiz_exams');
@@ -213,6 +217,7 @@ export default function App() {
               snap.docs
                 .map((d) => d.data() as Question)
                 .filter((q) => q.examId !== 'exam_1' && q.examId !== 'exam_2')
+                .sort((a, b) => (a.stt ?? 0) - (b.stt ?? 0))
             );
           },
           (err) => reportSyncFailure(err, OperationType.LIST, 'questions')
@@ -372,7 +377,7 @@ export default function App() {
     }
 
     if (pendingExam) {
-      setCurrentExam(pendingExam);
+      setConfigExam(pendingExam);
       setPendingExam(null);
     }
   };
@@ -474,7 +479,7 @@ export default function App() {
       setIsAuthOpen(true);
       return;
     }
-    setCurrentExam(exam);
+    setConfigExam(exam);
     setLastAttempt(null);
   };
 
@@ -664,7 +669,13 @@ export default function App() {
             questions={questions}
             currentUser={currentUser}
             onFinishExam={handleFinishExam}
-            onCancel={() => setCurrentExam(null)}
+            onCancel={() => {
+              setCurrentExam(null);
+              setActiveCustomQuestions(undefined);
+              setActiveCustomTimeLimit(undefined);
+            }}
+            customQuestions={activeCustomQuestions}
+            customTimeLimit={activeCustomTimeLimit}
           />
         ) : lastAttempt && currentUser ? (
           <ExamResult
@@ -725,6 +736,21 @@ export default function App() {
       <footer className="bg-white border-t border-gray-200 py-3 text-center text-xs text-gray-500">
         <p>© 2026 AQuiz</p>
       </footer>
+
+      {configExam && (
+        <ExamConfigModal
+          exam={configExam}
+          allQuestions={questions}
+          onStartConfiguredExam={(cfgQuestions, timeLimit) => {
+            setActiveCustomQuestions(cfgQuestions);
+            setActiveCustomTimeLimit(timeLimit);
+            setCurrentExam(configExam);
+            setConfigExam(null);
+            setLastAttempt(null);
+          }}
+          onClose={() => setConfigExam(null)}
+        />
+      )}
 
       <AuthModal
         isOpen={isAuthOpen}

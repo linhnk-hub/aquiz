@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { TestAttempt, Exam, Question, User } from '../types';
 import { Award, CheckCircle2, XCircle, Clock, ArrowLeft, HelpCircle, Sparkles, AlertCircle } from 'lucide-react';
+import { HeroBanner } from './HeroBanner';
 import confetti from 'canvas-confetti';
 
 interface ExamResultProps {
@@ -79,27 +80,10 @@ export const ExamResult: React.FC<ExamResultProps> = ({
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-8 animate-fadeIn">
       {/* Top Summary Card */}
-      <div className={`rounded-2xl shadow-xl p-8 text-white relative overflow-hidden ${
-        attempt.passed
-          ? 'bg-gradient-to-r from-[#006837] via-[#047857] to-[#065f46]'
-          : 'bg-gradient-to-r from-[#b22222] via-[#991b1b] to-[#7f1d1d]'
-      }`}>
-        <div className="absolute right-0 bottom-0 opacity-10 transform translate-x-8 translate-y-8">
-          <Award className="w-80 h-80" />
-        </div>
-
-        <div className="relative z-10 flex flex-col md:flex-row justify-between items-center gap-6">
-          <div className="space-y-2 text-center md:text-left">
-            <div className="inline-flex items-center space-x-2 bg-white/10 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold border border-white/20">
-              <span>🌾 aQuiz Results</span>
-            </div>
-            <h1 className="text-2xl md:text-3xl font-black">{exam.title}</h1>
-            <p className="text-sm text-gray-100">
-              Thí sinh: <b className="text-white">{currentUser.fullName}</b> ({currentUser.email})
-            </p>
-          </div>
-
-          <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 text-center shrink-0">
+      <HeroBanner
+        title={`Môn thi: ${exam.title}`}
+        actions={
+          <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 text-center shrink-0 text-white shadow-lg">
             <div className="text-xs uppercase font-bold text-gray-200 mb-1">Kết quả kiểm tra</div>
             <div className="text-4xl md:text-5xl font-black tracking-tight mb-1">{attempt.score}%</div>
             <div className={`inline-flex items-center space-x-1 px-3 py-0.5 rounded-full text-xs font-bold ${
@@ -108,8 +92,8 @@ export const ExamResult: React.FC<ExamResultProps> = ({
               {attempt.passed ? 'ĐẠT YÊU CẦU ✅' : 'CHƯA ĐẠT ❌'}
             </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
