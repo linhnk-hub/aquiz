@@ -11,7 +11,7 @@ interface HomeProps {
   mockExamConfigs?: MockExamConfig[];
   examPeriods?: ExamPeriod[];
   onStartExam: (exam: Exam) => void;
-  onStartMockExam?: (config: MockExamConfig) => void;
+  onStartMockPreset?: (presetType: 'manager' | 'specialist', specializedExamId: string) => void;
   onOpenAuth: () => void;
 }
 
@@ -22,19 +22,23 @@ export const Home: React.FC<HomeProps> = ({
   mockExamConfigs = [],
   examPeriods = [],
   onStartExam,
-  onStartMockExam,
+  onStartMockPreset,
   onOpenAuth,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedExamDetail, setSelectedExamDetail] = useState<Exam | null>(null);
-  const [selectedMockDetail, setSelectedMockDetail] = useState<MockExamConfig | null>(null);
+  const [activeMockPreset, setActiveMockPreset] = useState<'manager' | 'specialist' | null>(null);
+  const [selectedSpecializedExamId, setSelectedSpecializedExamId] = useState<string>(
+    exams.filter((e) => !e.isGeneral)[0]?.id || exams[0]?.id || ''
+  );
+  const [showStructureModal, setShowStructureModal] = useState<'manager' | 'specialist' | null>(null);
+
+  const specializedExams = exams.filter((e) => !e.isGeneral && (!e.isHidden || currentUser?.role === 'admin'));
 
   const filteredExams = exams.filter((exam) => {
     if (exam.isHidden && currentUser?.role !== 'admin') return false;
     const matchesSearch =
       exam.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      exam.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      exam.code.toLowerCase().includes(searchTerm.toLowerCase());
+      exam.description.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesSearch;
   });
 
@@ -61,60 +65,88 @@ export const Home: React.FC<HomeProps> = ({
       />
 
       {/* Mock Exam Section ("Thi thử") */}
-      {mockExamConfigs.length > 0 && (
-        <div className="bg-gradient-to-br from-red-50 to-emerald-50 rounded-2xl p-6 md:p-8 border border-red-200 shadow-sm space-y-6">
-          <div className="flex justify-between items-center">
-            <div>
-              <span className="bg-[#b22222] text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Kỳ thi thử trực tuyến</span>
-              <h2 className="text-xl font-black text-gray-900 mt-2">Phòng Thi Thử</h2>
+      <div className="bg-gradient-to-br from-red-50 to-emerald-50 rounded-2xl p-6 md:p-8 border border-red-200 shadow-sm space-y-6">
+        <div className="flex justify-between items-center">
+          <div>
+            <span className="bg-[#b22222] text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Kỳ thi thử trực tuyến</span>
+            <h2 className="text-xl font-black text-gray-900 mt-2">Phòng Thi Thử</h2>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Card 1: Manager */}
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-red-100 flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow">
+            <div className="space-y-3">
+              <span className="bg-red-100 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md">
+                Thi thử chuẩn 100 câu
+              </span>
+              <h3 className="text-base font-black text-gray-900">Lao động giữ chức danh chức vụ</h3>
+              <div className="bg-gray-50 p-3 rounded-xl text-xs space-y-1 text-gray-700">
+                <p>• Cơ cấu: <b>75 câu Chuyên môn + 25 câu Kiến thức chung</b></p>
+                <p>• Thời gian: <b>60 phút</b> • Điểm đạt: <b>50%</b></p>
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-2 border-t border-gray-100">
+              <button
+                onClick={() => setShowStructureModal('manager')}
+                className="flex-1 bg-white hover:bg-gray-100 text-gray-700 font-bold py-2 rounded-xl text-xs border border-gray-300 transition-colors"
+              >
+                Cơ cấu đề thi
+              </button>
+              <button
+                onClick={() => {
+                  if (!currentUser) {
+                    onOpenAuth();
+                  } else {
+                    setActiveMockPreset('manager');
+                  }
+                }}
+                className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-1.5"
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>Vào thi thử</span>
+              </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {mockExamConfigs.map((cfg) => {
-              const period = examPeriods.find((p) => p.id === cfg.periodId);
-              const totalQ = Object.values(cfg.questionCounts).reduce((a, b) => a + b, 0);
-              return (
-                <div key={cfg.id} className="bg-white rounded-2xl p-6 shadow-sm border border-red-100 flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow">
-                  <div className="space-y-3">
-                    <span className="bg-red-100 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md">
-                      {period ? period.title : 'Thi thử tổng hợp'}
-                    </span>
-                    <h3 className="text-base font-black text-gray-900">Thi thử: {cfg.targetAudience}</h3>
-                    <div className="bg-gray-50 p-3 rounded-xl text-xs space-y-1 text-gray-700">
-                      <p>• Số môn thành phần: <b>{cfg.examIds.length} môn</b></p>
-                      <p>• Thời gian: <b>{cfg.timeLimitMinutes} phút</b> • Tổng số câu: <b>{totalQ} câu</b></p>
-                      <p>• Điểm đạt: <b>{cfg.passingScore}%</b></p>
-                    </div>
-                  </div>
+          {/* Card 2: Specialist */}
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-red-100 flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow">
+            <div className="space-y-3">
+              <span className="bg-emerald-100 text-[#006837] font-bold text-xs px-2.5 py-1 rounded-md">
+                Thi thử chuẩn 100 câu
+              </span>
+              <h3 className="text-base font-black text-gray-900">Lao động chuyên môn nghiệp vụ</h3>
+              <div className="bg-gray-50 p-3 rounded-xl text-xs space-y-1 text-gray-700">
+                <p>• Cơ cấu: <b>75 câu Chuyên môn + 25 câu Kiến thức chung</b></p>
+                <p>• Thời gian: <b>60 phút</b> • Điểm đạt: <b>50%</b></p>
+              </div>
+            </div>
 
-                  <div className="flex gap-2 pt-2 border-t border-gray-100">
-                    <button
-                      onClick={() => setSelectedMockDetail(cfg)}
-                      className="flex-1 bg-white hover:bg-gray-100 text-gray-700 font-bold py-2 rounded-xl text-xs border border-gray-300 transition-colors"
-                    >
-                      Cơ cấu đề thi
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (!currentUser) {
-                          onOpenAuth();
-                        } else if (onStartMockExam) {
-                          onStartMockExam(cfg);
-                        }
-                      }}
-                      className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-1.5"
-                    >
-                      <Play className="w-3.5 h-3.5 fill-current" />
-                      <span>Vào thi thử</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+            <div className="flex gap-2 pt-2 border-t border-gray-100">
+              <button
+                onClick={() => setShowStructureModal('specialist')}
+                className="flex-1 bg-white hover:bg-gray-100 text-gray-700 font-bold py-2 rounded-xl text-xs border border-gray-300 transition-colors"
+              >
+                Cơ cấu đề thi
+              </button>
+              <button
+                onClick={() => {
+                  if (!currentUser) {
+                    onOpenAuth();
+                  } else {
+                    setActiveMockPreset('specialist');
+                  }
+                }}
+                className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-1.5"
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>Vào thi thử</span>
+              </button>
+            </div>
           </div>
         </div>
-      )}
+      </div>
 
       {/* Exam Grid */}
       <div>
@@ -142,7 +174,7 @@ export const Home: React.FC<HomeProps> = ({
                   <div className="p-6 space-y-4">
                     <div className="flex justify-between items-start">
                       <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
-                        {exam.code}
+                        {exam.category || 'Môn thi'}
                       </span>
                     </div>
 
@@ -197,93 +229,106 @@ export const Home: React.FC<HomeProps> = ({
         )}
       </div>
 
-      {/* Mock Exam Structure / Detail Modal */}
-      {selectedMockDetail && (
+      {/* Select Specialized Exam Modal for Mock Test */}
+      {activeMockPreset && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden border border-red-100 max-h-[90vh] flex flex-col">
-            <div className="bg-gradient-to-r from-[#b22222] to-[#8b0000] text-white p-6 relative">
-              <button
-                onClick={() => setSelectedMockDetail(null)}
-                className="absolute top-4 right-4 text-white/80 hover:text-white bg-black/10 hover:bg-black/20 p-1.5 rounded-full transition-colors"
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-red-100 p-6 space-y-5">
+            <h3 className="text-lg font-black text-gray-900">
+              Chọn môn nghiệp vụ cho kỳ thi thử ({activeMockPreset === 'manager' ? 'Lao động giữ chức danh' : 'Lao động chuyên môn'})
+            </h3>
+            <p className="text-xs text-gray-600">
+              Hệ thống sẽ lấy ngẫu nhiên 75 câu hỏi từ môn nghiệp vụ bạn chọn và kết hợp 25 câu hỏi kiến thức chung theo cơ cấu quy định.
+            </p>
+
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-gray-700">Môn thi nghiệp vụ</label>
+              <select
+                value={selectedSpecializedExamId}
+                onChange={(e) => setSelectedSpecializedExamId(e.target.value)}
+                className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-xl px-4 py-2.5 outline-none font-semibold focus:ring-2 focus:ring-[#b22222]"
               >
-                ✕
-              </button>
-              <div className="text-xs uppercase font-bold text-red-200 mb-1">Thi thử tổng hợp</div>
-              <h2 className="text-xl font-black">Cơ cấu đề thi: {selectedMockDetail.targetAudience}</h2>
+                {specializedExams.length === 0 ? (
+                  <option value="">Chưa có môn nghiệp vụ nào</option>
+                ) : (
+                  specializedExams.map((ex) => (
+                    <option key={ex.id} value={ex.id}>
+                      {ex.title}
+                    </option>
+                  ))
+                )}
+              </select>
             </div>
 
-            <div className="p-6 overflow-y-auto space-y-4 text-sm text-gray-700">
-              <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-1 text-xs">
-                <p>• Thời gian thi: <b>{selectedMockDetail.timeLimitMinutes} phút</b></p>
-                <p>• Điểm đạt yêu cầu: <b>Từ {selectedMockDetail.passingScore}% trở lên</b></p>
-                <p>• Tổng số câu hỏi: <b>{Object.values(selectedMockDetail.questionCounts).reduce((a, b) => a + b, 0)} câu</b></p>
-              </div>
-
-              <div>
-                <h4 className="font-bold text-[#b22222] text-xs uppercase tracking-wider mb-2">Cơ cấu đề thi chi tiết</h4>
-                {selectedMockDetail.structureBreakdown ? (
-                  <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-200 space-y-2 text-xs mb-4">
-                    <div className="flex justify-between font-bold text-[#006837]">
-                      <span>Phần 1: Chuyên môn nghiệp vụ</span>
-                      <span>{selectedMockDetail.structureBreakdown.specializedQuestions} câu</span>
-                    </div>
-                    <div className="flex justify-between font-bold text-[#006837]">
-                      <span>Phần 2: Kiến thức chung</span>
-                      <span>{selectedMockDetail.structureBreakdown.generalQuestions} câu</span>
-                    </div>
-                    {selectedMockDetail.structureBreakdown.generalTopicsBreakdown && (
-                      <div className="pt-2 border-t border-emerald-200 space-y-1">
-                        <p className="font-semibold text-gray-700">Các nội dung kiến thức chung gồm:</p>
-                        <ul className="space-y-1 text-gray-600">
-                          {Object.entries(selectedMockDetail.structureBreakdown.generalTopicsBreakdown).map(([topic, count], idx) => (
-                            <li key={idx} className="flex justify-between">
-                              <span>• {topic}</span>
-                              <span className="font-bold">{count} câu</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-                ) : null}
-
-                <h4 className="font-bold text-[#b22222] text-xs uppercase tracking-wider mb-2">Các môn thành phần cấu thành</h4>
-                <div className="space-y-2">
-                  {selectedMockDetail.examIds.map((exId) => {
-                    const ex = exams.find((e) => e.id === exId);
-                    const qCount = selectedMockDetail.questionCounts[exId] || 0;
-                    return (
-                      <div key={exId} className="flex justify-between items-center p-3 rounded-lg border border-gray-200 bg-white text-xs">
-                        <span className="font-bold text-gray-800">{ex ? ex.title : exId}</span>
-                        <span className="font-bold text-[#006837]">{qCount} câu</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div className="p-4 bg-gray-50 border-t border-gray-200 flex justify-end space-x-3">
+            <div className="flex space-x-3 pt-2">
               <button
-                onClick={() => setSelectedMockDetail(null)}
-                className="px-4 py-2 border border-gray-300 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-100"
+                type="button"
+                onClick={() => setActiveMockPreset(null)}
+                className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs"
               >
-                Đóng
+                Hủy
               </button>
               <button
+                type="button"
                 onClick={() => {
-                  const cfg = selectedMockDetail;
-                  setSelectedMockDetail(null);
-                  if (!currentUser) {
-                    onOpenAuth();
-                  } else if (onStartMockExam) {
-                    onStartMockExam(cfg);
+                  const preset = activeMockPreset;
+                  setActiveMockPreset(null);
+                  if (onStartMockPreset) {
+                    onStartMockPreset(preset, selectedSpecializedExamId);
                   }
                 }}
-                className="bg-[#b22222] hover:bg-[#991b1b] text-white px-6 py-2 rounded-xl text-xs font-bold shadow-md flex items-center space-x-2"
+                className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md"
               >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Bắt đầu thi thử</span>
+                Bắt đầu thi thử ngay
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Structure Modal */}
+      {showStructureModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden border border-red-100 p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <h3 className="text-lg font-black text-gray-900">
+              Cơ cấu đề thi thử: {showStructureModal === 'manager' ? 'Lao động giữ chức danh chức vụ' : 'Lao động chuyên môn nghiệp vụ'}
+            </h3>
+            <div className="bg-gray-50 p-4 rounded-xl text-xs space-y-2 text-gray-700 border border-gray-200">
+              <p>• Tổng số câu: <b>100 câu trắc nghiệm</b></p>
+              <p>• Thời gian làm bài: <b>60 phút</b></p>
+              <p>• Điểm đạt: <b>Từ 50% trở lên</b></p>
+              <div className="pt-2 border-t border-gray-200 space-y-1">
+                <p className="font-bold text-[#006837]">• 75 câu hỏi Chuyên môn nghiệp vụ (lấy ngẫu nhiên từ môn nghiệp vụ)</p>
+                <p className="font-bold text-[#006837]">• 25 câu hỏi Kiến thức chung theo cơ cấu:</p>
+                {showStructureModal === 'manager' ? (
+                  <ul className="list-disc pl-5 space-y-1 text-gray-600">
+                    <li>03 câu về mô hình tổ chức, điều lệ, văn hóa</li>
+                    <li>04 câu về sản phẩm dịch vụ</li>
+                    <li>02 câu về nội quy lao động</li>
+                    <li>05 câu về kỹ năng quản lý lãnh đạo</li>
+                    <li>04 câu về pháp luật liên quan đến dịch vụ ngân hàng</li>
+                    <li>04 câu về kỹ năng giao tiếp, chăm sóc và phát triển khách hàng</li>
+                    <li>03 câu về chuyển đổi số</li>
+                  </ul>
+                ) : (
+                  <ul className="list-disc pl-5 space-y-1 text-gray-600">
+                    <li>03 câu về mô hình tổ chức, điều lệ văn hóa</li>
+                    <li>04 câu về sản phẩm dịch vụ</li>
+                    <li>03 câu về nội quy lao động</li>
+                    <li>04 câu về pháp luật liên quan đến hoạt động ngân hàng</li>
+                    <li>05 câu về kỹ năng giao tiếp, chăm sóc và phát triển khách hàng</li>
+                    <li>03 câu về tiêu chuẩn phong cách giao dịch</li>
+                    <li>03 câu về chuyển đổi số</li>
+                  </ul>
+                )}
+              </div>
+            </div>
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => setShowStructureModal(null)}
+                className="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold px-5 py-2 rounded-xl text-xs"
+              >
+                Đóng
               </button>
             </div>
           </div>

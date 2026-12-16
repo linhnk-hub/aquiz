@@ -50,6 +50,7 @@ export interface Exam {
   questionsCount?: number;
   order?: number;
   isHidden?: boolean;
+  isGeneral?: boolean;
 }
 
 export interface ExamPeriod {
@@ -69,6 +70,7 @@ export interface MockExamConfig {
   id: string;
   periodId: string;
   targetAudience: string;
+  targetType?: 'manager' | 'specialist';
   examIds: string[];
   questionCounts: Record<string, number>; // examId -> count
   timeLimitMinutes: number;

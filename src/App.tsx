@@ -522,73 +522,56 @@ export default function App() {
     }
   };
 
-  const handleStartMockExam = (config: MockExamConfig) => {
+  const handleStartMockPreset = (presetType: 'manager' | 'specialist', specializedExamId: string) => {
     if (!currentUser) {
-      const mockExamObj: Exam = {
-        id: `mock_${config.id}`,
-        title: `Thi thử: ${config.targetAudience}`,
-        code: `TT_${config.id.substring(config.id.length - 4)}`,
-        description: `Kỳ thi thử trực tuyến dành cho ${config.targetAudience}`,
-        category: 'Thi thử',
-        targetAudience: config.targetAudience,
-        timeLimitMinutes: config.timeLimitMinutes,
-        passingScore: config.passingScore,
-        totalQuestions: Object.values(config.questionCounts).reduce((a, b) => a + b, 0),
-        createdAt: new Date().toISOString().split('T')[0],
-        periodId: config.periodId,
-        structure: {
-          targetAudience: config.targetAudience,
-          format: `Thi thử trực tuyến (${config.timeLimitMinutes} phút)`,
-          totalQuestions: Object.values(config.questionCounts).reduce((a, b) => a + b, 0),
-          timeLimitMinutes: config.timeLimitMinutes,
-          passingScore: config.passingScore,
-          breakdown: {
-            specializedQuestions: Object.values(config.questionCounts).reduce((a, b) => a + b, 0),
-            generalQuestions: 0,
-          },
-        },
-      };
-      setPendingExam(mockExamObj);
       setIsAuthOpen(true);
       return;
     }
 
-    const selectedQuestions: Question[] = [];
-    config.examIds.forEach((examId) => {
-      const count = config.questionCounts[examId] || 0;
-      const examQuestions = questions.filter((q) => q.examId === examId);
-      const shuffled = [...examQuestions].sort(() => 0.5 - Math.random());
-      const picked = shuffled.slice(0, count);
-      selectedQuestions.push(...picked);
-    });
+    const specializedExam = exams.find((e) => e.id === specializedExamId) || exams.filter((e) => !e.isGeneral)[0];
+    const specQuestions = specializedExam ? questions.filter((q) => q.examId === specializedExam.id) : [];
+    const shuffledSpec = [...specQuestions].sort(() => 0.5 - Math.random());
+    const pickedSpec = shuffledSpec.slice(0, 75);
+
+    // Pick 25 general questions from general knowledge exams
+    const generalExams = exams.filter((e) => e.isGeneral);
+    const generalQuestions = questions.filter((q) => generalExams.some((e) => e.id === q.examId));
+    const shuffledGen = [...generalQuestions].sort(() => 0.5 - Math.random());
+    const pickedGen = shuffledGen.slice(0, 25);
+
+    const combinedQuestions = [...pickedSpec, ...pickedGen].sort(() => 0.5 - Math.random());
+
+    const title =
+      presetType === 'manager'
+        ? `Thi thử: Lao động giữ chức danh chức vụ (${specializedExam?.title || 'Chuyên môn'})`
+        : `Thi thử: Lao động chuyên môn nghiệp vụ (${specializedExam?.title || 'Chuyên môn'})`;
 
     const mockExamObj: Exam = {
-      id: `mock_${config.id}`,
-      title: `Thi thử: ${config.targetAudience}`,
-      code: `TT_${config.id.substring(config.id.length - 4)}`,
-      description: `Kỳ thi thử trực tuyến dành cho ${config.targetAudience}`,
+      id: `mock_preset_${Date.now()}`,
+      title,
+      code: `TT_${Math.floor(1000 + Math.random() * 9000)}`,
+      description: `Kỳ thi thử trực tuyến 100 câu (75 câu chuyên môn + 25 câu kiến thức chung)`,
       category: 'Thi thử',
-      targetAudience: config.targetAudience,
-      timeLimitMinutes: config.timeLimitMinutes,
-      passingScore: config.passingScore,
-      totalQuestions: selectedQuestions.length,
+      targetAudience: presetType === 'manager' ? 'Lao động giữ chức danh chức vụ' : 'Lao động chuyên môn nghiệp vụ',
+      timeLimitMinutes: 60,
+      passingScore: 50,
+      totalQuestions: combinedQuestions.length,
       createdAt: new Date().toISOString().split('T')[0],
-      periodId: config.periodId,
       structure: {
-        targetAudience: config.targetAudience,
-        format: `Thi thử trực tuyến (${config.timeLimitMinutes} phút / ${selectedQuestions.length} câu)`,
-        totalQuestions: selectedQuestions.length,
-        timeLimitMinutes: config.timeLimitMinutes,
-        passingScore: config.passingScore,
+        targetAudience: presetType === 'manager' ? 'Lao động giữ chức danh chức vụ' : 'Lao động chuyên môn nghiệp vụ',
+        format: 'Thi thử trực tuyến (60 phút / 100 câu)',
+        totalQuestions: 100,
+        timeLimitMinutes: 60,
+        passingScore: 50,
         breakdown: {
-          specializedQuestions: selectedQuestions.length,
-          generalQuestions: 0,
+          specializedQuestions: pickedSpec.length,
+          generalQuestions: pickedGen.length,
         },
       },
     };
 
-    setActiveCustomQuestions(selectedQuestions);
-    setActiveCustomTimeLimit(config.timeLimitMinutes);
+    setActiveCustomQuestions(combinedQuestions);
+    setActiveCustomTimeLimit(60);
     setActiveShowCorrectOnSelect(false);
     setCurrentExam(mockExamObj);
     setLastAttempt(null);
@@ -844,7 +827,7 @@ export default function App() {
             mockExamConfigs={mockExamConfigs}
             examPeriods={examPeriods}
             onStartExam={handleStartExam}
-            onStartMockExam={handleStartMockExam}
+            onStartMockPreset={handleStartMockPreset}
             onOpenAuth={() => setIsAuthOpen(true)}
           />
         )}

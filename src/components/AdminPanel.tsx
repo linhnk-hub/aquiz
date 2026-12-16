@@ -209,6 +209,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [newTime, setNewTime] = useState(45);
   const [newPass, setNewPass] = useState(50);
   const [newIsHidden, setNewIsHidden] = useState(false);
+  const [newIsGeneral, setNewIsGeneral] = useState(false);
 
   // Target Audience Manager inside Subject Modal
   const [showAudienceManager, setShowAudienceManager] = useState(false);
@@ -389,6 +390,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setNewTime(45);
     setNewPass(50);
     setNewIsHidden(false);
+    setNewIsGeneral(false);
     setShowAudienceManager(false);
     setNewAudienceText('');
     setShowNewExamModal(true);
@@ -404,6 +406,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setNewTime(exam.timeLimitMinutes);
     setNewPass(exam.passingScore);
     setNewIsHidden(Boolean(exam.isHidden));
+    setNewIsGeneral(Boolean(exam.isGeneral));
     setShowAudienceManager(false);
     setNewAudienceText('');
     setShowNewExamModal(true);
@@ -521,6 +524,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         timeLimitMinutes: Number(newTime),
         passingScore: Number(newPass),
         isHidden: newIsHidden,
+        isGeneral: newIsGeneral,
+        category: newIsGeneral ? 'Kiến thức chung' : 'Nghiệp vụ',
         ...(newPeriodId ? { periodId: newPeriodId } : {}),
         structure: {
           ...editingExam.structure,
@@ -544,12 +549,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         title: cleanTitle,
         code: cleanCode,
         description: cleanDesc,
-        category: 'Nghiệp vụ chuyên sâu',
+        category: newIsGeneral ? 'Kiến thức chung' : 'Nghiệp vụ',
         targetAudience: newAudience,
         timeLimitMinutes: Number(newTime),
         passingScore: Number(newPass),
         totalQuestions: 100,
         isHidden: newIsHidden,
+        isGeneral: newIsGeneral,
         createdAt: new Date().toISOString().split('T')[0],
         ...(newPeriodId ? { periodId: newPeriodId } : {}),
         structure: {
@@ -1209,65 +1215,58 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-2">Chọn các môn thi và số lượng câu hỏi lấy từ mỗi môn</label>
+                <label className="block text-xs font-bold text-gray-700 mb-2">Chọn các môn Kiến thức chung và số lượng câu hỏi</label>
                 <div className="space-y-2 max-h-60 overflow-y-auto pr-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
-                  {exams.map((ex) => {
-                    const isChecked = mockExamIds.includes(ex.id);
-                    const count = mockQuestionCounts[ex.id] || 20;
-                    return (
-                      <div key={ex.id} className="bg-white p-3 rounded-lg border border-gray-200 flex items-center justify-between gap-3">
-                        <label className="flex items-center space-x-2 text-xs font-bold text-gray-800 cursor-pointer flex-1">
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setMockExamIds([...mockExamIds, ex.id]);
-                                setMockQuestionCounts({ ...mockQuestionCounts, [ex.id]: 20 });
-                              } else {
-                                setMockExamIds(mockExamIds.filter((id) => id !== ex.id));
-                                const nextCounts = { ...mockQuestionCounts };
-                                delete nextCounts[ex.id];
-                                setMockQuestionCounts(nextCounts);
-                              }
-                            }}
-                            className="rounded text-[#b22222] focus:ring-[#b22222]"
-                          />
-                          <span className="truncate">{ex.title}</span>
-                        </label>
-                        {isChecked && (
-                          <div className="flex items-center space-x-1 shrink-0">
-                            <span className="text-[11px] text-gray-500">Số câu:</span>
+                  {exams.filter((ex) => ex.isGeneral).length === 0 ? (
+                    <div className="text-center py-6 text-xs text-gray-500">
+                      Chưa có môn Kiến thức chung nào. Vui lòng tạo môn thi và tích chọn "Môn Kiến thức chung" trong mục Môn thi.
+                    </div>
+                  ) : (
+                    exams.filter((ex) => ex.isGeneral).map((ex) => {
+                      const isChecked = mockExamIds.includes(ex.id);
+                      const count = mockQuestionCounts[ex.id] || 3;
+                      return (
+                        <div key={ex.id} className="bg-white p-3 rounded-lg border border-gray-200 flex items-center justify-between gap-3">
+                          <label className="flex items-center space-x-2 text-xs font-bold text-gray-800 cursor-pointer flex-1">
                             <input
-                              type="number"
-                              min={1}
-                              value={count}
+                              type="checkbox"
+                              checked={isChecked}
                               onChange={(e) => {
-                                setMockQuestionCounts({
-                                  ...mockQuestionCounts,
-                                  [ex.id]: Number(e.target.value) || 0,
-                                });
+                                if (e.target.checked) {
+                                  setMockExamIds([...mockExamIds, ex.id]);
+                                  setMockQuestionCounts({ ...mockQuestionCounts, [ex.id]: 3 });
+                                } else {
+                                  setMockExamIds(mockExamIds.filter((id) => id !== ex.id));
+                                  const nextCounts = { ...mockQuestionCounts };
+                                  delete nextCounts[ex.id];
+                                  setMockQuestionCounts(nextCounts);
+                                }
                               }}
-                              className="w-16 px-2 py-1 text-xs border border-gray-300 rounded outline-none text-center font-bold"
+                              className="rounded text-[#b22222] focus:ring-[#b22222]"
                             />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setMockExamIds(mockExamIds.filter((id) => id !== ex.id));
-                                const nextCounts = { ...mockQuestionCounts };
-                                delete nextCounts[ex.id];
-                                setMockQuestionCounts(nextCounts);
-                              }}
-                              className="text-gray-400 hover:text-red-600 p-1"
-                              title="Xóa môn khỏi thiết lập"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                            <span className="truncate">{ex.title}</span>
+                          </label>
+                          {isChecked && (
+                            <div className="flex items-center space-x-1 shrink-0">
+                              <span className="text-[11px] text-gray-500">Số câu:</span>
+                              <input
+                                type="number"
+                                min={1}
+                                value={count}
+                                onChange={(e) => {
+                                  setMockQuestionCounts({
+                                    ...mockQuestionCounts,
+                                    [ex.id]: Number(e.target.value) || 0,
+                                  });
+                                }}
+                                className="w-16 px-2 py-1 text-xs border border-gray-300 rounded outline-none text-center font-bold"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               </div>
 
@@ -1730,6 +1729,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               <div>
+                <label className="flex items-center space-x-2.5 text-xs font-bold text-gray-700 cursor-pointer mb-2">
+                  <input
+                    type="checkbox"
+                    checked={newIsGeneral}
+                    onChange={(e) => setNewIsGeneral(e.target.checked)}
+                    className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
+                  />
+                  <span>Môn Kiến thức chung (Dùng cho thiết lập thi thử)</span>
+                </label>
                 <label className="flex items-center space-x-2.5 text-xs font-bold text-gray-700 cursor-pointer">
                   <input
                     type="checkbox"
