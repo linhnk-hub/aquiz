@@ -685,8 +685,36 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div>
             <div className="flex justify-between items-center mb-4">
               <h3 className="font-bold text-gray-800 text-sm">
-                Danh sách câu hỏi trong kỳ thi: <b className="text-[#b22222]">{currentPeriod?.title}</b> ({currentPeriodQuestions.length} câu)
+                Danh sách câu hỏi trong kỳ thi: <b className="text-[#b22222]">{currentPeriod?.title}</b>{' '}
+                {exams.find((e) => e.id === effectiveExamId) && (
+                  <>— Môn thi: <b className="text-[#006837]">{exams.find((e) => e.id === effectiveExamId)?.title}</b>{' '}</>
+                )}
+                ({currentPeriodQuestions.length} câu)
               </h3>
+              {currentPeriodQuestions.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetExam = exams.find(e => e.id === effectiveExamId);
+                    const confirmMsg = targetExam 
+                      ? `Bạn có chắc chắn muốn xóa toàn bộ ${currentPeriodQuestions.length} câu hỏi của môn thi "${targetExam.code} - ${targetExam.title}" không?`
+                      : `Bạn có chắc chắn muốn xóa toàn bộ ${currentPeriodQuestions.length} câu hỏi trong danh sách này không?`;
+                    
+                    if (confirm(confirmMsg)) {
+                      const remainingQuestions = questions.filter(q => !currentPeriodQuestions.some(pq => pq.id === q.id));
+                      Promise.resolve(onUpdateQuestions(remainingQuestions)).then(() => {
+                        setImportMessage({ type: 'success', text: 'Đã xóa toàn bộ câu hỏi thành công!' });
+                      }).catch((err: any) => {
+                        setImportMessage({ type: 'error', text: `Lỗi xóa câu hỏi: ${err?.message || 'Không thể đồng bộ'}` });
+                      });
+                    }
+                  }}
+                  className="bg-red-50 text-[#b22222] hover:bg-red-100 border border-red-200 font-bold px-3 py-1.5 rounded-xl text-xs flex items-center space-x-1.5 transition-all shadow-sm"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Xóa toàn bộ câu hỏi</span>
+                </button>
+              )}
             </div>
 
             {currentPeriodQuestions.length === 0 ? (
