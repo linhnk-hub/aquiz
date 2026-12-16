@@ -206,7 +206,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [newDesc, setNewDesc] = useState('');
   const [newPeriodId, setNewPeriodId] = useState(examPeriods[0]?.id || '');
   const [newAudience, setNewAudience] = useState(audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
-  const [newTime, setNewTime] = useState(45);
+  const [newTime, setNewTime] = useState<number | ''>(45);
   const [newPass, setNewPass] = useState(50);
   const [newIsHidden, setNewIsHidden] = useState(false);
   const [newIsGeneral, setNewIsGeneral] = useState(false);
@@ -405,7 +405,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setNewDesc(exam.description);
     setNewPeriodId(exam.periodId || '');
     setNewAudience(exam.targetAudience || audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
-    setNewTime(exam.timeLimitMinutes);
+    setNewTime(exam.timeLimitMinutes ?? 45);
     setNewPass(exam.passingScore);
     setNewIsHidden(Boolean(exam.isHidden));
     setNewIsGeneral(Boolean(exam.isGeneral));
@@ -517,6 +517,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const cleanCode = newCode.trim().toUpperCase();
     const cleanDesc = editingExam ? newDesc.trim() : (newDesc.trim() || 'Môn thi kiểm tra nghiệp vụ ngân hàng.');
 
+    const timeVal = newTime === '' ? 45 : Number(newTime);
+    const passVal = Number(newPass) || 50;
+
     if (editingExam) {
       const updatedExam: Exam = {
         ...editingExam,
@@ -524,8 +527,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         code: cleanCode,
         description: cleanDesc,
         targetAudience: newAudience,
-        timeLimitMinutes: Number(newTime),
-        passingScore: Number(newPass),
+        timeLimitMinutes: timeVal,
+        passingScore: passVal,
         isHidden: newIsHidden,
         isHiddenInMock: newIsHiddenInMock,
         isGeneral: newIsGeneral,
@@ -555,8 +558,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         description: cleanDesc,
         category: newIsGeneral ? 'Kiến thức chung' : 'Nghiệp vụ',
         targetAudience: newAudience,
-        timeLimitMinutes: Number(newTime),
-        passingScore: Number(newPass),
+        timeLimitMinutes: timeVal,
+        passingScore: passVal,
         totalQuestions: 100,
         isHidden: newIsHidden,
         isHiddenInMock: newIsHiddenInMock,
@@ -705,7 +708,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <FileText className="w-4 h-4" />
-          <span>Môn thi ({exams.length})</span>
+          <span>Kiến thức nghiệp vụ ({exams.length})</span>
         </button>
         <button
           onClick={() => setActiveTab('mock')}
@@ -714,7 +717,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <FileText className="w-4 h-4" />
-          <span>Thiết lập thi thử ({mockExamConfigs.length})</span>
+          <span>Thi thử ({mockExamConfigs.length})</span>
         </button>
         <button
           onClick={() => setActiveTab('attempts')}
@@ -998,7 +1001,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
           <div className="flex justify-between items-center pb-6 border-b border-gray-100">
             <div>
-              <h2 className="text-lg font-black text-gray-900">Danh sách Môn thi ({exams.length})</h2>
+              <h2 className="text-lg font-black text-gray-900">Danh sách Kiến thức nghiệp vụ ({exams.length})</h2>
             </div>
             <div className="flex items-center space-x-2">
               <button
@@ -1112,8 +1115,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
           <div className="flex justify-between items-center pb-6 border-b border-gray-100">
             <div>
-              <h2 className="text-lg font-black text-gray-900">Thiết lập Thi thử ({mockExamConfigs.length})</h2>
-              <p className="text-xs text-gray-500 mt-0.5">Cấu hình đề thi thử tổng hợp từ các môn thi hiện có trên hệ thống.</p>
+              <h2 className="text-lg font-black text-gray-900">Thi thử ({mockExamConfigs.length})</h2>
             </div>
             <button
               onClick={openCreateMockModal}
@@ -1718,8 +1720,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <input
                     type="number"
                     value={newTime}
-                    onChange={(e) => setNewTime(Number(e.target.value))}
+                    onChange={(e) => setNewTime(e.target.value === '' ? '' : Number(e.target.value))}
                     className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#b22222]"
+                    placeholder="Mặc định 45 phút"
                   />
                 </div>
                 <div>

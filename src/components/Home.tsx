@@ -55,7 +55,7 @@ export const Home: React.FC<HomeProps> = ({
             <Search className="absolute left-3.5 top-3 w-4 h-4 text-gray-400" />
             <input
               type="text"
-              placeholder="Tìm kiếm môn thi, nội dung..."
+              placeholder=""
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-white/90 backdrop-blur-md border border-white/30 rounded-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-white shadow-lg"
@@ -68,8 +68,7 @@ export const Home: React.FC<HomeProps> = ({
       <div className="bg-gradient-to-br from-red-50 to-emerald-50 rounded-2xl p-6 md:p-8 border border-red-200 shadow-sm space-y-6">
         <div className="flex justify-between items-center">
           <div>
-            <span className="bg-[#b22222] text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Kỳ thi thử trực tuyến</span>
-            <h2 className="text-xl font-black text-gray-900 mt-2">Phòng Thi Thử</h2>
+            <span className="bg-[#b22222] text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">THI THỬ</span>
           </div>
         </div>
 
@@ -77,13 +76,10 @@ export const Home: React.FC<HomeProps> = ({
           {/* Card 1: Manager */}
           <div className="bg-white rounded-2xl p-6 shadow-sm border border-red-100 flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow">
             <div className="space-y-3">
-              <span className="bg-red-100 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md">
-                Thi thử chuẩn 100 câu
-              </span>
               <h3 className="text-base font-black text-gray-900">Lao động giữ chức danh chức vụ</h3>
               <div className="bg-gray-50 p-3 rounded-xl text-xs space-y-1 text-gray-700">
-                <p>• Cơ cấu: <b>75 câu Chuyên môn + 25 câu Kiến thức chung</b></p>
-                <p>• Thời gian: <b>60 phút</b> • Điểm đạt: <b>50%</b></p>
+                <p>• Cơ cấu: <b>75 câu Chuyên môn nghiệp vụ + 25 câu Kiến thức chung</b></p>
+                <p>• Thời gian: <b>45 phút</b> • Điểm đạt: <b>50%</b></p>
               </div>
             </div>
 
@@ -113,13 +109,10 @@ export const Home: React.FC<HomeProps> = ({
           {/* Card 2: Specialist */}
           <div className="bg-white rounded-2xl p-6 shadow-sm border border-red-100 flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow">
             <div className="space-y-3">
-              <span className="bg-emerald-100 text-[#006837] font-bold text-xs px-2.5 py-1 rounded-md">
-                Thi thử chuẩn 100 câu
-              </span>
               <h3 className="text-base font-black text-gray-900">Lao động chuyên môn nghiệp vụ</h3>
               <div className="bg-gray-50 p-3 rounded-xl text-xs space-y-1 text-gray-700">
-                <p>• Cơ cấu: <b>75 câu Chuyên môn + 25 câu Kiến thức chung</b></p>
-                <p>• Thời gian: <b>60 phút</b> • Điểm đạt: <b>50%</b></p>
+                <p>• Cơ cấu: <b>75 câu Chuyên môn nghiệp vụ + 25 câu Kiến thức chung</b></p>
+                <p>• Thời gian: <b>45 phút</b> • Điểm đạt: <b>50%</b></p>
               </div>
             </div>
 
@@ -152,7 +145,7 @@ export const Home: React.FC<HomeProps> = ({
       <div>
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-black text-gray-800">
-            Danh sách môn thi ({filteredExams.length} môn)
+            Danh sách kiến thức nghiệp vụ ({filteredExams.length})
           </h2>
         </div>
 
@@ -173,11 +166,6 @@ export const Home: React.FC<HomeProps> = ({
                 >
                   <div className="p-6 space-y-4">
                     <div className="flex justify-between items-start">
-                      {exam.category && exam.category !== 'Nghiệp vụ chuyên sâu' && (
-                        <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
-                          {exam.category}
-                        </span>
-                      )}
                     </div>
 
                     <h3 className="text-lg font-black text-gray-900 group-hover:text-[#b22222] transition-colors line-clamp-2">
@@ -296,7 +284,7 @@ export const Home: React.FC<HomeProps> = ({
             </h3>
             <div className="bg-gray-50 p-4 rounded-xl text-xs space-y-2 text-gray-700 border border-gray-200">
               <p>• Tổng số câu: <b>100 câu trắc nghiệm</b></p>
-              <p>• Thời gian làm bài: <b>60 phút</b></p>
+              <p>• Thời gian làm bài: <b>45 phút</b></p>
               <p>• Điểm đạt: <b>Từ 50% trở lên</b></p>
               <div className="pt-2 border-t border-gray-200 space-y-1">
                 <p className="font-bold text-[#006837]">• 75 câu hỏi Chuyên môn nghiệp vụ (lấy ngẫu nhiên từ môn nghiệp vụ)</p>

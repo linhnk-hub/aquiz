@@ -553,15 +553,15 @@ export default function App() {
       description: `Kỳ thi thử trực tuyến 100 câu (75 câu chuyên môn + 25 câu kiến thức chung)`,
       category: 'Thi thử',
       targetAudience: presetType === 'manager' ? 'Lao động giữ chức danh chức vụ' : 'Lao động chuyên môn nghiệp vụ',
-      timeLimitMinutes: 60,
+      timeLimitMinutes: 45,
       passingScore: 50,
       totalQuestions: combinedQuestions.length,
       createdAt: new Date().toISOString().split('T')[0],
       structure: {
         targetAudience: presetType === 'manager' ? 'Lao động giữ chức danh chức vụ' : 'Lao động chuyên môn nghiệp vụ',
-        format: 'Thi thử trực tuyến (60 phút / 100 câu)',
+        format: 'Thi thử trực tuyến (45 phút / 100 câu)',
         totalQuestions: 100,
-        timeLimitMinutes: 60,
+        timeLimitMinutes: 45,
         passingScore: 50,
         breakdown: {
           specializedQuestions: pickedSpec.length,
@@ -571,7 +571,7 @@ export default function App() {
     };
 
     setActiveCustomQuestions(combinedQuestions);
-    setActiveCustomTimeLimit(60);
+    setActiveCustomTimeLimit(45);
     setActiveShowCorrectOnSelect(false);
     setCurrentExam(mockExamObj);
     setLastAttempt(null);
