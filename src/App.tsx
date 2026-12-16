@@ -152,7 +152,7 @@ export default function App() {
           let hasWrites = false;
 
           if (examsSnap.empty) {
-            INITIAL_EXAMS.forEach((ex) => batch.set(doc(db, 'exams', ex.id), ex));
+            INITIAL_EXAMS.forEach((ex, idx) => batch.set(doc(db, 'exams', ex.id), { ...ex, order: idx }));
             if (INITIAL_EXAMS.length > 0) hasWrites = true;
           }
           if (questionsSnap.empty) {
@@ -194,6 +194,7 @@ export default function App() {
               snap.docs
                 .map((d) => d.data() as Exam)
                 .filter((e) => e.id !== 'exam_1' && e.id !== 'exam_2')
+                .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
             );
           },
           (err) => reportSyncFailure(err, OperationType.LIST, 'exams')
@@ -483,16 +484,37 @@ export default function App() {
     );
   };
 
-  const handleAddExam = (newExam: Exam) => {
-    const cleanExam = stripUndefined(newExam);
-    setExams((prev) => [cleanExam, ...prev]);
-    setDoc(doc(db, 'exams', cleanExam.id), cleanExam).catch((err) =>
-      logAndFlagWriteError(err, OperationType.CREATE, `exams/${cleanExam.id}`)
-    );
+  const handleAddExam = async (newExam: Exam) => {
+    const cleanExam = stripUndefined({ ...newExam, order: 0 });
+    const updatedExams = [cleanExam, ...exams.map((e, idx) => ({ ...e, order: idx + 1 }))];
+    setExams(updatedExams);
+    try {
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'exams', cleanExam.id), cleanExam);
+      updatedExams.slice(1).forEach((ex) => {
+        batch.set(doc(db, 'exams', ex.id), stripUndefined(ex));
+      });
+      await batch.commit();
+      setCloudSyncError(null);
+    } catch (err) {
+      logAndFlagWriteError(err, OperationType.CREATE, `exams/${cleanExam.id}`);
+    }
   };
 
-  const handleReorderExams = (newExams: Exam[]) => {
-    setExams(newExams);
+  const handleReorderExams = async (newExams: Exam[]) => {
+    const orderedExams = newExams.map((ex, idx) => ({ ...ex, order: idx }));
+    setExams(orderedExams);
+    localStorage.setItem('aquiz_exams', JSON.stringify(orderedExams));
+    try {
+      const batch = writeBatch(db);
+      orderedExams.forEach((ex) => {
+        batch.set(doc(db, 'exams', ex.id), stripUndefined(ex));
+      });
+      await batch.commit();
+      setCloudSyncError(null);
+    } catch (err) {
+      logAndFlagWriteError(err, OperationType.UPDATE, 'exams/reorder');
+    }
   };
 
   const handleUpdateExam = async (updatedExam: Exam) => {

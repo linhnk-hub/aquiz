@@ -49,6 +49,7 @@ export interface Exam {
   createdAt: string;
   periodId?: string;
   questionsCount?: number;
+  order?: number;
 }
 
 export interface ExamPeriod {
