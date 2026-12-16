@@ -69,45 +69,42 @@ service cloud.firestore {
     function isValidExamBreakdown(bd) {
       return bd is map
         && bd.keys().hasAll(['specializedQuestions', 'generalQuestions'])
-        && bd.keys().hasOnly(['specializedQuestions', 'generalQuestions', 'generalTopics'])
-        && bd.specializedQuestions is number && bd.specializedQuestions >= 0 && bd.specializedQuestions <= 2000
-        && bd.generalQuestions is number && bd.generalQuestions >= 0 && bd.generalQuestions <= 2000
+        && bd.specializedQuestions is number && bd.specializedQuestions >= 0 && bd.specializedQuestions <= 5000
+        && bd.generalQuestions is number && bd.generalQuestions >= 0 && bd.generalQuestions <= 5000
         && (!('generalTopics' in bd) || (
           bd.generalTopics is list
-          && bd.generalTopics.size() <= 30
-          && (bd.generalTopics.size() == 0 || (bd.generalTopics[0] is string && bd.generalTopics[0].size() <= 300))
+          && bd.generalTopics.size() <= 50
+          && (bd.generalTopics.size() == 0 || (bd.generalTopics[0] is string && bd.generalTopics[0].size() <= 1000))
         ));
     }
 
     function isValidExamStructure(st) {
       return st is map
         && st.keys().hasAll(['targetAudience', 'format', 'totalQuestions', 'timeLimitMinutes', 'passingScore', 'breakdown'])
-        && st.keys().hasOnly(['targetAudience', 'format', 'totalQuestions', 'timeLimitMinutes', 'passingScore', 'breakdown'])
-        && st.targetAudience is string && st.targetAudience.size() <= 2000
-        && st.format is string && st.format.size() >= 1 && st.format.size() <= 300
-        && st.totalQuestions is number && st.totalQuestions >= 0 && st.totalQuestions <= 2000
-        && st.timeLimitMinutes is number && st.timeLimitMinutes >= 1 && st.timeLimitMinutes <= 600
+        && st.targetAudience is string && st.targetAudience.size() <= 5000
+        && st.format is string && st.format.size() >= 1 && st.format.size() <= 1000
+        && st.totalQuestions is number && st.totalQuestions >= 0 && st.totalQuestions <= 5000
+        && st.timeLimitMinutes is number && st.timeLimitMinutes >= 1 && st.timeLimitMinutes <= 1000
         && st.passingScore is number && st.passingScore >= 0 && st.passingScore <= 100
         && isValidExamBreakdown(st.breakdown);
     }
 
     function isValidExam(data, examId) {
       return data.keys().hasAll(['id', 'title', 'code', 'description', 'category', 'targetAudience', 'timeLimitMinutes', 'passingScore', 'totalQuestions', 'structure', 'createdAt'])
-        && data.keys().hasOnly(['id', 'title', 'code', 'description', 'category', 'targetAudience', 'timeLimitMinutes', 'passingScore', 'totalQuestions', 'structure', 'createdAt', 'periodId', 'questionsCount', 'order', 'isHidden'])
         && data.id == examId
         && isValidId(data.id)
-        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
-        && data.code is string && data.code.size() >= 1 && data.code.size() <= 64
-        && data.description is string && data.description.size() <= 2000
-        && data.category is string && data.category.size() >= 1 && data.category.size() <= 150
-        && data.targetAudience is string && data.targetAudience.size() <= 2000
-        && data.timeLimitMinutes is number && data.timeLimitMinutes >= 1 && data.timeLimitMinutes <= 600
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 500
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 100
+        && data.description is string && data.description.size() <= 5000
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 300
+        && data.targetAudience is string && data.targetAudience.size() <= 5000
+        && data.timeLimitMinutes is number && data.timeLimitMinutes >= 1 && data.timeLimitMinutes <= 1000
         && data.passingScore is number && data.passingScore >= 0 && data.passingScore <= 100
-        && data.totalQuestions is number && data.totalQuestions >= 0 && data.totalQuestions <= 2000
+        && data.totalQuestions is number && data.totalQuestions >= 0 && data.totalQuestions <= 5000
         && isValidExamStructure(data.structure)
         && data.createdAt is string && data.createdAt.size() >= 4 && data.createdAt.size() <= 64
         && (!('periodId' in data) || data.periodId == '' || isValidId(data.periodId))
-        && (!('questionsCount' in data) || (data.questionsCount is number && data.questionsCount >= 0 && data.questionsCount <= 5000))
+        && (!('questionsCount' in data) || (data.questionsCount is number && data.questionsCount >= 0 && data.questionsCount <= 10000))
         && (!('order' in data) || (data.order is number && data.order >= 0 && data.order <= 10000))
         && (!('isHidden' in data) || data.isHidden is bool);
     }
