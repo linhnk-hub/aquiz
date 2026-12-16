@@ -93,7 +93,7 @@ service cloud.firestore {
 
     function isValidExam(data, examId) {
       return data.keys().hasAll(['id', 'title', 'code', 'description', 'category', 'targetAudience', 'timeLimitMinutes', 'passingScore', 'totalQuestions', 'structure', 'status', 'createdAt'])
-        && data.keys().hasOnly(['id', 'title', 'code', 'description', 'category', 'targetAudience', 'timeLimitMinutes', 'passingScore', 'totalQuestions', 'structure', 'status', 'createdAt', 'periodId', 'questionsCount'])
+        && data.keys().hasOnly(['id', 'title', 'code', 'description', 'category', 'targetAudience', 'timeLimitMinutes', 'passingScore', 'totalQuestions', 'structure', 'status', 'createdAt', 'periodId', 'questionsCount', 'order'])
         && data.id == examId
         && isValidId(data.id)
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
@@ -108,7 +108,8 @@ service cloud.firestore {
         && data.status in ['active', 'draft', 'closed']
         && data.createdAt is string && data.createdAt.size() >= 4 && data.createdAt.size() <= 64
         && (!('periodId' in data) || data.periodId == '' || isValidId(data.periodId))
-        && (!('questionsCount' in data) || (data.questionsCount is number && data.questionsCount >= 0 && data.questionsCount <= 5000));
+        && (!('questionsCount' in data) || (data.questionsCount is number && data.questionsCount >= 0 && data.questionsCount <= 5000))
+        && (!('order' in data) || (data.order is number && data.order >= 0 && data.order <= 10000));
     }
 
     function isValidQuestion(data, questionId) {
