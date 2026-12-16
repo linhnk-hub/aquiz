@@ -640,7 +640,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         <span className={`px-2.5 py-1 rounded text-xs font-bold ${
                           period.type === 'periodic' ? 'bg-red-100 text-[#b22222]' : 'bg-emerald-100 text-[#006837]'
                         }`}>
-                          {period.type === 'periodic' ? `Định kỳ năm ${period.year} (Đợt ${period.periodNumber})` : 'Kỳ thi riêng lẻ'}
+                          {`Kỳ thi năm ${period.year}`}
                         </span>
                         <div className="flex items-center space-x-1 shrink-0">
                           <button
