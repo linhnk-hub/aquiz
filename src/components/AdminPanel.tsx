@@ -265,7 +265,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
     const cleanTitle = newTitle.trim();
     const cleanCode = newCode.trim().toUpperCase();
-    const cleanDesc = newDesc.trim() || 'Môn thi kiểm tra nghiệp vụ ngân hàng.';
+    const cleanDesc = editingExam ? newDesc.trim() : (newDesc.trim() || 'Môn thi kiểm tra nghiệp vụ ngân hàng.');
 
     if (editingExam) {
       const updatedExam: Exam = {
@@ -673,6 +673,99 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: EXAM PERIODS */}
+      {activeTab === 'periods' && (
+        <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
+          <div className="flex justify-between items-center pb-6 border-b border-gray-100">
+            <div>
+              <h2 className="text-lg font-black text-gray-900">Danh sách Kỳ thi ({examPeriods.length})</h2>
+            </div>
+            <button
+              onClick={openCreatePeriodModal}
+              className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Tạo kỳ thi mới</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {examPeriods.map((period) => {
+              const linkedExams = exams.filter(
+                (e) => e.periodId === period.id || (period.examId && e.id === period.examId)
+              );
+              return (
+                <div key={period.id} className="bg-gray-50 border border-gray-200 rounded-2xl p-6 space-y-4 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-start gap-2">
+                      <span className="px-2.5 py-1 rounded text-xs font-bold bg-red-100 text-[#b22222]">
+                        {`Kỳ thi năm ${period.year}`}
+                      </span>
+                      <div className="flex items-center space-x-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openEditPeriodModal(period)}
+                          title="Chỉnh sửa kỳ thi"
+                          className="text-gray-400 hover:text-[#006837] p-1"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm(`Xóa kỳ thi "${period.title}"?`)) {
+                              onUpdateExamPeriods(examPeriods.filter((p) => p.id !== period.id));
+                            }
+                          }}
+                          title="Xóa kỳ thi"
+                          className="text-gray-400 hover:text-red-600 p-1"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <h3 className="text-base font-black text-gray-900">{period.title}</h3>
+                    <p className="text-xs text-gray-600">
+                      Môn thi liên kết:{' '}
+                      <b>{linkedExams.length > 0 ? linkedExams.map((e) => e.title).join(', ') : 'Chưa tạo môn thi'}</b>
+                    </p>
+
+                    <div className="bg-white p-3 rounded-xl border border-gray-200 text-xs space-y-1 text-gray-700">
+                      <p>
+                        • Thời gian:{' '}
+                        {period.startDate && period.endDate ? (
+                          <><b>{period.startDate}</b> đến <b>{period.endDate}</b></>
+                        ) : period.startDate ? (
+                          <>Từ <b>{period.startDate}</b></>
+                        ) : period.endDate ? (
+                          <>Đến <b>{period.endDate}</b></>
+                        ) : (
+                          <b>Không giới hạn thời gian</b>
+                        )}
+                      </p>
+                      {period.notes && <p>• Ghi chú: {period.notes}</p>}
+                    </div>
+                  </div>
+
+                  <div className="pt-2">
+                    <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold ${
+                      period.status === 'active'
+                        ? 'bg-emerald-100 text-[#006837]'
+                        : period.status === 'closed'
+                        ? 'bg-gray-200 text-gray-700'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}>
+                      {period.status === 'active' ? 'Đang mở' : period.status === 'closed' ? 'Đã đóng' : 'Sắp diễn ra'}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
