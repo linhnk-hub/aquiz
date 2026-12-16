@@ -60,7 +60,7 @@ export const Home: React.FC<HomeProps> = ({
         </div>
 
         <div className="flex items-center space-x-3 w-full md:w-auto">
-          <span className="text-xs font-bold text-gray-600 whitespace-nowrap">Đối tượng:</span>
+          <span className="text-xs font-bold text-gray-600 whitespace-nowrap">Chọn đối tượng thi: </span>
           <AudienceSelect
             value={selectedAudience}
             onChange={setSelectedAudience}
@@ -75,7 +75,7 @@ export const Home: React.FC<HomeProps> = ({
       <div>
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-black text-gray-800">
-            Danh sách Đề thi Nghiệp vụ ({filteredExams.length})
+            Danh sách môn thi ({filteredExams.length} môn)
           </h2>
         </div>
 
