@@ -220,6 +220,33 @@ export const Home: React.FC<HomeProps> = ({
               </div>
 
               <div>
+                <h4 className="font-bold text-[#b22222] text-xs uppercase tracking-wider mb-2">Cơ cấu đề thi chi tiết</h4>
+                {selectedMockDetail.structureBreakdown ? (
+                  <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-200 space-y-2 text-xs mb-4">
+                    <div className="flex justify-between font-bold text-[#006837]">
+                      <span>Phần 1: Chuyên môn nghiệp vụ</span>
+                      <span>{selectedMockDetail.structureBreakdown.specializedQuestions} câu</span>
+                    </div>
+                    <div className="flex justify-between font-bold text-[#006837]">
+                      <span>Phần 2: Kiến thức chung</span>
+                      <span>{selectedMockDetail.structureBreakdown.generalQuestions} câu</span>
+                    </div>
+                    {selectedMockDetail.structureBreakdown.generalTopicsBreakdown && (
+                      <div className="pt-2 border-t border-emerald-200 space-y-1">
+                        <p className="font-semibold text-gray-700">Các nội dung kiến thức chung gồm:</p>
+                        <ul className="space-y-1 text-gray-600">
+                          {Object.entries(selectedMockDetail.structureBreakdown.generalTopicsBreakdown).map(([topic, count], idx) => (
+                            <li key={idx} className="flex justify-between">
+                              <span>• {topic}</span>
+                              <span className="font-bold">{count} câu</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+
                 <h4 className="font-bold text-[#b22222] text-xs uppercase tracking-wider mb-2">Các môn thành phần cấu thành</h4>
                 <div className="space-y-2">
                   {selectedMockDetail.examIds.map((exId) => {
@@ -227,7 +254,7 @@ export const Home: React.FC<HomeProps> = ({
                     const qCount = selectedMockDetail.questionCounts[exId] || 0;
                     return (
                       <div key={exId} className="flex justify-between items-center p-3 rounded-lg border border-gray-200 bg-white text-xs">
-                        <span className="font-bold text-gray-800">{ex ? `${ex.code} - ${ex.title}` : exId}</span>
+                        <span className="font-bold text-gray-800">{ex ? ex.title : exId}</span>
                         <span className="font-bold text-[#006837]">{qCount} câu</span>
                       </div>
                     );

@@ -57,6 +57,59 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState<{ type: 'success' | 'error' | 'warning'; text: string } | null>(null);
 
+  const TEMPLATE_A: {
+    specializedQuestions: number;
+    generalQuestions: number;
+    generalTopicsBreakdown: Record<string, number>;
+  } = {
+    specializedQuestions: 75,
+    generalQuestions: 25,
+    generalTopicsBreakdown: {
+      'Mô hình tổ chức, điều lệ, văn hóa': 3,
+      'Sản phẩm dịch vụ': 4,
+      'Nội quy lao động': 2,
+      'Kỹ năng quản lý lãnh đạo': 5,
+      'Pháp luật liên quan đến dịch vụ ngân hàng': 4,
+      'Kỹ năng giao tiếp, chăm sóc và phát triển khách hàng': 4,
+      'Chuyển đổi số': 3,
+    },
+  };
+
+  const TEMPLATE_B: {
+    specializedQuestions: number;
+    generalQuestions: number;
+    generalTopicsBreakdown: Record<string, number>;
+  } = {
+    specializedQuestions: 75,
+    generalQuestions: 25,
+    generalTopicsBreakdown: {
+      'Mô hình tổ chức, điều lệ văn hóa': 3,
+      'Sản phẩm dịch vụ': 4,
+      'Nội quy lao động': 3,
+      'Pháp luật liên quan đến hoạt động ngân hàng': 4,
+      'Kỹ năng giao tiếp, chăm sóc và phát triển khách hàng': 5,
+      'Tiêu chuẩn phong cách giao dịch': 3,
+      'Chuyển đổi số': 3,
+    },
+  };
+
+  const TEMPLATE_C: {
+    specializedQuestions: number;
+    generalQuestions: number;
+    generalTopicsBreakdown: Record<string, number>;
+  } = {
+    specializedQuestions: 75,
+    generalQuestions: 25,
+    generalTopicsBreakdown: {
+      'Mô hình tổ chức, điều lệ, văn hóa': 3,
+      'Sản phẩm dịch vụ': 5,
+      'Nội quy lao động': 3,
+      'Pháp luật liên quan đến hoạt động ngân hàng': 4,
+      'Kỹ năng giao tiếp, chăm sóc và phát triển khách hàng': 5,
+      'Chuyển đổi số': 5,
+    },
+  };
+
   // Mock Exam Setup state
   const [showMockModal, setShowMockModal] = useState(false);
   const [editingMockConfig, setEditingMockConfig] = useState<MockExamConfig | null>(null);
@@ -66,6 +119,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [mockQuestionCounts, setMockQuestionCounts] = useState<Record<string, number>>({});
   const [mockTime, setMockTime] = useState(45);
   const [mockPass, setMockPass] = useState(50);
+  const [mockSpecialized, setMockSpecialized] = useState(75);
+  const [mockGeneral, setMockGeneral] = useState(25);
+  const [mockGeneralTopics, setMockGeneralTopics] = useState<Record<string, number>>(TEMPLATE_B.generalTopicsBreakdown);
+
+  const applyTemplate = (tmpl: { specializedQuestions: number; generalQuestions: number; generalTopicsBreakdown: Record<string, number> }) => {
+    setMockSpecialized(tmpl.specializedQuestions);
+    setMockGeneral(tmpl.generalQuestions);
+    setMockGeneralTopics({ ...tmpl.generalTopicsBreakdown });
+  };
 
   const openCreateMockModal = () => {
     setEditingMockConfig(null);
@@ -75,6 +137,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setMockQuestionCounts({});
     setMockTime(45);
     setMockPass(50);
+    applyTemplate(TEMPLATE_B);
     setShowMockModal(true);
   };
 
@@ -86,6 +149,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setMockQuestionCounts(cfg.questionCounts);
     setMockTime(cfg.timeLimitMinutes);
     setMockPass(cfg.passingScore);
+    if (cfg.structureBreakdown) {
+      setMockSpecialized(cfg.structureBreakdown.specializedQuestions);
+      setMockGeneral(cfg.structureBreakdown.generalQuestions);
+      setMockGeneralTopics(cfg.structureBreakdown.generalTopicsBreakdown || TEMPLATE_B.generalTopicsBreakdown);
+    } else {
+      applyTemplate(TEMPLATE_B);
+    }
     setShowMockModal(true);
   };
 
@@ -103,6 +173,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       questionCounts: mockQuestionCounts,
       timeLimitMinutes: Number(mockTime),
       passingScore: Number(mockPass),
+      structureBreakdown: {
+        specializedQuestions: Number(mockSpecialized),
+        generalQuestions: Number(mockGeneral),
+        generalTopicsBreakdown: mockGeneralTopics,
+      },
       updatedAt: new Date().toISOString(),
     };
 
@@ -686,7 +761,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 ) : (
                   examsForSelectedPeriod.map((ex) => (
                     <option key={ex.id} value={ex.id}>
-                      {ex.code} - {ex.title}
+                      {ex.title}
                     </option>
                   ))
                 )}
@@ -1158,7 +1233,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             }}
                             className="rounded text-[#b22222] focus:ring-[#b22222]"
                           />
-                          <span className="truncate">{ex.code} - {ex.title}</span>
+                          <span className="truncate">{ex.title}</span>
                         </label>
                         {isChecked && (
                           <div className="flex items-center space-x-1 shrink-0">
@@ -1193,6 +1268,83 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       </div>
                     );
                   })}
+                </div>
+              </div>
+
+              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-3">
+                <div className="flex justify-between items-center">
+                  <h4 className="font-bold text-[#006837] text-xs uppercase tracking-wider">Cơ cấu đề kiểm tra (75 Chuyên môn + 25 Kiến thức chung)</h4>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => applyTemplate(TEMPLATE_A)}
+                    className="bg-white hover:bg-emerald-100 text-[#006837] border border-emerald-300 font-bold px-2.5 py-1 rounded-lg text-xs shadow-xs"
+                  >
+                    Mẫu A (Cán bộ giữ chức danh)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyTemplate(TEMPLATE_B)}
+                    className="bg-white hover:bg-emerald-100 text-[#006837] border border-emerald-300 font-bold px-2.5 py-1 rounded-lg text-xs shadow-xs"
+                  >
+                    Mẫu B (Tín dụng/Thẩm định/Kế toán/TTQT/Xử lý nợ)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyTemplate(TEMPLATE_C)}
+                    className="bg-white hover:bg-emerald-100 text-[#006837] border border-emerald-300 font-bold px-2.5 py-1 rounded-lg text-xs shadow-xs"
+                  >
+                    Mẫu C (Rủi ro/CNTT/NS/Pháp chế/Hành chính/Kiểm ngân)
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 text-xs pt-1">
+                  <div>
+                    <label className="block font-bold text-gray-700 mb-1">Số câu Chuyên môn</label>
+                    <input
+                      type="number"
+                      value={mockSpecialized}
+                      onChange={(e) => setMockSpecialized(Number(e.target.value))}
+                      className="w-full px-3 py-1.5 bg-white border border-gray-300 rounded-lg outline-none font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-gray-700 mb-1">Tổng câu Kiến thức chung</label>
+                    <input
+                      type="number"
+                      value={mockGeneral}
+                      onChange={(e) => setMockGeneral(Number(e.target.value))}
+                      className="w-full px-3 py-1.5 bg-white border border-gray-300 rounded-lg outline-none font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 pt-2">
+                  <div className="text-xs font-bold text-gray-700">Chi tiết các nội dung kiến thức chung:</div>
+                  <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                    {Object.entries(mockGeneralTopics).map(([topic, count], idx) => (
+                      <div key={idx} className="flex items-center justify-between bg-white p-2 rounded-lg border border-emerald-200 text-xs gap-2">
+                        <span className="font-medium text-gray-800 flex-1">{topic}</span>
+                        <input
+                          type="number"
+                          min={0}
+                          value={count}
+                          onChange={(e) => {
+                            const val = Number(e.target.value) || 0;
+                            setMockGeneralTopics({
+                              ...mockGeneralTopics,
+                              [topic]: val,
+                            });
+                          }}
+                          className="w-16 px-2 py-1 text-xs border border-gray-300 rounded outline-none text-center font-bold"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="text-right text-xs font-bold text-[#006837] pt-1">
+                    Tổng số câu kiến thức chung hiện tại: {Object.values(mockGeneralTopics).reduce((a, b) => a + b, 0)} / {mockGeneral} câu
+                  </div>
                 </div>
               </div>
 

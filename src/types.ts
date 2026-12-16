@@ -73,6 +73,11 @@ export interface MockExamConfig {
   questionCounts: Record<string, number>; // examId -> count
   timeLimitMinutes: number;
   passingScore: number;
+  structureBreakdown?: {
+    specializedQuestions: number;
+    generalQuestions: number;
+    generalTopicsBreakdown: Record<string, number>;
+  };
   updatedAt?: string;
 }
 
