@@ -665,6 +665,19 @@ export default function App() {
     }
   };
 
+  const handleDeleteAttempt = async (attemptId: string) => {
+    if (confirm('Xóa dữ liệu kết quả thi này?')) {
+      const updated = attempts.filter((att) => att.id !== attemptId);
+      setAttempts(updated);
+      localStorage.setItem('aquiz_attempts', JSON.stringify(updated));
+      try {
+        await deleteDoc(doc(db, 'attempts', attemptId));
+      } catch (err) {
+        logAndFlagWriteError(err, OperationType.DELETE, `attempts/${attemptId}`);
+      }
+    }
+  };
+
   const handleDeleteUser = (userId: string) => {
     const target = users.find((u) => u.id === userId);
     if (target?.email.toLowerCase() === 'linhnguyenkhanh3@agribank.com.vn') {
@@ -818,6 +831,9 @@ export default function App() {
             attempts={attempts}
             currentUser={currentUser}
             onBackToHome={() => setActiveTab('home')}
+            exams={exams}
+            examPeriods={examPeriods}
+            onDeleteAttempt={handleDeleteAttempt}
           />
         ) : (
           <Home

@@ -329,7 +329,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const handleStartEditAudience = (item: string) => {
     setEditingAudienceItem(item);
-    setEditingAudienceText(item);
+    setEditingAudienceText(item.replace(/^[+\-]\s*/, ''));
   };
 
   const handleSaveEditAudience = (oldItem: string) => {
@@ -1621,7 +1621,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <option value="">-- Chọn kỳ thi --</option>
                   {examPeriods.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.title} ({p.year})
+                      {p.title}
                     </option>
                   ))}
                 </select>
@@ -1682,8 +1682,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         onChange={(e) => setNewAudienceType(e.target.value as 'group' | 'single')}
                         className="bg-white border border-gray-300 text-gray-700 text-xs rounded-lg px-2 py-1.5 outline-none"
                       >
-                        <option value="group">Nhóm chuyên môn (-)</option>
-                        <option value="single">Độc lập (+)</option>
+                        <option value="group">Nhóm chuyên môn</option>
+                        <option value="single">Độc lập</option>
                       </select>
                       <button
                         type="button"
@@ -1738,7 +1738,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             <>
                               <div className="flex items-center space-x-2 truncate pr-2 cursor-grab active:cursor-grabbing" title="Kéo để sắp xếp đối tượng">
                                 <GripVertical className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                                <span className="truncate">{item}</span>
+                                <span className="truncate">{item.replace(/^[+\-]\s*/, '')}</span>
                               </div>
                               <div className="flex items-center space-x-1 shrink-0">
                                 <button

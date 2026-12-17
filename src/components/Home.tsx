@@ -84,7 +84,7 @@ export const Home: React.FC<HomeProps> = ({
             <Search className="absolute left-3.5 top-3 w-4 h-4 text-gray-400" />
             <input
               type="text"
-              placeholder=""
+              placeholder="Tìm kiếm ..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-white/90 backdrop-blur-md border border-white/30 rounded-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-white shadow-lg"
@@ -108,15 +108,17 @@ export const Home: React.FC<HomeProps> = ({
               <div key={cfg.id} className="bg-white rounded-2xl p-6 shadow-sm border border-red-100 flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow">
                 <div className="space-y-3">
                   {period && (
-                    <span className="bg-red-100 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md">
-                      {period.title}
-                    </span>
+                    <div className="mb-2">
+                      <span className="bg-red-100 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md">
+                        {period.title}
+                      </span>
+                    </div>
                   )}
                   <h3 className="text-base font-black text-gray-900">{cfg.title || `Thi thử: ${cfg.targetAudience}`}</h3>
-                  <div className="bg-gray-50 p-3 rounded-xl text-xs space-y-1 text-gray-700">
-                    <p>• Cơ cấu: <b>75 câu Chuyên môn nghiệp vụ + 25 câu Kiến thức chung</b></p>
-                    <p>• Số nhóm nghiệp vụ: <b>{cfg.examIds?.length || 0} môn</b></p>
-                    <p>• Thời gian: <b>45 phút</b> • Điểm đạt: <b>50%</b></p>
+                  <div className="bg-gray-50 p-3.5 rounded-xl text-xs space-y-2 text-gray-700">
+                    <p>• Tổng số câu: <b>100 câu trắc nghiệm</b></p>
+                    <p>• Thời gian làm bài: <b>45 phút</b></p>
+                    <p>• Điểm đạt: <b>Từ 50% trở lên</b></p>
                   </div>
                 </div>
 
@@ -140,7 +142,7 @@ export const Home: React.FC<HomeProps> = ({
                     className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-1.5"
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>Vào thi thử</span>
+                    <span>Vào thi</span>
                   </button>
                 </div>
               </div>
@@ -223,7 +225,7 @@ export const Home: React.FC<HomeProps> = ({
                       className="w-full bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-1.5"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" />
-                      <span>Vào thi ngay</span>
+                      <span>Ôn tập</span>
                     </button>
                   </div>
                 </div>
@@ -298,22 +300,30 @@ export const Home: React.FC<HomeProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden border border-red-100 p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-black text-gray-900">
-              Cơ cấu đề thi thử: {showStructureModal.title || showStructureModal.targetAudience}
+              Cơ cấu đề thi: {showStructureModal.title || showStructureModal.targetAudience}
             </h3>
             <div className="bg-gray-50 p-4 rounded-xl text-xs space-y-2 text-gray-700 border border-gray-200">
               <p>• Tổng số câu: <b>100 câu trắc nghiệm</b></p>
               <p>• Thời gian làm bài: <b>45 phút</b></p>
               <p>• Điểm đạt: <b>Từ 50% trở lên</b></p>
               <div className="pt-2 border-t border-gray-200 space-y-1">
-                <p className="font-bold text-[#006837]">• 75 câu hỏi Chuyên môn nghiệp vụ (lấy ngẫu nhiên từ môn nghiệp vụ)</p>
-                <p className="font-bold text-[#006837]">• 25 câu hỏi Kiến thức chung theo cơ cấu:</p>
+                <p className="font-bold text-[#006837]">• {showStructureModal.structureBreakdown?.specializedQuestions || 75} câu hỏi Chuyên môn nghiệp vụ</p>
+                <p className="font-bold text-[#006837]">• {showStructureModal.structureBreakdown?.generalQuestions || 25} câu hỏi Kiến thức chung theo cơ cấu:</p>
                 <ul className="list-disc pl-5 space-y-1 text-gray-600">
-                  <li>03 câu về mô hình tổ chức, điều lệ, văn hóa</li>
-                  <li>04 câu về sản phẩm dịch vụ</li>
-                  <li>03 câu về nội quy lao động</li>
-                  <li>04 câu về pháp luật liên quan đến hoạt động ngân hàng</li>
-                  <li>05 câu về kỹ năng giao tiếp, chăm sóc và phát triển khách hàng</li>
-                  <li>03 câu về chuyển đổi số</li>
+                  {showStructureModal.structureBreakdown?.generalTopicsBreakdown ? (
+                    Object.entries(showStructureModal.structureBreakdown.generalTopicsBreakdown).map(([topic, count], idx) => (
+                      <li key={idx}><b>{count} câu</b> về {topic}</li>
+                    ))
+                  ) : (
+                    <>
+                      <li>03 câu về mô hình tổ chức, điều lệ, văn hóa</li>
+                      <li>04 câu về sản phẩm dịch vụ</li>
+                      <li>03 câu về nội quy lao động</li>
+                      <li>04 câu về pháp luật liên quan đến hoạt động ngân hàng</li>
+                      <li>05 câu về kỹ năng giao tiếp, chăm sóc và phát triển khách hàng</li>
+                      <li>03 câu về chuyển đổi số</li>
+                    </>
+                  )}
                 </ul>
               </div>
             </div>

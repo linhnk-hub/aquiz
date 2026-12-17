@@ -43,7 +43,7 @@ export const AudienceSelect: React.FC<AudienceSelectProps> = ({
     };
   }, [open]);
 
-  const selectedLabel = value === 'all' ? 'Tất cả đối tượng' : value;
+  const selectedLabel = value === 'all' ? 'Tất cả đối tượng' : value.replace(/^[+\-]\s*/, '');
 
   const handleSelect = (val: string) => {
     onChange(val);
@@ -93,7 +93,7 @@ export const AudienceSelect: React.FC<AudienceSelectProps> = ({
               onClick={() => handleSelect(value)}
               className="w-full text-left px-3 py-2 text-sm bg-red-50 text-[#b22222] font-semibold flex items-center justify-between"
             >
-              <span>{value}</span>
+              <span>{value.replace(/^[+\-]\s*/, '')}</span>
               <Check className="w-3.5 h-3.5 text-[#b22222] shrink-0" />
             </button>
           )}
@@ -113,7 +113,7 @@ export const AudienceSelect: React.FC<AudienceSelectProps> = ({
                     : 'text-gray-700 hover:bg-gray-50'
                 }`}
               >
-                <span>{item}</span>
+                <span>{item.replace(/^[+\-]\s*/, '')}</span>
                 {selected && <Check className="w-3.5 h-3.5 text-[#b22222] shrink-0" />}
               </button>
             );
@@ -139,7 +139,7 @@ export const AudienceSelect: React.FC<AudienceSelectProps> = ({
                         : 'text-gray-700 hover:bg-gray-50'
                     }`}
                   >
-                    <span>{item}</span>
+                    <span>{item.replace(/^[+\-]\s*/, '')}</span>
                     {selected && <Check className="w-3.5 h-3.5 text-[#b22222] shrink-0" />}
                   </button>
                 );

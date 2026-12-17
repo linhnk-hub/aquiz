@@ -18,7 +18,8 @@ export const ExamResult: React.FC<ExamResultProps> = ({
   questions,
   onBackToHome,
 }) => {
-  const examQuestions = questions.filter((q) => q.examId === exam.id);
+  const answeredQuestionIds = Object.keys(attempt.answers || {});
+  const examQuestions = questions.filter((q) => answeredQuestionIds.includes(q.id) || q.examId === exam.id);
   const [filter, setFilter] = useState<'all' | 'correct' | 'incorrect' | 'unanswered'>('all');
 
   useEffect(() => {
@@ -56,6 +57,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
         actions={
           <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 text-center shrink-0 text-white shadow-lg flex flex-col items-center justify-center">
             <div className="text-xs uppercase font-bold text-gray-200 mb-1">Kết quả kiểm tra</div>
+            <div className="text-sm font-bold text-emerald-200 mb-0.5">{attempt.correctCount} / {attempt.totalQuestions} câu đúng</div>
             <div className="text-4xl md:text-5xl font-black tracking-tight mb-1">{attempt.score}%</div>
             <div className={`inline-flex items-center space-x-1 px-3 py-0.5 rounded-full text-xs font-bold ${
               attempt.passed ? 'bg-white text-[#006837]' : 'bg-white text-[#b22222]'
@@ -145,7 +147,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
             >
               <div className="flex justify-between items-start">
                 <span className="text-xs font-black text-gray-500 uppercase">
-                  Câu hỏi {idx + 1} (Câu gốc: {q.stt || idx + 1})
+                  Câu hỏi {idx + 1}
                 </span>
                 <span className={`px-2.5 py-1 rounded-md text-xs font-bold flex items-center space-x-1 ${
                   isCorrect
