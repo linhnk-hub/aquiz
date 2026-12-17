@@ -142,7 +142,7 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
                   onChange={(e) => setShowCorrectOnSelect(e.target.checked)}
                   className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
                 />
-                <span>Hiển thị đáp án đúng ngay khi chọn (đáp án đúng đổi màu xanh)</span>
+                <span>Hiển thị màu xanh nếu chọn đúng đáp án</span>
               </label>
             </div>
           </div>
@@ -183,7 +183,7 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
                     onChange={(e) => setCustomCount(Number(e.target.value))}
                     className="w-28 px-3 py-1.5 text-xs border border-gray-300 rounded-lg outline-none font-bold text-gray-800 focus:ring-2 focus:ring-[#b22222]"
                   />
-                  <span className="text-xs text-gray-500 font-medium">câu (Nhập số lượng câu hỏi muốn thi, tối đa {totalAvailable} câu)</span>
+                  <span className="text-xs text-gray-500 font-medium">câu</span>
                 </div>
               )}
             </div>

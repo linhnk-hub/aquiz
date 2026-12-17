@@ -816,6 +816,7 @@ export default function App() {
             onUpdateAudiences={handleUpdateAudiences}
             onReorderExams={handleReorderExams}
             onUpdateMockExamConfigs={handleUpdateMockExamConfigs}
+            onDeleteAttempt={handleDeleteAttempt}
           />
         ) : activeTab === 'periods' ? (
           <ExamPeriodsView

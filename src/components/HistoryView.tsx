@@ -61,7 +61,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       }`}>
                         {att.passed ? 'ĐẠT' : 'CHƯA ĐẠT'}
                       </span>
-                      <span className="text-xs text-gray-500">Nộp bài: {new Date(att.submittedAt).toLocaleString('vi-VN')}</span>
+                      <span className="text-xs text-gray-500">
+                        Bắt đầu: {att.startedAt ? new Date(att.startedAt).toLocaleString('vi-VN') : '---'} • Nộp bài: {new Date(att.submittedAt).toLocaleString('vi-VN')}
+                      </span>
                     </div>
                     <h3 className="text-base font-bold text-gray-900">{att.examTitle}</h3>
                     <p className="text-xs text-gray-600">

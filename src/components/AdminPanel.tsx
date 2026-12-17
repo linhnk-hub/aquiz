@@ -28,6 +28,7 @@ interface AdminPanelProps {
   onUpdateAudiences: (audiences: string[]) => void;
   onReorderExams?: (exams: Exam[]) => void;
   onUpdateMockExamConfigs: (configs: MockExamConfig[]) => void;
+  onDeleteAttempt?: (id: string) => void;
 }
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
@@ -50,6 +51,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onUpdateAudiences,
   onReorderExams,
   onUpdateMockExamConfigs,
+  onDeleteAttempt,
 }) => {
   const [activeTab, setActiveTab] = useState<'questions' | 'periods' | 'subjects' | 'mock' | 'attempts' | 'feedbacks' | 'users'>('questions');
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>(examPeriods[0]?.id || '');
@@ -1268,7 +1270,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   >
                     {audienceOptions.map((aud, idx) => (
                       <option key={idx} value={aud}>
-                        {aud}
+                        {aud.replace(/^[+\-]\s*/, '')}
                       </option>
                     ))}
                   </select>
@@ -1349,83 +1351,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     </li>
                   ))}
                 </ul>
-              </div>
-
-              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-3">
-                <div className="flex justify-between items-center">
-                  <h4 className="font-bold text-[#006837] text-xs uppercase tracking-wider">Cơ cấu đề kiểm tra (75 Chuyên môn nghiệp vụ + 25 Kiến thức chung)</h4>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => applyTemplate(TEMPLATE_A)}
-                    className="bg-white hover:bg-emerald-100 text-[#006837] border border-emerald-300 font-bold px-2.5 py-1 rounded-lg text-xs shadow-xs"
-                  >
-                    Mẫu A (Cán bộ giữ chức danh)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applyTemplate(TEMPLATE_B)}
-                    className="bg-white hover:bg-emerald-100 text-[#006837] border border-emerald-300 font-bold px-2.5 py-1 rounded-lg text-xs shadow-xs"
-                  >
-                    Mẫu B (Tín dụng/Thẩm định/Kế toán/TTQT/Xử lý nợ)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applyTemplate(TEMPLATE_C)}
-                    className="bg-white hover:bg-emerald-100 text-[#006837] border border-emerald-300 font-bold px-2.5 py-1 rounded-lg text-xs shadow-xs"
-                  >
-                    Mẫu C (Rủi ro/CNTT/NS/Pháp chế/Hành chính/Kiểm ngân)
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 text-xs pt-1">
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Số câu Chuyên môn nghiệp vụ</label>
-                    <input
-                      type="number"
-                      value={mockSpecialized}
-                      onChange={(e) => setMockSpecialized(Number(e.target.value))}
-                      className="w-full px-3 py-1.5 bg-white border border-gray-300 rounded-lg outline-none font-bold"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Tổng câu Kiến thức chung</label>
-                    <input
-                      type="number"
-                      value={mockGeneral}
-                      onChange={(e) => setMockGeneral(Number(e.target.value))}
-                      className="w-full px-3 py-1.5 bg-white border border-gray-300 rounded-lg outline-none font-bold"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5 pt-2">
-                  <div className="text-xs font-bold text-gray-700">Chi tiết các nội dung kiến thức chung:</div>
-                  <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                    {Object.entries(mockGeneralTopics).map(([topic, count], idx) => (
-                      <div key={idx} className="flex items-center justify-between bg-white p-2 rounded-lg border border-emerald-200 text-xs gap-2">
-                        <span className="font-medium text-gray-800 flex-1">{topic}</span>
-                        <input
-                          type="number"
-                          min={0}
-                          value={count}
-                          onChange={(e) => {
-                            const val = Number(e.target.value) || 0;
-                            setMockGeneralTopics({
-                              ...mockGeneralTopics,
-                              [topic]: val,
-                            });
-                          }}
-                          className="w-16 px-2 py-1 text-xs border border-gray-300 rounded outline-none text-center font-bold"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  <div className="text-right text-xs font-bold text-[#006837] pt-1">
-                    Tổng số câu kiến thức chung hiện tại: {Object.values(mockGeneralTopics).reduce((a, b) => a + b, 0)} / {mockGeneral} câu
-                  </div>
-                </div>
               </div>
 
               <div className="flex space-x-3 pt-2">
@@ -1525,35 +1450,58 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <th className="p-3.5">Kết quả</th>
                   <th className="p-3.5">Giờ bắt đầu</th>
                   <th className="p-3.5">Giờ kết thúc</th>
-                  <th className="p-3.5 rounded-r-xl">Thời gian thi</th>
+                  <th className="p-3.5">Thời gian thi</th>
+                  <th className="p-3.5 rounded-r-xl text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 font-medium">
                 {attempts.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-8 text-gray-500">Chưa có lượt thi nào trên hệ thống.</td>
+                    <td colSpan={8} className="text-center py-8 text-gray-500">Chưa có lượt thi nào trên hệ thống.</td>
                   </tr>
                 ) : (
-                  attempts.map((att) => (
-                    <tr key={att.id} className="hover:bg-gray-50">
-                      <td className="p-3.5">
-                        <div className="font-bold text-gray-900">{att.userName}</div>
-                        <div className="text-xs text-gray-500 font-mono">{att.userEmail}</div>
-                      </td>
-                      <td className="p-3.5 font-medium text-gray-800">{att.examTitle}</td>
-                      <td className="p-3.5 font-black text-base text-[#b22222]">{att.score}%</td>
-                      <td className="p-3.5">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                          att.passed ? 'bg-emerald-100 text-[#006837]' : 'bg-red-100 text-[#b22222]'
-                        }`}>
-                          {att.passed ? 'ĐẠT' : 'CHƯA ĐẠT'}
-                        </span>
-                      </td>
-                      <td className="p-3.5 text-xs text-gray-600">{att.startedAt ? new Date(att.startedAt).toLocaleString('vi-VN') : '---'}</td>
-                      <td className="p-3.5 text-xs text-gray-600">{new Date(att.submittedAt).toLocaleString('vi-VN')}</td>
-                      <td className="p-3.5 text-xs text-gray-600">{Math.floor(att.timeSpentSeconds / 60)} phút {att.timeSpentSeconds % 60} giây</td>
-                    </tr>
-                  ))
+                  attempts.map((att) => {
+                    const exam = exams.find((e) => e.id === att.examId);
+                    const period = examPeriods.find((p) => p.id === exam?.periodId);
+                    return (
+                      <tr key={att.id} className="hover:bg-gray-50">
+                        <td className="p-3.5">
+                          <div className="font-bold text-gray-900">{att.userName}</div>
+                          <div className="text-xs text-gray-500 font-mono">{att.userEmail}</div>
+                        </td>
+                        <td className="p-3.5 font-medium text-gray-800">
+                          {period && (
+                            <div className="text-xs font-bold text-[#b22222] uppercase tracking-wider mb-0.5">
+                              {period.title}
+                            </div>
+                          )}
+                          {att.examTitle}
+                        </td>
+                        <td className="p-3.5 font-black text-base text-[#b22222]">{att.score}%</td>
+                        <td className="p-3.5">
+                          <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                            att.passed ? 'bg-emerald-100 text-[#006837]' : 'bg-red-100 text-[#b22222]'
+                          }`}>
+                            {att.passed ? 'ĐẠT' : 'CHƯA ĐẠT'}
+                          </span>
+                        </td>
+                        <td className="p-3.5 text-xs text-gray-600">{att.startedAt ? new Date(att.startedAt).toLocaleString('vi-VN') : '---'}</td>
+                        <td className="p-3.5 text-xs text-gray-600">{new Date(att.submittedAt).toLocaleString('vi-VN')}</td>
+                        <td className="p-3.5 text-xs text-gray-600">{Math.floor(att.timeSpentSeconds / 60)} phút {att.timeSpentSeconds % 60} giây</td>
+                        <td className="p-3.5 text-right">
+                          {onDeleteAttempt && (
+                            <button
+                              onClick={() => onDeleteAttempt(att.id)}
+                              className="text-gray-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors"
+                              title="Xóa lượt thi"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
