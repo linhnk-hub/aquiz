@@ -88,9 +88,16 @@ export default function App() {
     return saved ? JSON.parse(saved) : INITIAL_USERS;
   });
 
+  const [deletedAttemptIds, setDeletedAttemptIds] = useState<string[]>(() => {
+    const saved = localStorage.getItem('aquiz_deleted_attempt_ids');
+    return saved ? JSON.parse(saved) : [];
+  });
+
   const [attempts, setAttempts] = useState<TestAttempt[]>(() => {
     const saved = localStorage.getItem('aquiz_attempts');
-    return saved ? JSON.parse(saved) : [];
+    const parsed = saved ? JSON.parse(saved) : [];
+    const delIds = localStorage.getItem('aquiz_deleted_attempt_ids') ? JSON.parse(localStorage.getItem('aquiz_deleted_attempt_ids')!) : [];
+    return parsed.filter((att: TestAttempt) => !delIds.includes(att.id));
   });
 
   const [feedbacks, setFeedbacks] = useState<Feedback[]>(() => {
@@ -250,8 +257,10 @@ export default function App() {
           collection(db, 'attempts'),
           (snap) => {
             if (snap.metadata.fromCache && snap.empty) return;
+            const delIds = JSON.parse(localStorage.getItem('aquiz_deleted_attempt_ids') || '[]');
             const list = snap.docs
               .map((d) => d.data() as TestAttempt)
+              .filter((att) => !delIds.includes(att.id))
               .sort((a, b) => (b.submittedAt || '').localeCompare(a.submittedAt || ''));
             setAttempts(list);
           },
@@ -667,6 +676,11 @@ export default function App() {
 
   const handleDeleteAttempt = async (attemptId: string) => {
     if (confirm('Xóa dữ liệu kết quả thi này?')) {
+      const delIds = JSON.parse(localStorage.getItem('aquiz_deleted_attempt_ids') || '[]');
+      const nextDeleted = [...delIds, attemptId];
+      localStorage.setItem('aquiz_deleted_attempt_ids', JSON.stringify(nextDeleted));
+      setDeletedAttemptIds(nextDeleted);
+
       const updated = attempts.filter((att) => att.id !== attemptId);
       setAttempts(updated);
       localStorage.setItem('aquiz_attempts', JSON.stringify(updated));

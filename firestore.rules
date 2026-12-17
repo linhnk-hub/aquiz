@@ -255,7 +255,8 @@ service cloud.firestore {
       allow get: if isValidId(attemptId);
       allow list: if true;
       allow create: if isValidId(attemptId) && isValidAttempt(incoming(), attemptId);
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isValidId(attemptId);
     }
 
     // Feedbacks
