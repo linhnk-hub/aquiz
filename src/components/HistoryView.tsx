@@ -26,7 +26,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
       <HeroBanner
-        title="Kết quả thi"
+        title="Thống kê"
       />
 
       <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-4">

@@ -1156,7 +1156,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
               >
                 <Plus className="w-4 h-4" />
-                <span>Tạo thiết lập thi thử</span>
+                <span>Tạo kỳ thi thử</span>
               </button>
             </div>
           </div>
