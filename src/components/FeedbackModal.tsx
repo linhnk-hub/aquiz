@@ -58,19 +58,19 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
           </button>
           <h2 className="text-xl font-black pt-2 flex items-center space-x-2">
             <MessageSquare className="w-5 h-5" />
-            <span>Gửi Báo lỗi & Góp ý</span>
+            <span>Gửi Báo lỗi / Góp ý</span>
           </h2>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {success && (
             <div className="bg-emerald-50 border border-emerald-200 text-[#006837] px-4 py-3 rounded-lg text-xs font-bold text-center">
-              Gửi góp ý/báo lỗi thành công! Cảm ơn bạn.
+              Đã gửi thành công. Xin cảm ơn!
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Loại phản hồi</label>
+            <label className="block text-xs font-bold text-gray-700 mb-1">Tiêu đề</label>
             <select
               value={type}
               onChange={(e) => setType(e.target.value as any)}
@@ -82,7 +82,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Nội dung chi tiết *</label>
+            <label className="block text-xs font-bold text-gray-700 mb-1">Nội dung</label>
             <textarea
               required
               rows={4}
