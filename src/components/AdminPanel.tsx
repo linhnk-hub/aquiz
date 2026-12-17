@@ -777,7 +777,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <Users className="w-4 h-4" />
-          <span>Người dùng ({users.length})</span>
+          <span>Tài khoản ({users.length})</span>
         </button>
       </div>
 
@@ -1037,13 +1037,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <h2 className="text-lg font-black text-gray-900">Danh sách Kiến thức nghiệp vụ ({exams.length})</h2>
             </div>
             <div className="flex items-center space-x-2">
-              <button
-                onClick={handleImportSubjectsFromAudiences}
-                className="bg-emerald-50 text-[#006837] hover:bg-emerald-100 border border-emerald-300 font-bold px-4 py-2 rounded-xl text-xs shadow-sm transition-all flex items-center space-x-1.5"
-              >
-                <Upload className="w-4 h-4" />
-                <span>Import môn thi từ danh sách đối tượng</span>
-              </button>
               <button
                 onClick={() => openCreateExamModal()}
                 className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
@@ -1376,7 +1369,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* TAB 4: USERS */}
       {activeTab === 'users' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
-          <h2 className="text-lg font-black text-gray-900">Quản lý Người dùng Hệ thống ({users.length})</h2>
+          <h2 className="text-lg font-black text-gray-900">Quản lý tài khoản ({users.length})</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-50 text-gray-700 uppercase text-xs">

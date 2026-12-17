@@ -239,15 +239,15 @@ export const Home: React.FC<HomeProps> = ({
       {selectedMockConfigForTest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-red-100 p-6 space-y-5">
-            <h3 className="text-lg font-black text-gray-900">
-              Chọn môn nghiệp vụ cho kỳ thi thử: {selectedMockConfigForTest.title}
-            </h3>
-            <p className="text-xs text-gray-600">
-              Hệ thống sẽ lấy ngẫu nhiên 75 câu hỏi từ môn nghiệp vụ bạn chọn trong Nhóm nghiệp vụ và kết hợp 25 câu hỏi kiến thức chung theo cơ cấu quy định.
-            </p>
+            <div className="space-y-2">
+              <div className="text-xs font-bold text-gray-700 space-y-1">
+                <p>• Kỳ thi: <b>{examPeriods.find(p => p.id === selectedMockConfigForTest.periodId)?.title || 'Kỳ thi'}</b></p>
+                <p>• Đối tượng: <b>{selectedMockConfigForTest.title}</b></p>
+              </div>
+            </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-bold text-gray-700">Môn thi nghiệp vụ (Nhóm nghiệp vụ)</label>
+              <label className="block text-xs font-bold text-gray-700">Chọn nghiệp vụ</label>
               <select
                 value={selectedSpecializedExamId}
                 onChange={(e) => setSelectedSpecializedExamId(e.target.value)}
@@ -288,7 +288,7 @@ export const Home: React.FC<HomeProps> = ({
                 }}
                 className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md"
               >
-                Bắt đầu thi thử ngay
+                Bắt đầu thi
               </button>
             </div>
           </div>
