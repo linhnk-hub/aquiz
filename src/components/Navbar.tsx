@@ -40,8 +40,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="text-xl font-black tracking-tight text-[#b22222] leading-none">
                 AQuiz
               </div>
-              <p className="text-[11px] text-gray-500 font-medium tracking-wide mt-0.5">
-                <span className="bg-red-500 text-white border border-red-500 rounded p-[1px]">online</span>
+              <p className="text-[11px] font-medium tracking-wide mt-0.5">
+                <span className="inline-block w-full text-center bg-[#b22222] text-white border border-[#b22222] rounded p-[1px]">
+                  online
+                </span>
               </p>
             </div>
           </div>
