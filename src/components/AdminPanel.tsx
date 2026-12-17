@@ -4,7 +4,7 @@ import { parseExcelToQuestions } from '../utils/excelHelper';
 import {
   TARGET_AUDIENCE_SINGLE,
 } from '../data/initialData';
-import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil, GripVertical } from 'lucide-react';
+import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil, GripVertical, Layers } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 import { AudienceSelect } from './AudienceSelect';
 
@@ -109,6 +109,35 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       'Chuyển đổi số': 5,
     },
   };
+
+  // General Knowledge Groups state
+  const [generalGroups, setGeneralGroups] = useState<Array<{
+    id: string;
+    name: string;
+    generalQuestions: number;
+    topicsBreakdown: Record<string, number>;
+  }>>([
+    {
+      id: 'group_a',
+      name: 'Mẫu A - Quản lý / Lãnh đạo (25 câu)',
+      generalQuestions: 25,
+      topicsBreakdown: TEMPLATE_A.generalTopicsBreakdown,
+    },
+    {
+      id: 'group_b',
+      name: 'Mẫu B - Chuyên môn nghiệp vụ chuẩn (25 câu)',
+      generalQuestions: 25,
+      topicsBreakdown: TEMPLATE_B.generalTopicsBreakdown,
+    },
+    {
+      id: 'group_c',
+      name: 'Mẫu C - Chuyên môn nghiệp vụ nâng cao (25 câu)',
+      generalQuestions: 25,
+      topicsBreakdown: TEMPLATE_C.generalTopicsBreakdown,
+    },
+  ]);
+  const [selectedGeneralGroupId, setSelectedGeneralGroupId] = useState<string>('group_b');
+  const [showGeneralGroupModal, setShowGeneralGroupModal] = useState(false);
 
   // Mock Exam Setup state
   const [showMockModal, setShowMockModal] = useState(false);
@@ -1115,17 +1144,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* TAB MOCK EXAM SETUPS */}
       {activeTab === 'mock' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
-          <div className="flex justify-between items-center pb-6 border-b border-gray-100">
+          <div className="flex justify-between items-center pb-6 border-b border-gray-150 flex-wrap gap-4">
             <div>
               <h2 className="text-lg font-black text-gray-900">Thi thử ({mockExamConfigs.length})</h2>
             </div>
-            <button
-              onClick={openCreateMockModal}
-              className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Tạo thiết lập thi thử</span>
-            </button>
+            <div className="flex items-center space-x-3">
+              <button
+                onClick={() => setShowGeneralGroupModal(true)}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
+              >
+                <Layers className="w-4 h-4" />
+                <span>Nhóm kiến thức chung</span>
+              </button>
+              <button
+                onClick={openCreateMockModal}
+                className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Tạo thiết lập thi thử</span>
+              </button>
+            </div>
           </div>
 
           {mockExamConfigs.length === 0 ? (
@@ -1272,59 +1310,45 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-2">Môn Kiến thức chung (Chọn và số lượng câu hỏi)</label>
-                <div className="space-y-2 max-h-48 overflow-y-auto pr-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
-                  {exams.filter((ex) => ex.isGeneral).length === 0 ? (
-                    <div className="text-center py-4 text-xs text-gray-500">
-                      Chưa có môn Kiến thức chung nào. Vui lòng tạo môn thi và tích chọn "Môn Kiến thức chung".
-                    </div>
-                  ) : (
-                    exams.filter((ex) => ex.isGeneral).map((ex) => {
-                      const isChecked = mockGeneralExamIds.includes(ex.id);
-                      const count = mockQuestionCounts[ex.id] || 3;
-                      return (
-                        <div key={ex.id} className="bg-white p-2.5 rounded-lg border border-gray-200 flex items-center justify-between gap-3">
-                          <label className="flex items-center space-x-2 text-xs font-bold text-gray-800 cursor-pointer flex-1">
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              onChange={(e) => {
-                                if (e.target.checked) {
-                                  setMockGeneralExamIds([...mockGeneralExamIds, ex.id]);
-                                  setMockQuestionCounts({ ...mockQuestionCounts, [ex.id]: 3 });
-                                } else {
-                                  setMockGeneralExamIds(mockGeneralExamIds.filter((id) => id !== ex.id));
-                                  const nextCounts = { ...mockQuestionCounts };
-                                  delete nextCounts[ex.id];
-                                  setMockQuestionCounts(nextCounts);
-                                }
-                              }}
-                              className="rounded text-[#b22222] focus:ring-[#b22222]"
-                            />
-                            <span className="truncate">{ex.title}</span>
-                          </label>
-                          {isChecked && (
-                            <div className="flex items-center space-x-1 shrink-0">
-                              <span className="text-[11px] text-gray-500">Số câu:</span>
-                              <input
-                                type="number"
-                                min={1}
-                                value={count}
-                                onChange={(e) => {
-                                  setMockQuestionCounts({
-                                    ...mockQuestionCounts,
-                                    [ex.id]: Number(e.target.value) || 0,
-                                  });
-                                }}
-                                className="w-16 px-2 py-1 text-xs border border-gray-300 rounded outline-none text-center font-bold"
-                              />
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Nhóm kiến thức chung</label>
+                <select
+                  value={selectedGeneralGroupId}
+                  onChange={(e) => {
+                    setSelectedGeneralGroupId(e.target.value);
+                    const grp = generalGroups.find(g => g.id === e.target.value);
+                    if (grp) {
+                      setMockGeneral(grp.generalQuestions);
+                      setMockGeneralTopics(grp.topicsBreakdown);
+                    }
+                  }}
+                  className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
+                >
+                  {generalGroups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name} ({g.generalQuestions} câu)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 text-xs space-y-1.5 text-gray-700">
+                <p className="font-bold text-gray-950 flex items-center justify-between">
+                  <span>Ghi chú cơ cấu số câu kiến thức chung ({mockGeneral} câu):</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowGeneralGroupModal(true)}
+                    className="text-[#b22222] hover:underline text-[11px]"
+                  >
+                    Quản lý nhóm kiến thức chung
+                  </button>
+                </p>
+                <ul className="space-y-1 pl-4 list-disc text-gray-600">
+                  {Object.entries(mockGeneralTopics).map(([topic, count], idx) => (
+                    <li key={idx}>
+                      {topic}: <b>{count} câu</b>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
               <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-3">
@@ -1922,6 +1946,94 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* General Knowledge Groups Modal */}
+      {showGeneralGroupModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-emerald-100 p-6 space-y-5 max-h-[92vh] overflow-y-auto">
+            <div className="flex justify-between items-center pb-4 border-b border-gray-100">
+              <h3 className="text-lg font-black text-gray-900 flex items-center space-x-2">
+                <Layers className="w-5 h-5 text-emerald-600" />
+                <span>Quản lý Nhóm kiến thức chung</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowGeneralGroupModal(false)}
+                className="text-gray-400 hover:text-gray-600 font-bold text-lg"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <p className="text-xs text-gray-600">
+                Cấu hình các nhóm Kiến thức chung (Mẫu A, B, C...) để gán cơ cấu số lượng câu hỏi và phân bổ chủ đề cho các thiết lập thi thử.
+              </p>
+
+              <div className="space-y-4">
+                {generalGroups.map((grp) => (
+                  <div key={grp.id} className="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-3">
+                    <div className="flex justify-between items-center">
+                      <input
+                        type="text"
+                        value={grp.name}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setGeneralGroups(generalGroups.map(g => g.id === grp.id ? { ...g, name: val } : g));
+                        }}
+                        className="font-bold text-sm bg-white px-3 py-1.5 border border-gray-300 rounded-lg w-2/3 outline-none focus:ring-2 focus:ring-emerald-600"
+                      />
+                      <div className="flex items-center space-x-2">
+                        <span className="text-xs font-bold text-gray-700">Tổng số câu:</span>
+                        <input
+                          type="number"
+                          value={grp.generalQuestions}
+                          onChange={(e) => {
+                            const val = Number(e.target.value) || 0;
+                            setGeneralGroups(generalGroups.map(g => g.id === grp.id ? { ...g, generalQuestions: val } : g));
+                          }}
+                          className="w-16 px-2 py-1 text-xs border border-gray-300 rounded text-center font-bold bg-white"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-bold text-gray-600 uppercase">Phân bổ chủ đề & số câu:</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {Object.entries(grp.topicsBreakdown).map(([topic, count], tIdx) => (
+                          <div key={tIdx} className="bg-white p-2 rounded-lg border border-gray-200 flex items-center justify-between gap-2">
+                            <span className="text-xs text-gray-800 truncate" title={topic}>{topic}</span>
+                            <input
+                              type="number"
+                              value={count}
+                              onChange={(e) => {
+                                const newCount = Number(e.target.value) || 0;
+                                const nextBreakdown = { ...grp.topicsBreakdown, [topic]: newCount };
+                                setGeneralGroups(generalGroups.map(g => g.id === grp.id ? { ...g, topicsBreakdown: nextBreakdown } : g));
+                              }}
+                              className="w-14 px-1.5 py-1 text-xs border border-gray-300 rounded text-center font-bold"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-2 flex justify-end space-x-3">
+                <button
+                  type="button"
+                  onClick={() => setShowGeneralGroupModal(false)}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs shadow-md"
+                >
+                  Xác nhận & Đóng
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
