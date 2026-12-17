@@ -165,7 +165,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
 
       {/* Review Questions List */}
       <div className="space-y-6">
-        <h2 className="text-lg font-black text-gray-800">Chi tiết đáp án & Trích dẫn nguồn</h2>
+        <h2 className="text-lg font-black text-gray-800">Chi tiết đáp án</h2>
 
         {filteredQuestions.map((q, idx) => {
           const userAns = attempt.answers[q.id];
@@ -245,7 +245,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
               <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 space-y-2 text-xs">
                 <div className="font-bold text-gray-800 flex items-center space-x-1.5">
                   <HelpCircle className="w-4 h-4 text-[#b22222]" />
-                  <span>Trích dẫn nguồn & Giải thích:</span>
+                  <span>Trích dẫn nguồn:</span>
                 </div>
                 <p className="text-gray-600 leading-relaxed">{q.explanation}</p>
               </div>

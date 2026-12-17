@@ -48,9 +48,10 @@ export const Home: React.FC<HomeProps> = ({
 
   const filteredExams = exams.filter((exam) => {
     if (exam.isHidden && currentUser?.role !== 'admin') return false;
+    const term = searchTerm.toLowerCase();
     const matchesSearch =
-      exam.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      exam.description.toLowerCase().includes(searchTerm.toLowerCase());
+      (exam.title || '').toLowerCase().includes(term) ||
+      (exam.description || '').toLowerCase().includes(term);
     return matchesSearch;
   });
 
@@ -70,7 +71,7 @@ export const Home: React.FC<HomeProps> = ({
               placeholder="Tìm kiếm ..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-white/90 backdrop-blur-md border border-white/30 rounded-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-white shadow-lg"
+              className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-white/95 border border-white/40 rounded-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-white shadow-lg"
             />
           </div>
         }
@@ -104,7 +105,7 @@ export const Home: React.FC<HomeProps> = ({
                         </span>
                       </div>
                     )}
-                    <h3 className="text-base font-black text-gray-900">{cfg.title || `Thi thử: ${cfg.targetAudience.replace(/^[+\-]\s*/, '')}`}</h3>
+                    <h3 className="text-base font-black text-gray-900">{cfg.title || `Thi thử: ${(cfg.targetAudience || '').replace(/^[+\-]\s*/, '')}`}</h3>
                     <div className="bg-gray-50 p-3.5 rounded-xl text-xs space-y-2 text-gray-700">
                       <p>• Tổng số câu: <b>{totalQ} câu trắc nghiệm</b></p>
                       <p>• Thời gian làm bài: <b>{cfg.timeLimitMinutes || 45} phút</b></p>
@@ -187,9 +188,9 @@ export const Home: React.FC<HomeProps> = ({
                         <Users className="w-4 h-4 text-[#006837] shrink-0" />
                         <span className="font-medium truncate">
                           Đối tượng:{' '}
-                          {exam.targetAudience.includes('\n')
+                          {(exam.targetAudience || '').includes('\n')
                             ? 'Chức vụ & Chuyên môn'
-                            : exam.targetAudience.replace(/^[+\-]\s*/, '')}
+                            : (exam.targetAudience || '').replace(/^[+\-]\s*/, '')}
                         </span>
                       </div>
                       <div className="flex justify-between pt-1 border-t border-gray-200/60">
@@ -234,7 +235,7 @@ export const Home: React.FC<HomeProps> = ({
               <div className="space-y-2">
                 <div className="text-xs font-bold text-gray-700 space-y-1">
                   <p>• Kỳ thi: <b>{examPeriods.find(p => p.id === selectedMockConfigForTest.periodId)?.title || 'Kỳ thi'}</b></p>
-                  <p>• Đối tượng: <b>{selectedMockConfigForTest.title || selectedMockConfigForTest.targetAudience.replace(/^[+\-]\s*/, '')}</b></p>
+                  <p>• Đối tượng: <b>{selectedMockConfigForTest.title || (selectedMockConfigForTest.targetAudience || '').replace(/^[+\-]\s*/, '')}</b></p>
                 </div>
               </div>
 
@@ -298,7 +299,7 @@ export const Home: React.FC<HomeProps> = ({
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
             <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden border border-red-100 p-6 space-y-4 max-h-[90vh] overflow-y-auto">
               <h3 className="text-lg font-black text-gray-900">
-                Cơ cấu đề thi: {showStructureModal.title || showStructureModal.targetAudience.replace(/^[+\-]\s*/, '')}
+                Cơ cấu đề thi: {showStructureModal.title || (showStructureModal.targetAudience || '').replace(/^[+\-]\s*/, '')}
               </h3>
               <div className="bg-gray-50 p-4 rounded-xl text-xs space-y-3 text-gray-700 border border-gray-200">
                 <div className="space-y-1.5">

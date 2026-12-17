@@ -13,57 +13,55 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   badge,
   actions,
 }) => {
-  const uid = useId().replace(/:/g, '');
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '') || 'hero';
   const wave1Id = `wave1_${uid}`;
   const wave2Id = `wave2_${uid}`;
   const wave3Id = `wave3_${uid}`;
-  const blurId = `waveBlur_${uid}`;
 
   return (
     <div className="bg-gradient-to-r from-[#8b0000] via-[#b22222] to-white rounded-2xl shadow-md border border-red-100 p-8 md:p-10 relative overflow-hidden">
-      {/* Soft Blurred Flowing Waves Abstract Background */}
+      {/* Safari-safe soft flowing gradient waves background */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_85%,rgba(255,255,255,0.28)_0%,rgba(255,255,255,0)_60%)]"
+      />
       <svg
         aria-hidden="true"
-        className="pointer-events-none select-none absolute inset-0 w-full h-full blur-sm"
+        className="pointer-events-none select-none absolute inset-0 w-full h-full"
         viewBox="0 0 1200 320"
         preserveAspectRatio="none"
         fill="none"
       >
         <defs>
-          <filter id={blurId} x="-10%" y="-20%" width="120%" height="140%">
-            <feGaussianBlur stdDeviation="16" />
-          </filter>
           <linearGradient id={wave1Id} x1="0" y1="80" x2="1200" y2="300" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.16" />
-            <stop offset="50%" stopColor="#ffffff" stopOpacity="0.34" />
-            <stop offset="100%" stopColor="#b22222" stopOpacity="0.12" />
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.08" />
+            <stop offset="50%" stopColor="#ffffff" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#b22222" stopOpacity="0.08" />
           </linearGradient>
           <linearGradient id={wave2Id} x1="120" y1="120" x2="1200" y2="320" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#fecaca" stopOpacity="0.10" />
-            <stop offset="55%" stopColor="#fca5a5" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#8b0000" stopOpacity="0.14" />
+            <stop offset="0%" stopColor="#fecaca" stopOpacity="0.06" />
+            <stop offset="55%" stopColor="#fca5a5" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#8b0000" stopOpacity="0.10" />
           </linearGradient>
           <linearGradient id={wave3Id} x1="0" y1="0" x2="1200" y2="240" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.06" />
-            <stop offset="65%" stopColor="#ffffff" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#dc2626" stopOpacity="0.08" />
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.04" />
+            <stop offset="65%" stopColor="#ffffff" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="#dc2626" stopOpacity="0.05" />
           </linearGradient>
         </defs>
 
-        <g filter={`url(#${blurId})`}>
-          <path
-            d="M-40 245 C 220 145, 480 315, 780 185 C 970 105, 1110 165, 1240 85 L 1240 340 L -40 340 Z"
-            fill={`url(#${wave1Id})`}
-          />
-          <path
-            d="M-40 285 C 290 215, 560 335, 870 230 C 1030 175, 1140 210, 1240 165 L 1240 340 L -40 340 Z"
-            fill={`url(#${wave2Id})`}
-          />
-          <path
-            d="M160 -20 C 420 95, 670 -10, 950 95 C 1090 148, 1170 90, 1240 55 L 1240 -20 Z"
-            fill={`url(#${wave3Id})`}
-          />
-        </g>
+        <path
+          d="M-40 245 C 220 145, 480 315, 780 185 C 970 105, 1110 165, 1240 85 L 1240 340 L -40 340 Z"
+          fill={`url(#${wave1Id})`}
+        />
+        <path
+          d="M-40 285 C 290 215, 560 335, 870 230 C 1030 175, 1140 210, 1240 165 L 1240 340 L -40 340 Z"
+          fill={`url(#${wave2Id})`}
+        />
+        <path
+          d="M160 -20 C 420 95, 670 -10, 950 95 C 1090 148, 1170 90, 1240 55 L 1240 -20 Z"
+          fill={`url(#${wave3Id})`}
+        />
       </svg>
 
       <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">

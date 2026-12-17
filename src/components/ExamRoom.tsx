@@ -134,7 +134,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
   const isAnswered = (qId: string) => answers[qId] !== undefined && answers[qId] !== null;
   const answeredCount = examQuestions.filter((q) => isAnswered(q.id)).length;
   const linkedPeriod = examPeriods.find((p) => p.id === exam.periodId);
-  const audienceDisplay = exam.audienceLabel || exam.targetAudience.replace(/^[+\-]\s*/, '');
+  const audienceDisplay = exam.audienceLabel || (exam.targetAudience || '').replace(/^[+\-]\s*/, '');
   const subjectDisplay = exam.subjectTitle || exam.title;
 
   return (

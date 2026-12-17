@@ -1130,7 +1130,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                       <div className="bg-white p-3 rounded-xl border border-gray-200 text-xs space-y-1 text-gray-700">
                         <p>• Kỳ thi: <b>{linkedPeriod ? linkedPeriod.title : 'Chưa gắn kỳ thi'}</b></p>
-                        <p>• Đối tượng: <b>{ex.targetAudience.replace(/^[+\-]\s*/, '')}</b></p>
+                        <p>• Đối tượng: <b>{(ex.targetAudience || '').replace(/^[+\-]\s*/, '')}</b></p>
                         <p>• Thời gian: <b>{ex.timeLimitMinutes ? `${ex.timeLimitMinutes} phút` : 'Không giới hạn'}</b> • Đạt: <b>{ex.passingScore}%</b></p>
                       </div>
                     </div>
@@ -1231,11 +1231,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       </div>
 
                       <h3 className="text-base font-black text-gray-900">
-                        {cfg.title || `Thi thử: ${cfg.targetAudience.replace(/^[+\-]\s*/, '')}`}
+                        {cfg.title || `Thi thử: ${(cfg.targetAudience || '').replace(/^[+\-]\s*/, '')}`}
                       </h3>
                       <div className="bg-white p-3 rounded-xl border border-gray-200 text-xs space-y-1 text-gray-700">
-                        <p>• Đối tượng: <b>{cfg.targetAudience.replace(/^[+\-]\s*/, '')}</b></p>
-                        <p>• Cấu hình: <b>{groupCount} nhóm kiến thức chung</b> • <b>{cfg.examIds.length} môn nghiệp vụ</b></p>
+                        <p>• Đối tượng: <b>{(cfg.targetAudience || '').replace(/^[+\-]\s*/, '')}</b></p>
+                        <p>• Cấu hình: <b>{groupCount} nhóm kiến thức chung</b> • <b>{(cfg.examIds || []).length} môn nghiệp vụ</b></p>
                         <p>• Thời gian: <b>{cfg.timeLimitMinutes || 45} phút</b> • Tổng số câu: <b>{totalQ} câu</b></p>
                         <p>• Điểm đạt: <b>{cfg.passingScore ?? 50}%</b></p>
                       </div>
@@ -1494,7 +1494,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       </span>
                     </td>
                     <td className="p-3.5 flex items-center space-x-2">
-                      {u.email.toLowerCase() !== 'linhnguyenkhanh3@agribank.com.vn' ? (
+                      {(u.email || '').toLowerCase() !== 'linhnguyenkhanh3@agribank.com.vn' ? (
                         <>
                           <button
                             onClick={() => {

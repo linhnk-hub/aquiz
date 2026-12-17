@@ -40,11 +40,120 @@ import {
   onSnapshot,
   writeBatch,
 } from 'firebase/firestore';
+import {
+  safeGetStorageItem,
+  safeSetStorageItem,
+  safeRemoveStorageItem,
+  safeGetStorageJson,
+  safeSetStorageJson,
+} from './utils/storage';
+
+const normalizeExam = (raw: Partial<Exam> & Record<string, any>): Exam => {
+  const timeLimit = Number.isFinite(Number(raw.timeLimitMinutes)) ? Math.max(0, Number(raw.timeLimitMinutes)) : 0;
+  const passing = Number.isFinite(Number(raw.passingScore)) ? Number(raw.passingScore) : 50;
+  const totalQ = Number.isFinite(Number(raw.totalQuestions)) ? Number(raw.totalQuestions) : 0;
+  return {
+    ...raw,
+    id: String(raw.id || ''),
+    title: String(raw.title || ''),
+    code: String(raw.code || ''),
+    description: String(raw.description || ''),
+    category: String(raw.category || ''),
+    targetAudience: String(raw.targetAudience || ''),
+    timeLimitMinutes: timeLimit,
+    passingScore: passing,
+    totalQuestions: totalQ,
+    createdAt: String(raw.createdAt || ''),
+    structure: raw.structure && typeof raw.structure === 'object'
+      ? {
+          ...raw.structure,
+          targetAudience: String(raw.structure.targetAudience || raw.targetAudience || ''),
+          format: String(raw.structure.format || ''),
+          totalQuestions: Number.isFinite(Number(raw.structure.totalQuestions)) ? Number(raw.structure.totalQuestions) : totalQ,
+          timeLimitMinutes: Number.isFinite(Number(raw.structure.timeLimitMinutes)) ? Number(raw.structure.timeLimitMinutes) : timeLimit,
+          passingScore: Number.isFinite(Number(raw.structure.passingScore)) ? Number(raw.structure.passingScore) : passing,
+        }
+      : {
+          targetAudience: String(raw.targetAudience || ''),
+          format: '',
+          totalQuestions: totalQ,
+          timeLimitMinutes: timeLimit,
+          passingScore: passing,
+        },
+  } as Exam;
+};
+
+const normalizeQuestion = (raw: Partial<Question> & Record<string, any>): Question => {
+  const opts = Array.isArray(raw.options) ? raw.options : ['', '', '', ''];
+  const paddedOpts: [string, string, string, string] = [
+    String(opts[0] ?? ''),
+    String(opts[1] ?? ''),
+    String(opts[2] ?? ''),
+    String(opts[3] ?? ''),
+  ];
+  return {
+    ...raw,
+    id: String(raw.id || ''),
+    examId: String(raw.examId || ''),
+    question: String(raw.question || ''),
+    options: paddedOpts,
+    correctAnswer: Number.isFinite(Number(raw.correctAnswer)) ? Number(raw.correctAnswer) : 0,
+    explanation: String(raw.explanation || ''),
+    category: String(raw.category || ''),
+  } as Question;
+};
+
+const normalizeUser = (raw: Partial<User> & Record<string, any>): User => ({
+  ...raw,
+  id: String(raw.id || ''),
+  email: String(raw.email || ''),
+  fullName: String(raw.fullName || ''),
+  phone: raw.phone ? String(raw.phone) : '',
+  branch: raw.branch ? String(raw.branch) : '',
+  role: raw.role === 'admin' ? 'admin' : 'user',
+  createdAt: String(raw.createdAt || ''),
+});
+
+const normalizeAttempt = (raw: Partial<TestAttempt> & Record<string, any>): TestAttempt => ({
+  ...raw,
+  id: String(raw.id || ''),
+  userId: String(raw.userId || ''),
+  userEmail: String(raw.userEmail || ''),
+  userName: String(raw.userName || ''),
+  examId: String(raw.examId || ''),
+  examTitle: String(raw.examTitle || ''),
+  score: Number.isFinite(Number(raw.score)) ? Number(raw.score) : 0,
+  totalQuestions: Number.isFinite(Number(raw.totalQuestions)) ? Number(raw.totalQuestions) : 0,
+  correctCount: Number.isFinite(Number(raw.correctCount)) ? Number(raw.correctCount) : 0,
+  incorrectCount: Number.isFinite(Number(raw.incorrectCount)) ? Number(raw.incorrectCount) : 0,
+  unansweredCount: Number.isFinite(Number(raw.unansweredCount)) ? Number(raw.unansweredCount) : 0,
+  passed: Boolean(raw.passed),
+  timeSpentSeconds: Number.isFinite(Number(raw.timeSpentSeconds)) ? Number(raw.timeSpentSeconds) : 0,
+  answers: raw.answers && typeof raw.answers === 'object' ? raw.answers : {},
+  startedAt: raw.startedAt ? String(raw.startedAt) : undefined,
+  submittedAt: String(raw.submittedAt || ''),
+});
+
+const normalizeMockConfig = (raw: Partial<MockExamConfig> & Record<string, any>): MockExamConfig => ({
+  ...raw,
+  id: String(raw.id || ''),
+  title: raw.title ? String(raw.title) : undefined,
+  targetAudience: String(raw.targetAudience || ''),
+  periodId: String(raw.periodId || ''),
+  examIds: Array.isArray(raw.examIds) ? raw.examIds.map((id) => String(id)) : [],
+  generalExamIds: Array.isArray(raw.generalExamIds) ? raw.generalExamIds.map((id) => String(id)) : undefined,
+  questionCounts: raw.questionCounts && typeof raw.questionCounts === 'object' ? raw.questionCounts : {},
+  specializedGroups: Array.isArray(raw.specializedGroups)
+    ? raw.specializedGroups.filter((g) => g && typeof g === 'object')
+    : undefined,
+  timeLimitMinutes: Number.isFinite(Number(raw.timeLimitMinutes)) ? Number(raw.timeLimitMinutes) : 45,
+  passingScore: Number.isFinite(Number(raw.passingScore)) ? Number(raw.passingScore) : 50,
+});
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
-    const saved = localStorage.getItem('aquiz_current_user');
-    return saved ? JSON.parse(saved) : null;
+    const saved = safeGetStorageJson<User | null>('aquiz_current_user', null);
+    return saved && typeof saved === 'object' && saved.id ? normalizeUser(saved) : null;
   });
 
   const [activeTab, setActiveTab] = useState<'home' | 'periods' | 'admin' | 'history'>('home');
@@ -64,81 +173,61 @@ export default function App() {
   const [activeShowCorrectOnSelect, setActiveShowCorrectOnSelect] = useState<boolean>(false);
 
   const [exams, setExams] = useState<Exam[]>(() => {
-    const saved = localStorage.getItem('aquiz_exams');
-    if (!saved) return INITIAL_EXAMS;
-    const parsed = JSON.parse(saved) as Exam[];
-    if (!localStorage.getItem('aquiz_default_exams_cleared_v1')) {
-      localStorage.setItem('aquiz_default_exams_cleared_v1', '1');
+    const parsed = safeGetStorageJson<Exam[]>('aquiz_exams', INITIAL_EXAMS).map(normalizeExam);
+    if (!safeGetStorageItem('aquiz_default_exams_cleared_v1')) {
+      safeSetStorageItem('aquiz_default_exams_cleared_v1', '1');
       return parsed.filter((e) => e.id !== 'exam_1' && e.id !== 'exam_2');
     }
     return parsed;
   });
 
   const [questions, setQuestions] = useState<Question[]>(() => {
-    const saved = localStorage.getItem('aquiz_questions');
-    if (!saved) return INITIAL_QUESTIONS;
-    const parsed = JSON.parse(saved) as Question[];
-    if (!localStorage.getItem('aquiz_default_questions_cleared_v1')) {
-      localStorage.setItem('aquiz_default_questions_cleared_v1', '1');
+    const parsed = safeGetStorageJson<Question[]>('aquiz_questions', INITIAL_QUESTIONS).map(normalizeQuestion);
+    if (!safeGetStorageItem('aquiz_default_questions_cleared_v1')) {
+      safeSetStorageItem('aquiz_default_questions_cleared_v1', '1');
       return parsed.filter((q) => q.examId !== 'exam_1' && q.examId !== 'exam_2');
     }
     return parsed;
   });
 
   const [users, setUsers] = useState<User[]>(() => {
-    const saved = localStorage.getItem('aquiz_users');
-    return saved ? JSON.parse(saved) : INITIAL_USERS;
+    return safeGetStorageJson<User[]>('aquiz_users', INITIAL_USERS).map(normalizeUser);
   });
 
   const [deletedAttemptIds, setDeletedAttemptIds] = useState<string[]>(() => {
-    const saved = localStorage.getItem('aquiz_deleted_attempt_ids');
-    return saved ? JSON.parse(saved) : [];
+    return safeGetStorageJson<string[]>('aquiz_deleted_attempt_ids', []);
   });
 
   const [attempts, setAttempts] = useState<TestAttempt[]>(() => {
-    const saved = localStorage.getItem('aquiz_attempts');
-    const parsed = saved ? JSON.parse(saved) : [];
-    const delIds = localStorage.getItem('aquiz_deleted_attempt_ids') ? JSON.parse(localStorage.getItem('aquiz_deleted_attempt_ids')!) : [];
-    return parsed.filter((att: TestAttempt) => !delIds.includes(att.id));
+    const parsed = safeGetStorageJson<TestAttempt[]>('aquiz_attempts', []).map(normalizeAttempt);
+    const delIds = safeGetStorageJson<string[]>('aquiz_deleted_attempt_ids', []);
+    return parsed.filter((att) => !delIds.includes(att.id));
   });
 
   const [feedbacks, setFeedbacks] = useState<Feedback[]>(() => {
-    const saved = localStorage.getItem('aquiz_feedbacks');
-    return saved ? JSON.parse(saved) : INITIAL_FEEDBACK;
+    return safeGetStorageJson<Feedback[]>('aquiz_feedbacks', INITIAL_FEEDBACK);
   });
 
   const [examPeriods, setExamPeriods] = useState<ExamPeriod[]>(() => {
-    const saved = localStorage.getItem('aquiz_exam_periods');
-    return saved ? JSON.parse(saved) : INITIAL_EXAM_PERIODS;
+    return safeGetStorageJson<ExamPeriod[]>('aquiz_exam_periods', INITIAL_EXAM_PERIODS);
   });
 
   const [audienceOptions, setAudienceOptions] = useState<string[]>(() => {
-    const saved = localStorage.getItem('aquiz_audiences');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      } catch {
-        // ignore invalid local cache
-      }
+    const parsed = safeGetStorageJson<unknown>('aquiz_audiences', null);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((item): item is string => typeof item === 'string');
     }
     return [TARGET_AUDIENCE_SINGLE, ...TARGET_AUDIENCE_GROUP_ITEMS];
   });
 
   const [mockExamConfigs, setMockExamConfigs] = useState<MockExamConfig[]>(() => {
-    const saved = localStorage.getItem('aquiz_mock_configs');
-    return saved ? JSON.parse(saved) : [];
+    return safeGetStorageJson<MockExamConfig[]>('aquiz_mock_configs', []).map(normalizeMockConfig);
   });
 
   const [generalGroups, setGeneralGroups] = useState<GeneralKnowledgeGroup[]>(() => {
-    const saved = localStorage.getItem('aquiz_general_groups');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      } catch {
-        // ignore invalid local cache
-      }
+    const parsed = safeGetStorageJson<unknown>('aquiz_general_groups', null);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed.filter((item): item is GeneralKnowledgeGroup => Boolean(item && typeof item === 'object'));
     }
     return DEFAULT_GENERAL_GROUPS;
   });
@@ -227,7 +316,7 @@ export default function App() {
             if (isMounted) setCloudSyncError(null);
             setExams(
               snap.docs
-                .map((d) => d.data() as Exam)
+                .map((d) => normalizeExam({ id: d.id, ...(d.data() as Record<string, any>) }))
                 .filter((e) => e.id !== 'exam_1' && e.id !== 'exam_2')
                 .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
             );
@@ -243,7 +332,7 @@ export default function App() {
             if (snap.metadata.fromCache && snap.empty) return;
             setQuestions(
               snap.docs
-                .map((d) => d.data() as Question)
+                .map((d) => normalizeQuestion({ id: d.id, ...(d.data() as Record<string, any>) }))
                 .filter((q) => q.examId !== 'exam_1' && q.examId !== 'exam_2')
                 .sort((a, b) => (a.stt ?? 0) - (b.stt ?? 0))
             );
@@ -257,7 +346,7 @@ export default function App() {
           collection(db, 'users'),
           (snap) => {
             if (snap.metadata.fromCache && snap.empty) return;
-            const cloudUsers = snap.docs.map((d) => d.data() as User);
+            const cloudUsers = snap.docs.map((d) => normalizeUser({ id: d.id, ...(d.data() as Record<string, any>) }));
             if (cloudUsers.length > 0) {
               setUsers(cloudUsers);
               setCloudUsersReady(true);
@@ -272,9 +361,9 @@ export default function App() {
           collection(db, 'attempts'),
           (snap) => {
             if (snap.metadata.fromCache && snap.empty) return;
-            const delIds = JSON.parse(localStorage.getItem('aquiz_deleted_attempt_ids') || '[]');
+            const delIds = safeGetStorageJson<string[]>('aquiz_deleted_attempt_ids', []);
             const list = snap.docs
-              .map((d) => d.data() as TestAttempt)
+              .map((d) => normalizeAttempt({ id: d.id, ...(d.data() as Record<string, any>) }))
               .filter((att) => !delIds.includes(att.id))
               .sort((a, b) => (b.submittedAt || '').localeCompare(a.submittedAt || ''));
             setAttempts(list);
@@ -316,7 +405,11 @@ export default function App() {
             if (snap.exists()) {
               const data = snap.data() as { items?: unknown };
               if (Array.isArray(data?.items)) {
-                setMockExamConfigs(data.items.filter((item): item is MockExamConfig => item && typeof item === 'object'));
+                setMockExamConfigs(
+                  data.items
+                    .filter((item): item is Record<string, any> => Boolean(item && typeof item === 'object'))
+                    .map(normalizeMockConfig)
+                );
               }
             }
           },
@@ -370,15 +463,16 @@ export default function App() {
   // Keep currentUser always synced with latest cloud user profile (name, phone, branch, role)
   useEffect(() => {
     if (!cloudUsersReady || !currentUser) return;
+    const currentEmail = (currentUser.email || '').toLowerCase();
     const matched =
       users.find((u) => u.id === currentUser.id) ||
-      users.find((u) => u.email.toLowerCase() === currentUser.email.toLowerCase());
+      users.find((u) => (u.email || '').toLowerCase() === currentEmail);
 
     if (matched) {
       if (JSON.stringify(matched) !== JSON.stringify(currentUser)) {
         setCurrentUser(matched);
       }
-    } else if (currentUser.email.toLowerCase() !== 'linhnguyenkhanh3@agribank.com.vn') {
+    } else if (currentEmail !== 'linhnguyenkhanh3@agribank.com.vn') {
       // Account was deleted by admin on another device
       setCurrentUser(null);
       setActiveTab('home');
@@ -387,46 +481,46 @@ export default function App() {
 
   useEffect(() => {
     if (currentUser) {
-      localStorage.setItem('aquiz_current_user', JSON.stringify(currentUser));
+      safeSetStorageJson('aquiz_current_user', currentUser);
     } else {
-      localStorage.removeItem('aquiz_current_user');
+      safeRemoveStorageItem('aquiz_current_user');
     }
   }, [currentUser]);
 
   useEffect(() => {
-    localStorage.setItem('aquiz_exams', JSON.stringify(exams));
+    safeSetStorageJson('aquiz_exams', exams);
   }, [exams]);
 
   useEffect(() => {
-    localStorage.setItem('aquiz_questions', JSON.stringify(questions));
+    safeSetStorageJson('aquiz_questions', questions);
   }, [questions]);
 
   useEffect(() => {
-    localStorage.setItem('aquiz_users', JSON.stringify(users));
+    safeSetStorageJson('aquiz_users', users);
   }, [users]);
 
   useEffect(() => {
-    localStorage.setItem('aquiz_attempts', JSON.stringify(attempts));
+    safeSetStorageJson('aquiz_attempts', attempts);
   }, [attempts]);
 
   useEffect(() => {
-    localStorage.setItem('aquiz_feedbacks', JSON.stringify(feedbacks));
+    safeSetStorageJson('aquiz_feedbacks', feedbacks);
   }, [feedbacks]);
 
   useEffect(() => {
-    localStorage.setItem('aquiz_exam_periods', JSON.stringify(examPeriods));
+    safeSetStorageJson('aquiz_exam_periods', examPeriods);
   }, [examPeriods]);
 
   useEffect(() => {
-    localStorage.setItem('aquiz_audiences', JSON.stringify(audienceOptions));
+    safeSetStorageJson('aquiz_audiences', audienceOptions);
   }, [audienceOptions]);
 
   useEffect(() => {
-    localStorage.setItem('aquiz_mock_configs', JSON.stringify(mockExamConfigs));
+    safeSetStorageJson('aquiz_mock_configs', mockExamConfigs);
   }, [mockExamConfigs]);
 
   useEffect(() => {
-    localStorage.setItem('aquiz_general_groups', JSON.stringify(generalGroups));
+    safeSetStorageJson('aquiz_general_groups', generalGroups);
   }, [generalGroups]);
 
   const logAndFlagWriteError = (err: unknown, op: OperationType, path: string) => {
@@ -662,7 +756,7 @@ export default function App() {
 
     const timeLimit = config.timeLimitMinutes && config.timeLimitMinutes > 0 ? config.timeLimitMinutes : 45;
     const passingScore = config.passingScore ?? 50;
-    const cleanAudience = config.targetAudience.replace(/^[+\-]\s*/, '');
+    const cleanAudience = (config.targetAudience || '').replace(/^[+\-]\s*/, '');
     const specializedExamObj = exams.find((e) => e.id === specExamId);
     const baseTitle = config.title || `Thi thử: ${cleanAudience}`;
     const title = specializedExamObj ? `${baseTitle} (${specializedExamObj.title})` : baseTitle;
@@ -746,7 +840,7 @@ export default function App() {
     lastLocalReorderRef.current = Date.now();
     const orderedExams = newExams.map((ex, idx) => ({ ...ex, order: idx }));
     setExams(orderedExams);
-    localStorage.setItem('aquiz_exams', JSON.stringify(orderedExams));
+    safeSetStorageJson('aquiz_exams', orderedExams);
     try {
       const batch = writeBatch(db);
       orderedExams.forEach((ex) => {
@@ -805,14 +899,14 @@ export default function App() {
 
   const handleDeleteAttempt = async (attemptId: string) => {
     if (confirm('Xóa dữ liệu kết quả thi này?')) {
-      const delIds = JSON.parse(localStorage.getItem('aquiz_deleted_attempt_ids') || '[]');
+      const delIds = safeGetStorageJson<string[]>('aquiz_deleted_attempt_ids', []);
       const nextDeleted = [...delIds, attemptId];
-      localStorage.setItem('aquiz_deleted_attempt_ids', JSON.stringify(nextDeleted));
+      safeSetStorageJson('aquiz_deleted_attempt_ids', nextDeleted);
       setDeletedAttemptIds(nextDeleted);
 
       const updated = attempts.filter((att) => att.id !== attemptId);
       setAttempts(updated);
-      localStorage.setItem('aquiz_attempts', JSON.stringify(updated));
+      safeSetStorageJson('aquiz_attempts', updated);
       try {
         await deleteDoc(doc(db, 'attempts', attemptId));
       } catch (err) {
