@@ -52,6 +52,8 @@ export interface Exam {
   isHidden?: boolean;
   isHiddenInMock?: boolean;
   isGeneral?: boolean;
+  audienceLabel?: string;
+  subjectTitle?: string;
 }
 
 export interface ExamPeriod {

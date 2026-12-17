@@ -56,6 +56,7 @@ export default function App() {
 
   const [currentExam, setCurrentExam] = useState<Exam | null>(null);
   const [lastAttempt, setLastAttempt] = useState<TestAttempt | null>(null);
+  const [lastCompletedExam, setLastCompletedExam] = useState<Exam | null>(null);
   const [pendingExam, setPendingExam] = useState<Exam | null>(null);
   const [configExam, setConfigExam] = useState<Exam | null>(null);
   const [activeCustomQuestions, setActiveCustomQuestions] = useState<Question[] | undefined>(undefined);
@@ -673,6 +674,8 @@ export default function App() {
       description: `Kỳ thi thử trực tuyến dành cho ${cleanAudience}`,
       category: 'Thi thử',
       targetAudience: config.targetAudience,
+      audienceLabel: config.title || cleanAudience,
+      subjectTitle: specializedExamObj?.title || baseTitle,
       timeLimitMinutes: timeLimit,
       passingScore,
       totalQuestions: combinedQuestions.length,
@@ -695,11 +698,13 @@ export default function App() {
     setActiveCustomTimeLimit(timeLimit);
     setActiveShowCorrectOnSelect(false);
     setCurrentExam(mockExamObj);
+    setLastCompletedExam(null);
     setLastAttempt(null);
   };
 
   const handleFinishExam = (attempt: TestAttempt) => {
     setAttempts((prev) => [attempt, ...prev]);
+    setLastCompletedExam(currentExam);
     setLastAttempt(attempt);
     setCurrentExam(null);
     setDoc(doc(db, 'attempts', attempt.id), attempt).catch((err) =>
@@ -887,6 +892,10 @@ export default function App() {
           setActiveTab(tab);
           setCurrentExam(null);
           setLastAttempt(null);
+          setLastCompletedExam(null);
+          setActiveCustomQuestions(undefined);
+          setActiveCustomTimeLimit(undefined);
+          setActiveShowCorrectOnSelect(false);
         }}
         onOpenAuth={() => setIsAuthOpen(true)}
         onOpenProfile={() => setIsProfileOpen(true)}
@@ -914,6 +923,7 @@ export default function App() {
             exam={currentExam}
             questions={questions}
             currentUser={currentUser}
+            examPeriods={examPeriods}
             onFinishExam={handleFinishExam}
             onCancel={() => {
               setCurrentExam(null);
@@ -928,10 +938,18 @@ export default function App() {
         ) : lastAttempt && currentUser ? (
           <ExamResult
             attempt={lastAttempt}
-            exam={exams.find((e) => e.id === lastAttempt.examId) || exams[0]}
+            exam={lastCompletedExam || exams.find((e) => e.id === lastAttempt.examId) || exams[0]}
             questions={questions}
+            customQuestions={activeCustomQuestions}
+            examPeriods={examPeriods}
             currentUser={currentUser}
-            onBackToHome={() => setLastAttempt(null)}
+            onBackToHome={() => {
+              setLastAttempt(null);
+              setLastCompletedExam(null);
+              setActiveCustomQuestions(undefined);
+              setActiveCustomTimeLimit(undefined);
+              setActiveShowCorrectOnSelect(false);
+            }}
           />
         ) : activeTab === 'admin' && currentUser?.role === 'admin' ? (
           <AdminPanel

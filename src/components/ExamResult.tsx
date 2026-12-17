@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { TestAttempt, Exam, Question, User } from '../types';
-import { CheckCircle2, XCircle, Clock, ArrowLeft, HelpCircle, AlertCircle } from 'lucide-react';
+import { TestAttempt, Exam, Question, User, ExamPeriod } from '../types';
+import { CheckCircle2, XCircle, ArrowLeft, HelpCircle, AlertCircle } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 import confetti from 'canvas-confetti';
 
@@ -8,6 +8,8 @@ interface ExamResultProps {
   attempt: TestAttempt;
   exam: Exam;
   questions: Question[];
+  customQuestions?: Question[];
+  examPeriods?: ExamPeriod[];
   onBackToHome: () => void;
   currentUser: User;
 }
@@ -16,10 +18,17 @@ export const ExamResult: React.FC<ExamResultProps> = ({
   attempt,
   exam,
   questions,
+  customQuestions,
+  examPeriods = [],
   onBackToHome,
 }) => {
   const answeredQuestionIds = Object.keys(attempt.answers || {});
-  const examQuestions = questions.filter((q) => answeredQuestionIds.includes(q.id) || q.examId === exam.id);
+  const examQuestions =
+    customQuestions && customQuestions.length > 0
+      ? customQuestions
+      : questions
+          .filter((q) => answeredQuestionIds.includes(q.id) || q.examId === exam?.id)
+          .sort((a, b) => (a.stt ?? 0) - (b.stt ?? 0));
   const [filter, setFilter] = useState<'all' | 'correct' | 'incorrect' | 'unanswered'>('all');
 
   useEffect(() => {
@@ -38,6 +47,11 @@ export const ExamResult: React.FC<ExamResultProps> = ({
     return `${m} phút ${s} giây`;
   };
 
+  const unansweredInPoolCount = examQuestions.filter((q) => {
+    const userAns = attempt.answers[q.id];
+    return userAns === undefined || userAns === null;
+  }).length;
+
   const filteredQuestions = examQuestions.filter((q) => {
     const userAns = attempt.answers[q.id];
     const isCorrect = userAns === q.correctAnswer;
@@ -49,14 +63,26 @@ export const ExamResult: React.FC<ExamResultProps> = ({
     return true;
   });
 
+  const linkedPeriod = examPeriods.find((p) => p.id === exam?.periodId);
+  const audienceDisplay = exam?.audienceLabel || exam?.targetAudience?.replace(/^[+\-]\s*/, '') || '';
+  const subjectDisplay = exam?.subjectTitle || exam?.title || attempt.examTitle;
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-8 animate-fadeIn">
       {/* Top Summary Card */}
       <HeroBanner
-        title={`Môn thi: ${exam.title}`}
+        badge={
+          linkedPeriod ? (
+            <span className="inline-block bg-white/20 text-white text-xs font-bold px-2.5 py-1 rounded-md">
+              {linkedPeriod.title}
+            </span>
+          ) : undefined
+        }
+        subtitle={audienceDisplay ? `Đối tượng: ${audienceDisplay}` : undefined}
+        title={`Môn thi: ${subjectDisplay}`}
         actions={
-          <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 text-center shrink-0 text-white shadow-lg flex flex-col items-center justify-center">
-            <div className="text-xs uppercase font-bold text-gray-200 mb-1">Kết quả kiểm tra</div>
+          <div className="bg-[#b22222] border border-white/25 rounded-2xl p-6 text-center shrink-0 text-white shadow-lg flex flex-col items-center justify-center">
+            <div className="text-xs uppercase font-bold text-red-50 mb-1">Kết quả kiểm tra</div>
             <div className="text-sm font-bold text-emerald-200 mb-0.5">{attempt.correctCount} / {attempt.totalQuestions} câu đúng</div>
             <div className="text-4xl md:text-5xl font-black tracking-tight mb-1">{attempt.score}%</div>
             <div className={`inline-flex items-center space-x-1 px-3 py-0.5 rounded-full text-xs font-bold ${
@@ -90,9 +116,9 @@ export const ExamResult: React.FC<ExamResultProps> = ({
 
       {/* Action / Filter bar */}
       <div className="bg-white rounded-xl shadow-sm border border-red-100 p-4 flex flex-col md:flex-row justify-between items-center gap-4">
-        <div className="flex items-center space-x-2 w-full md:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           <span className="text-xs font-bold text-gray-700">Lọc câu hỏi:</span>
-          <div className="flex space-x-1">
+          <div className="flex flex-wrap gap-1">
             <button
               onClick={() => setFilter('all')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
@@ -117,12 +143,20 @@ export const ExamResult: React.FC<ExamResultProps> = ({
             >
               Sai ({attempt.incorrectCount})
             </button>
+            <button
+              onClick={() => setFilter('unanswered')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                filter === 'unanswered' ? 'bg-amber-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+            >
+              Bỏ qua ({unansweredInPoolCount})
+            </button>
           </div>
         </div>
 
         <button
           onClick={onBackToHome}
-          className="bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-4 py-2 rounded-xl text-xs flex items-center space-x-2 transition-colors"
+          className="bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-4 py-2 rounded-xl text-xs flex items-center space-x-2 transition-colors shrink-0"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Về trang chủ</span>
@@ -147,7 +181,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
             >
               <div className="flex justify-between items-start">
                 <span className="text-xs font-black text-gray-500 uppercase">
-                  Câu hỏi {idx + 1}
+                  Câu hỏi {examQuestions.indexOf(q) + 1}
                 </span>
                 <span className={`px-2.5 py-1 rounded-md text-xs font-bold flex items-center space-x-1 ${
                   isCorrect

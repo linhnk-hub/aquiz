@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Exam, Question, TestAttempt, User } from '../types';
+import { Exam, Question, TestAttempt, User, ExamPeriod } from '../types';
 import { Clock, AlertTriangle, Flag, CheckCircle, ChevronLeft, ChevronRight, Send } from 'lucide-react';
 
 interface ExamRoomProps {
   exam: Exam;
   questions: Question[];
   currentUser: User;
+  examPeriods?: ExamPeriod[];
   onFinishExam: (attempt: TestAttempt) => void;
   onCancel: () => void;
   customQuestions?: Question[];
@@ -17,6 +18,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
   exam,
   questions,
   currentUser,
+  examPeriods = [],
   onFinishExam,
   onCancel,
   customQuestions,
@@ -131,16 +133,24 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
   const currentQ = examQuestions[currentIndex];
   const isAnswered = (qId: string) => answers[qId] !== undefined && answers[qId] !== null;
   const answeredCount = examQuestions.filter((q) => isAnswered(q.id)).length;
+  const linkedPeriod = examPeriods.find((p) => p.id === exam.periodId);
+  const audienceDisplay = exam.audienceLabel || exam.targetAudience.replace(/^[+\-]\s*/, '');
+  const subjectDisplay = exam.subjectTitle || exam.title;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 animate-fadeIn">
       {/* Top Exam Header Bar */}
-      <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-4 sm:p-6 flex flex-col md:flex-row justify-between items-center gap-4 sticky top-20 z-30">
-        <div>
-          <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
-            {exam.code} - {exam.title}
-          </span>
-          <h1 className="text-lg md:text-xl font-black text-gray-900 mt-1">{exam.title}</h1>
+      <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-4 sm:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 sticky top-20 z-30">
+        <div className="space-y-1">
+          {(linkedPeriod || exam.code) && (
+            <span className="inline-block bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
+              {linkedPeriod ? linkedPeriod.title : exam.code}
+            </span>
+          )}
+          <div className="text-xs sm:text-sm font-semibold text-gray-600 pt-0.5">
+            Đối tượng: <span className="font-bold text-gray-800">{audienceDisplay}</span>
+          </div>
+          <h1 className="text-lg md:text-xl font-black text-gray-900">Môn thi: {subjectDisplay}</h1>
         </div>
 
         <div className="flex items-center space-x-4">
