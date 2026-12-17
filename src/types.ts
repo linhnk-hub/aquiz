@@ -67,17 +67,35 @@ export interface ExamPeriod {
   notes?: string;
 }
 
+export interface GeneralKnowledgeGroup {
+  id: string;
+  name: string;
+  generalQuestions: number;
+  topicsBreakdown: Record<string, number>;
+}
+
+export interface MockSpecializedGroup {
+  id: string;
+  generalGroupId: string;
+  generalGroupName?: string;
+  examIds: string[]; // Các môn nghiệp vụ áp dụng cho nhóm kiến thức chung này
+  specializedQuestions: number;
+  generalQuestions: number;
+  generalTopicsBreakdown: Record<string, number>;
+}
+
 export interface MockExamConfig {
   id: string;
   periodId: string;
   title?: string;
   targetAudience: string;
   targetType?: 'manager' | 'specialist';
-  examIds: string[]; // Nhóm nghiệp vụ
+  examIds: string[]; // Tổng hợp các môn nghiệp vụ
   generalExamIds?: string[]; // Kiến thức chung
   questionCounts: Record<string, number>; // examId -> count
   timeLimitMinutes?: number;
   passingScore?: number;
+  specializedGroups?: MockSpecializedGroup[];
   structureBreakdown?: {
     specializedQuestions: number;
     generalQuestions: number;

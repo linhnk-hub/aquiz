@@ -165,6 +165,22 @@
         "questionsCount": {
           "type": "number",
           "description": "Optional cached question count."
+        },
+        "order": {
+          "type": "number",
+          "description": "Optional display sort order."
+        },
+        "isHidden": {
+          "type": "boolean",
+          "description": "Whether exam is hidden from students."
+        },
+        "isHiddenInMock": {
+          "type": "boolean",
+          "description": "Whether exam is hidden from mock exam subject dropdown."
+        },
+        "isGeneral": {
+          "type": "boolean",
+          "description": "Whether exam is a general knowledge subject for mock exams."
         }
       },
       "required": [
@@ -178,7 +194,6 @@
         "passingScore",
         "totalQuestions",
         "structure",
-        "status",
         "createdAt"
       ]
     },

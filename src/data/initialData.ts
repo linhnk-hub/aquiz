@@ -1,4 +1,4 @@
-import { Exam, Question, User, Feedback, ExamPeriod } from '../types';
+import { Exam, Question, User, Feedback, ExamPeriod, GeneralKnowledgeGroup } from '../types';
 
 export const INITIAL_USERS: User[] = [
   {
@@ -40,6 +40,50 @@ export const TARGET_AUDIENCE_GROUP_ITEMS = [
   '- Quản trị hành chính',
   '- Văn thư - Lễ tân',
   '- Kiểm ngân',
+];
+
+export const DEFAULT_GENERAL_GROUPS: GeneralKnowledgeGroup[] = [
+  {
+    id: 'group_a',
+    name: 'Mẫu A - Quản lý / Lãnh đạo',
+    generalQuestions: 25,
+    topicsBreakdown: {
+      'Mô hình tổ chức, điều lệ, văn hóa': 3,
+      'Sản phẩm dịch vụ': 4,
+      'Nội quy lao động': 2,
+      'Kỹ năng quản lý lãnh đạo': 5,
+      'Pháp luật liên quan đến dịch vụ ngân hàng': 4,
+      'Kỹ năng giao tiếp, chăm sóc và phát triển khách hàng': 4,
+      'Chuyển đổi số': 3,
+    },
+  },
+  {
+    id: 'group_b',
+    name: 'Mẫu B - Tín dụng / Thẩm định / Kế toán / TTQT / Xử lý nợ',
+    generalQuestions: 25,
+    topicsBreakdown: {
+      'Mô hình tổ chức, điều lệ, văn hóa': 3,
+      'Sản phẩm dịch vụ': 4,
+      'Nội quy lao động': 3,
+      'Pháp luật liên quan đến hoạt động ngân hàng': 4,
+      'Kỹ năng giao tiếp, chăm sóc và phát triển khách hàng': 5,
+      'Tiêu chuẩn phong cách giao dịch': 3,
+      'Chuyển đổi số': 3,
+    },
+  },
+  {
+    id: 'group_c',
+    name: 'Mẫu C - Rủi ro / CNTT / NS / Pháp chế / Hành chính / Kiểm ngân',
+    generalQuestions: 25,
+    topicsBreakdown: {
+      'Mô hình tổ chức, điều lệ, văn hóa': 3,
+      'Sản phẩm dịch vụ': 5,
+      'Nội quy lao động': 3,
+      'Pháp luật liên quan đến hoạt động ngân hàng': 4,
+      'Kỹ năng giao tiếp, chăm sóc và phát triển khách hàng': 5,
+      'Chuyển đổi số': 5,
+    },
+  },
 ];
 
 export const INITIAL_EXAMS: Exam[] = [];

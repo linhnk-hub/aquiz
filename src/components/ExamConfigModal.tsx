@@ -72,9 +72,10 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
     const finalQuestions = pool.slice(0, targetCount);
     
     // Proportional time limit adjustment if custom count
-    const timeLimit = questionCountMode === 'custom' && pool.length > 0
-      ? Math.max(5, Math.round((exam.timeLimitMinutes * targetCount) / pool.length))
-      : exam.timeLimitMinutes;
+    const timeLimit =
+      exam.timeLimitMinutes > 0 && questionCountMode === 'custom' && pool.length > 0
+        ? Math.max(5, Math.round((exam.timeLimitMinutes * targetCount) / pool.length))
+        : exam.timeLimitMinutes;
 
     onStartConfiguredExam(finalQuestions, timeLimit, showCorrectOnSelect);
   };

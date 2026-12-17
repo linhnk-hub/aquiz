@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { User, Exam, Question, TestAttempt, Feedback, ExamPeriod, MockExamConfig } from './types';
+import { User, Exam, Question, TestAttempt, Feedback, ExamPeriod, MockExamConfig, GeneralKnowledgeGroup } from './types';
 import {
   INITIAL_USERS,
   INITIAL_EXAMS,
@@ -8,6 +8,7 @@ import {
   INITIAL_EXAM_PERIODS,
   TARGET_AUDIENCE_SINGLE,
   TARGET_AUDIENCE_GROUP_ITEMS,
+  DEFAULT_GENERAL_GROUPS,
 } from './data/initialData';
 import { Navbar } from './components/Navbar';
 import { AuthModal } from './components/AuthModal';
@@ -126,6 +127,19 @@ export default function App() {
   const [mockExamConfigs, setMockExamConfigs] = useState<MockExamConfig[]>(() => {
     const saved = localStorage.getItem('aquiz_mock_configs');
     return saved ? JSON.parse(saved) : [];
+  });
+
+  const [generalGroups, setGeneralGroups] = useState<GeneralKnowledgeGroup[]>(() => {
+    const saved = localStorage.getItem('aquiz_general_groups');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch {
+        // ignore invalid local cache
+      }
+    }
+    return DEFAULT_GENERAL_GROUPS;
   });
 
   const [cloudUsersReady, setCloudUsersReady] = useState(false);
@@ -324,6 +338,24 @@ export default function App() {
           (err) => reportSyncFailure(err, OperationType.GET, 'system_meta/audiences')
         )
       );
+
+      unsubscribes.push(
+        onSnapshot(
+          doc(db, 'system_meta', 'general_groups'),
+          (snap) => {
+            if (snap.metadata.fromCache && !snap.exists()) return;
+            if (snap.exists()) {
+              const data = snap.data() as { items?: unknown };
+              if (Array.isArray(data?.items) && data.items.length > 0) {
+                setGeneralGroups(
+                  data.items.filter((item): item is GeneralKnowledgeGroup => Boolean(item && typeof item === 'object'))
+                );
+              }
+            }
+          },
+          (err) => reportSyncFailure(err, OperationType.GET, 'system_meta/general_groups')
+        )
+      );
     }
 
     initAndSubscribe();
@@ -391,6 +423,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('aquiz_mock_configs', JSON.stringify(mockExamConfigs));
   }, [mockExamConfigs]);
+
+  useEffect(() => {
+    localStorage.setItem('aquiz_general_groups', JSON.stringify(generalGroups));
+  }, [generalGroups]);
 
   const logAndFlagWriteError = (err: unknown, op: OperationType, path: string) => {
     const info = buildFirestoreErrorInfo(err, op, path);
@@ -519,15 +555,30 @@ export default function App() {
   };
 
   const handleUpdateMockExamConfigs = async (newConfigs: MockExamConfig[]) => {
-    setMockExamConfigs(newConfigs);
+    const cleanConfigs = JSON.parse(JSON.stringify(newConfigs)) as MockExamConfig[];
+    setMockExamConfigs(cleanConfigs);
     try {
       await setDoc(doc(db, 'system_meta', 'mock_exams'), {
-        items: newConfigs,
+        items: cleanConfigs,
         updatedAt: new Date().toISOString(),
       });
       setCloudSyncError(null);
     } catch (err) {
       logAndFlagWriteError(err, OperationType.WRITE, 'system_meta/mock_exams');
+    }
+  };
+
+  const handleUpdateGeneralGroups = async (newGroups: GeneralKnowledgeGroup[]) => {
+    const cleanGroups = JSON.parse(JSON.stringify(newGroups)) as GeneralKnowledgeGroup[];
+    setGeneralGroups(cleanGroups);
+    try {
+      await setDoc(doc(db, 'system_meta', 'general_groups'), {
+        items: cleanGroups,
+        updatedAt: new Date().toISOString(),
+      });
+      setCloudSyncError(null);
+    } catch (err) {
+      logAndFlagWriteError(err, OperationType.WRITE, 'system_meta/general_groups');
     }
   };
 
@@ -537,42 +588,102 @@ export default function App() {
       return;
     }
 
-    const specExamId = specializedExamId || config.examIds[0];
+    const specExamId =
+      specializedExamId ||
+      config.examIds?.[0] ||
+      config.specializedGroups?.[0]?.examIds?.[0];
+
+    const matchedGroup =
+      config.specializedGroups?.find((g) => (g.examIds || []).includes(specExamId || '')) ||
+      config.specializedGroups?.[0];
+
+    const liveGeneralGroup = matchedGroup
+      ? generalGroups.find((g) => g.id === matchedGroup.generalGroupId)
+      : undefined;
+
+    const specTargetCount =
+      matchedGroup?.specializedQuestions ??
+      config.structureBreakdown?.specializedQuestions ??
+      75;
+
+    const genTargetCount =
+      liveGeneralGroup?.generalQuestions ??
+      matchedGroup?.generalQuestions ??
+      config.structureBreakdown?.generalQuestions ??
+      25;
+
+    const topicsBreakdown =
+      liveGeneralGroup?.topicsBreakdown ??
+      matchedGroup?.generalTopicsBreakdown ??
+      config.structureBreakdown?.generalTopicsBreakdown;
+
     const specQuestions = specExamId ? questions.filter((q) => q.examId === specExamId) : [];
     const shuffledSpec = [...specQuestions].sort(() => 0.5 - Math.random());
-    const pickedSpec = shuffledSpec.slice(0, config.structureBreakdown?.specializedQuestions || 75);
+    const pickedSpec = shuffledSpec.slice(0, specTargetCount);
 
     const generalExamIds =
       config.generalExamIds && config.generalExamIds.length > 0
         ? config.generalExamIds
         : exams.filter((e) => e.isGeneral).map((e) => e.id);
     const generalQuestions = questions.filter((q) => generalExamIds.includes(q.examId));
-    const shuffledGen = [...generalQuestions].sort(() => 0.5 - Math.random());
-    const pickedGen = shuffledGen.slice(0, config.structureBreakdown?.generalQuestions || 25);
+
+    const pickedGen: Question[] = [];
+    const usedGenIds = new Set<string>();
+
+    if (topicsBreakdown && Object.keys(topicsBreakdown).length > 0) {
+      Object.entries(topicsBreakdown).forEach(([topic, count]) => {
+        if (pickedGen.length >= genTargetCount || !count || count <= 0) return;
+        const normTopic = topic.toLowerCase().trim();
+        const matchingPool = generalQuestions
+          .filter((q) => !usedGenIds.has(q.id))
+          .filter((q) => {
+            const cat = (q.category || '').toLowerCase().trim();
+            return cat && (cat === normTopic || cat.includes(normTopic) || normTopic.includes(cat));
+          })
+          .sort(() => 0.5 - Math.random());
+        const take = Math.min(count, genTargetCount - pickedGen.length, matchingPool.length);
+        for (let i = 0; i < take; i++) {
+          pickedGen.push(matchingPool[i]);
+          usedGenIds.add(matchingPool[i].id);
+        }
+      });
+    }
+
+    if (pickedGen.length < genTargetCount) {
+      const remainingPool = generalQuestions
+        .filter((q) => !usedGenIds.has(q.id))
+        .sort(() => 0.5 - Math.random());
+      const needed = genTargetCount - pickedGen.length;
+      pickedGen.push(...remainingPool.slice(0, needed));
+    }
 
     const combinedQuestions = [...pickedSpec, ...pickedGen].sort(() => 0.5 - Math.random());
 
+    const timeLimit = config.timeLimitMinutes && config.timeLimitMinutes > 0 ? config.timeLimitMinutes : 45;
+    const passingScore = config.passingScore ?? 50;
+    const cleanAudience = config.targetAudience.replace(/^[+\-]\s*/, '');
     const specializedExamObj = exams.find((e) => e.id === specExamId);
-    const title = config.title || `Thi thử: ${config.targetAudience} (${specializedExamObj?.title || 'Chuyên môn'})`;
+    const baseTitle = config.title || `Thi thử: ${cleanAudience}`;
+    const title = specializedExamObj ? `${baseTitle} (${specializedExamObj.title})` : baseTitle;
 
     const mockExamObj: Exam = {
       id: `mock_${config.id}_${Date.now()}`,
       title,
       code: `TT_${config.id.substring(Math.max(0, config.id.length - 4))}`,
-      description: `Kỳ thi thử trực tuyến dành cho ${config.targetAudience}`,
+      description: `Kỳ thi thử trực tuyến dành cho ${cleanAudience}`,
       category: 'Thi thử',
       targetAudience: config.targetAudience,
-      timeLimitMinutes: 45,
-      passingScore: 50,
+      timeLimitMinutes: timeLimit,
+      passingScore,
       totalQuestions: combinedQuestions.length,
       createdAt: new Date().toISOString().split('T')[0],
       periodId: config.periodId,
       structure: {
         targetAudience: config.targetAudience,
-        format: `Thi thử trực tuyến (45 phút / ${combinedQuestions.length} câu)`,
+        format: `Thi thử trực tuyến (${timeLimit} phút / ${combinedQuestions.length} câu)`,
         totalQuestions: combinedQuestions.length,
-        timeLimitMinutes: 45,
-        passingScore: 50,
+        timeLimitMinutes: timeLimit,
+        passingScore,
         breakdown: {
           specializedQuestions: pickedSpec.length,
           generalQuestions: pickedGen.length,
@@ -581,7 +692,7 @@ export default function App() {
     };
 
     setActiveCustomQuestions(combinedQuestions);
-    setActiveCustomTimeLimit(45);
+    setActiveCustomTimeLimit(timeLimit);
     setActiveShowCorrectOnSelect(false);
     setCurrentExam(mockExamObj);
     setLastAttempt(null);
@@ -601,12 +712,25 @@ export default function App() {
     const updatedExams = [cleanExam, ...exams.map((e, idx) => ({ ...e, order: idx + 1 }))];
     setExams(updatedExams);
     try {
-      const batch = writeBatch(db);
-      batch.set(doc(db, 'exams', cleanExam.id), cleanExam);
-      updatedExams.slice(1).forEach((ex) => {
-        batch.set(doc(db, 'exams', ex.id), stripUndefined(ex));
-      });
-      await batch.commit();
+      await setDoc(doc(db, 'exams', cleanExam.id), cleanExam);
+      if (updatedExams.length > 1) {
+        const batch = writeBatch(db);
+        updatedExams.slice(1).forEach((ex) => {
+          const sanitizedTime = Number.isFinite(Number(ex.timeLimitMinutes)) ? Math.max(0, Number(ex.timeLimitMinutes)) : 0;
+          const sanitized = stripUndefined({
+            ...ex,
+            timeLimitMinutes: sanitizedTime,
+            structure: {
+              ...ex.structure,
+              timeLimitMinutes: Number.isFinite(Number(ex.structure?.timeLimitMinutes))
+                ? Math.max(0, Number(ex.structure.timeLimitMinutes))
+                : sanitizedTime,
+            },
+          });
+          batch.set(doc(db, 'exams', ex.id), sanitized);
+        });
+        await batch.commit();
+      }
       setCloudSyncError(null);
     } catch (err) {
       logAndFlagWriteError(err, OperationType.CREATE, `exams/${cleanExam.id}`);
@@ -819,6 +943,7 @@ export default function App() {
             examPeriods={examPeriods}
             audienceOptions={audienceOptions}
             mockExamConfigs={mockExamConfigs}
+            generalGroups={generalGroups}
             onAddExam={handleAddExam}
             onUpdateExam={handleUpdateExam}
             onUpdateQuestions={handleUpdateQuestions}
@@ -830,6 +955,7 @@ export default function App() {
             onUpdateAudiences={handleUpdateAudiences}
             onReorderExams={handleReorderExams}
             onUpdateMockExamConfigs={handleUpdateMockExamConfigs}
+            onUpdateGeneralGroups={handleUpdateGeneralGroups}
             onDeleteAttempt={handleDeleteAttempt}
           />
         ) : activeTab === 'periods' ? (
@@ -858,6 +984,7 @@ export default function App() {
             audienceOptions={audienceOptions}
             mockExamConfigs={mockExamConfigs}
             examPeriods={examPeriods}
+            generalGroups={generalGroups}
             onStartExam={handleStartExam}
             onStartMockConfig={handleStartMockConfig}
             onOpenAuth={() => setIsAuthOpen(true)}
