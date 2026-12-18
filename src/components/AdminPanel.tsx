@@ -918,7 +918,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <BarChart3 className="w-4 h-4" />
-          <span>Kết quả thi ({attempts.length})</span>
+          <span>Dữ liệu thi ({attempts.length})</span>
         </button>
         <button
           onClick={() => setActiveTab('feedbacks')}
@@ -1194,42 +1194,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 pb-6 border-b border-gray-100">
             <div>
               <h2 className="text-lg font-black text-gray-900">
-                Danh sách Kiến thức nghiệp vụ ({filteredSubjects.length}{subjectSearch.trim() ? `/${exams.length}` : ''})
+                Danh sách nghiệp vụ ({filteredSubjects.length}{subjectSearch.trim() ? `/${exams.length}` : ''})
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <form
-                onSubmit={(e) => e.preventDefault()}
-                className="flex items-center gap-1.5 w-full sm:w-auto"
-              >
-                <div className="relative flex-1 sm:w-60">
-                  <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={subjectSearch}
-                    onChange={(e) => setSubjectSearch(e.target.value)}
-                    placeholder="Tìm tên, mã nghiệp vụ..."
-                    className="w-full pl-9 pr-8 py-2 text-xs bg-white border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-[#b22222]"
-                  />
-                  {subjectSearch && (
-                    <button
-                      type="button"
-                      onClick={() => setSubjectSearch('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                      title="Xóa tìm kiếm"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-                <button
-                  type="submit"
-                  className="bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 font-bold px-3.5 py-2 rounded-xl text-xs shadow-xs flex items-center space-x-1.5 shrink-0"
-                >
-                  <Search className="w-3.5 h-3.5 text-[#b22222]" />
-                  <span>Tìm kiếm</span>
-                </button>
-              </form>
+              <div className="relative flex-1 sm:w-64">
+                <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={subjectSearch}
+                  onChange={(e) => setSubjectSearch(e.target.value)}
+                  placeholder="Tìm tên, mã nghiệp vụ..."
+                  className="w-full pl-9 pr-8 py-2 text-xs bg-white border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-[#b22222]"
+                />
+                {subjectSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setSubjectSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    title="Xóa tìm kiếm"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
               <button
                 onClick={() => openCreateExamModal()}
                 className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5 shrink-0"
@@ -1652,38 +1640,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <h2 className="text-lg font-black text-gray-900">
               Quản lý tài khoản ({filteredUsers.length}{userSearch.trim() ? `/${users.length}` : ''})
             </h2>
-            <form
-              onSubmit={(e) => e.preventDefault()}
-              className="flex items-center gap-1.5 w-full sm:w-auto"
-            >
-              <div className="relative flex-1 sm:w-64">
-                <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={userSearch}
-                  onChange={(e) => setUserSearch(e.target.value)}
-                  placeholder="Tìm tên, email, SĐT, IPCAS..."
-                  className="w-full pl-9 pr-8 py-2 text-xs bg-white border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-[#b22222]"
-                />
-                {userSearch && (
-                  <button
-                    type="button"
-                    onClick={() => setUserSearch('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    title="Xóa tìm kiếm"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-              <button
-                type="submit"
-                className="bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 font-bold px-3.5 py-2 rounded-xl text-xs shadow-xs flex items-center space-x-1.5 shrink-0"
-              >
-                <Search className="w-3.5 h-3.5 text-[#b22222]" />
-                <span>Tìm kiếm</span>
-              </button>
-            </form>
+            <div className="relative w-full sm:w-64">
+              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                placeholder="Tìm tên, email, SĐT, IPCAS..."
+                className="w-full pl-9 pr-8 py-2 text-xs bg-white border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-[#b22222]"
+              />
+              {userSearch && (
+                <button
+                  type="button"
+                  onClick={() => setUserSearch('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  title="Xóa tìm kiếm"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -1770,38 +1746,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <span>Xóa bộ lọc</span>
                 </button>
               )}
-              <form
-                onSubmit={(e) => e.preventDefault()}
-                className="flex items-center gap-1.5 w-full sm:w-auto"
-              >
-                <div className="relative flex-1 sm:w-64">
-                  <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={attemptSearch}
-                    onChange={(e) => setAttemptSearch(e.target.value)}
-                    placeholder="Tìm tên, email, đề thi..."
-                    className="w-full pl-9 pr-8 py-2 text-xs bg-white border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-[#b22222]"
-                  />
-                  {attemptSearch && (
-                    <button
-                      type="button"
-                      onClick={() => setAttemptSearch('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                      title="Xóa tìm kiếm"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-                <button
-                  type="submit"
-                  className="bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 font-bold px-3.5 py-2 rounded-xl text-xs shadow-xs flex items-center space-x-1.5 shrink-0"
-                >
-                  <Search className="w-3.5 h-3.5 text-[#b22222]" />
-                  <span>Tìm kiếm</span>
-                </button>
-              </form>
+              <div className="relative w-full sm:w-64">
+                <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={attemptSearch}
+                  onChange={(e) => setAttemptSearch(e.target.value)}
+                  placeholder="Tìm tên, email, đề thi..."
+                  className="w-full pl-9 pr-8 py-2 text-xs bg-white border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-[#b22222]"
+                />
+                {attemptSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setAttemptSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    title="Xóa tìm kiếm"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
           <div className="overflow-x-auto">

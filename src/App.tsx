@@ -1,11 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { User, Exam, Question, TestAttempt, Feedback, ExamPeriod, MockExamConfig, GeneralKnowledgeGroup } from './types';
 import {
-  INITIAL_USERS,
   INITIAL_EXAMS,
   INITIAL_QUESTIONS,
-  INITIAL_FEEDBACK,
-  INITIAL_EXAM_PERIODS,
   TARGET_AUDIENCE_SINGLE,
   TARGET_AUDIENCE_GROUP_ITEMS,
   DEFAULT_GENERAL_GROUPS,
@@ -192,7 +189,7 @@ export default function App() {
   });
 
   const [users, setUsers] = useState<User[]>(() => {
-    return safeGetStorageJson<User[]>('aquiz_users', INITIAL_USERS).map(normalizeUser);
+    return safeGetStorageJson<User[]>('aquiz_users', []).map(normalizeUser);
   });
 
   const [deletedAttemptIds, setDeletedAttemptIds] = useState<string[]>(() => {
@@ -206,11 +203,11 @@ export default function App() {
   });
 
   const [feedbacks, setFeedbacks] = useState<Feedback[]>(() => {
-    return safeGetStorageJson<Feedback[]>('aquiz_feedbacks', INITIAL_FEEDBACK);
+    return safeGetStorageJson<Feedback[]>('aquiz_feedbacks', []);
   });
 
   const [examPeriods, setExamPeriods] = useState<ExamPeriod[]>(() => {
-    return safeGetStorageJson<ExamPeriod[]>('aquiz_exam_periods', INITIAL_EXAM_PERIODS);
+    return safeGetStorageJson<ExamPeriod[]>('aquiz_exam_periods', []);
   });
 
   const [audienceOptions, setAudienceOptions] = useState<string[]>(() => {
@@ -264,12 +261,9 @@ export default function App() {
         const seedSnap = await getDoc(seedRef);
 
         if (!seedSnap.exists()) {
-          const [examsSnap, questionsSnap, usersSnap, periodsSnap, fbSnap] = await Promise.all([
+          const [examsSnap, questionsSnap] = await Promise.all([
             getDocs(collection(db, 'exams')),
             getDocs(collection(db, 'questions')),
-            getDocs(collection(db, 'users')),
-            getDocs(collection(db, 'exam_periods')),
-            getDocs(collection(db, 'feedbacks')),
           ]);
 
           const batch = writeBatch(db);
@@ -282,18 +276,6 @@ export default function App() {
           if (questionsSnap.empty) {
             INITIAL_QUESTIONS.forEach((q) => batch.set(doc(db, 'questions', q.id), q));
             if (INITIAL_QUESTIONS.length > 0) hasWrites = true;
-          }
-          if (usersSnap.empty) {
-            INITIAL_USERS.forEach((u) => batch.set(doc(db, 'users', u.id), u));
-            hasWrites = true;
-          }
-          if (periodsSnap.empty) {
-            INITIAL_EXAM_PERIODS.forEach((p) => batch.set(doc(db, 'exam_periods', p.id), p));
-            hasWrites = true;
-          }
-          if (fbSnap.empty) {
-            INITIAL_FEEDBACK.forEach((f) => batch.set(doc(db, 'feedbacks', f.id), f));
-            hasWrites = true;
           }
 
           batch.set(seedRef, { seededAt: new Date().toISOString() });

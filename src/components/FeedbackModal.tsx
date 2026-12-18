@@ -105,7 +105,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               className="flex-1 bg-[#006837] hover:bg-[#00522b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md flex items-center justify-center space-x-1.5"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>Gửi phản hồi</span>
+              <span>Gửi</span>
             </button>
           </div>
         </form>
