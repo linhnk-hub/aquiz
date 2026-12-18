@@ -126,12 +126,49 @@ export const Navbar: React.FC<NavbarProps> = ({
                   >
                     <span className="sm:hidden block">
                       {(() => {
-                        const chars = Array.from(currentUser.fullName || '');
-                        if (chars.length <= 12) return currentUser.fullName;
-                        const lines: string[] = [];
-                        for (let i = 0; i < chars.length; i += 12) {
-                          lines.push(chars.slice(i, i + 12).join(''));
+                        const rawName = (currentUser.fullName || '').trim();
+                        if (Array.from(rawName).length <= 12) return rawName;
+                        const words = rawName.split(/\s+/).filter(Boolean);
+                        if (words.length <= 1) {
+                          const chars = Array.from(rawName);
+                          const chunks: string[] = [];
+                          for (let i = 0; i < chars.length; i += 12) {
+                            chunks.push(chars.slice(i, i + 12).join(''));
+                          }
+                          return chunks.map((line, idx) => (
+                            <span key={idx} className="block whitespace-nowrap">
+                              {line}
+                            </span>
+                          ));
                         }
+
+                        let bestFitK = -1;
+                        let bestBalancedK = 1;
+                        let bestBalancedMax = Infinity;
+
+                        for (let k = 1; k < words.length; k++) {
+                          const l1 = words.slice(0, k).join(' ');
+                          const l2 = words.slice(k).join(' ');
+                          const len1 = Array.from(l1).length;
+                          const len2 = Array.from(l2).length;
+
+                          if (len1 <= 12 && len2 <= 12) {
+                            bestFitK = k;
+                          }
+
+                          const maxLen = Math.max(len1, len2);
+                          if (maxLen < bestBalancedMax || (maxLen === bestBalancedMax && k > bestBalancedK)) {
+                            bestBalancedMax = maxLen;
+                            bestBalancedK = k;
+                          }
+                        }
+
+                        const splitK = bestFitK !== -1 ? bestFitK : bestBalancedK;
+                        const lines = [
+                          words.slice(0, splitK).join(' '),
+                          words.slice(splitK).join(' '),
+                        ];
+
                         return lines.map((line, idx) => (
                           <span key={idx} className="block whitespace-nowrap">
                             {line}
