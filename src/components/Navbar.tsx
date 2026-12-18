@@ -35,16 +35,11 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="flex justify-between h-16 items-center">
           {/* Logo & Title */}
           <div className="flex items-center space-x-2.5 cursor-pointer" onClick={() => handleSelectTab('home')}>
-            <img src="/aquiz_logo.png" alt="AQuiz Logo" className="w-11 h-11 rounded-lg object-cover shrink-0 shadow-sm" />
+            <img src="/aquiz_logo.png" alt="AQuiz Logo" className="w-8 h-8 rounded-lg object-cover shrink-0 shadow-sm" />
             <div>
               <div className="text-xl font-black tracking-tight text-[#b22222] leading-none">
                 AQuiz
               </div>
-              <p className="text-[11px] font-medium tracking-wide mt-0.5">
-                <span className="inline-block w-full text-center bg-[#b22222] text-white border border-[#b22222] rounded p-[1px]">
-                  online
-                </span>
-              </p>
             </div>
           </div>
 

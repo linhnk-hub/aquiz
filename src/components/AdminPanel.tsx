@@ -15,7 +15,7 @@ import {
   TARGET_AUDIENCE_SINGLE,
   TARGET_AUDIENCE_GROUP_LABEL,
 } from '../data/initialData';
-import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil, GripVertical, Layers } from 'lucide-react';
+import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil, GripVertical, Layers, Search, X, ArrowUpDown } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 
 interface AdminPanelProps {
@@ -75,6 +75,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const [showGeneralGroupModal, setShowGeneralGroupModal] = useState(false);
   const [newTopicNames, setNewTopicNames] = useState<Record<string, string>>({});
+
+  // Search & table filter state
+  const [subjectSearch, setSubjectSearch] = useState('');
+  const [userSearch, setUserSearch] = useState('');
+  const [attemptSearch, setAttemptSearch] = useState('');
+  const [attemptColNameFilter, setAttemptColNameFilter] = useState('');
+  const [attemptColExamFilter, setAttemptColExamFilter] = useState('');
+  const [attemptColScoreFilter, setAttemptColScoreFilter] = useState<'all' | 'ge80' | '50to79' | 'lt50'>('all');
+  const [attemptColResultFilter, setAttemptColResultFilter] = useState<'all' | 'passed' | 'failed'>('all');
+  const [attemptSort, setAttemptSort] = useState<{ field: 'name' | 'exam' | 'score' | 'result' | null; dir: 'asc' | 'desc' }>({
+    field: null,
+    dir: 'asc',
+  });
 
   // Mock Exam Setup state
   const [showMockModal, setShowMockModal] = useState(false);
@@ -717,6 +730,141 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       (!effectiveExamId || q.examId === effectiveExamId)
   ).sort((a, b) => (a.stt ?? 0) - (b.stt ?? 0));
 
+  const filteredSubjects = exams.filter((ex) => {
+    const q = subjectSearch.trim().toLowerCase();
+    if (!q) return true;
+    const linkedPeriod = examPeriods.find((p) => p.id === ex.periodId);
+    return (
+      (ex.title || '').toLowerCase().includes(q) ||
+      (ex.code || '').toLowerCase().includes(q) ||
+      (ex.description || '').toLowerCase().includes(q) ||
+      (linkedPeriod?.title || '').toLowerCase().includes(q)
+    );
+  });
+
+  const filteredUsers = users.filter((u) => {
+    const q = userSearch.trim().toLowerCase();
+    if (!q) return true;
+    const roleLabel = u.role === 'admin' ? 'quản trị viên admin' : 'thí sinh user';
+    return (
+      (u.fullName || '').toLowerCase().includes(q) ||
+      (u.email || '').toLowerCase().includes(q) ||
+      (u.phone || '').toLowerCase().includes(q) ||
+      (u.branch || '').toLowerCase().includes(q) ||
+      roleLabel.includes(q)
+    );
+  });
+
+  const resolveAttemptPeriod = (att: TestAttempt) => {
+    const exam = exams.find((e) => e.id === att.examId);
+    let period = examPeriods.find((p) => p.id === exam?.periodId);
+    if (!period && (att.examId.startsWith('mock_') || !exam)) {
+      const titleMatch = (att.examTitle || '').match(/^(.+?)\s*\(([^()]+)\)\s*$/);
+      const parsedAudience = titleMatch ? titleMatch[1].trim().toLowerCase() : '';
+      const parsedSubject = titleMatch ? titleMatch[2].trim().toLowerCase() : '';
+      const matchedSubjectExam = parsedSubject
+        ? exams.find((e) => (e.title || '').trim().toLowerCase() === parsedSubject)
+        : undefined;
+      const matchedMockConfig =
+        mockExamConfigs.find((cfg) => att.examId.startsWith(`mock_${cfg.id}_`)) ||
+        mockExamConfigs.find((cfg) => {
+          const cleanTarget = (cfg.targetAudience || '').replace(/^[+\-]\s*/, '').trim().toLowerCase();
+          const cfgTitle = (cfg.title || '').trim().toLowerCase();
+          return (
+            (cfgTitle && parsedAudience === cfgTitle) ||
+            (cleanTarget && parsedAudience === cleanTarget) ||
+            (matchedSubjectExam &&
+              ((cfg.examIds || []).includes(matchedSubjectExam.id) ||
+                (cfg.specializedGroups || []).some((g) => (g.examIds || []).includes(matchedSubjectExam.id))))
+          );
+        });
+      period =
+        examPeriods.find((p) => p.id === matchedMockConfig?.periodId) ||
+        examPeriods.find((p) => p.type === 'periodic' && !p.title.toLowerCase().includes('ôn tập')) ||
+        examPeriods.find((p) => p.id === matchedSubjectExam?.periodId);
+    }
+    return period;
+  };
+
+  const uniqueAttemptNames = Array.from(
+    new Set(attempts.map((a) => (a.userName || '').trim()).filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b, 'vi'));
+
+  const uniqueAttemptExams = Array.from(
+    new Set(attempts.map((a) => (a.examTitle || '').trim()).filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b, 'vi'));
+
+  const toggleAttemptSort = (field: 'name' | 'exam' | 'score' | 'result') => {
+    setAttemptSort((prev) =>
+      prev.field === field
+        ? { field, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
+        : { field, dir: field === 'score' ? 'desc' : 'asc' }
+    );
+  };
+
+  const hasActiveAttemptFilters =
+    Boolean(attemptSearch.trim()) ||
+    Boolean(attemptColNameFilter) ||
+    Boolean(attemptColExamFilter) ||
+    attemptColScoreFilter !== 'all' ||
+    attemptColResultFilter !== 'all' ||
+    attemptSort.field !== null;
+
+  const resetAttemptFilters = () => {
+    setAttemptSearch('');
+    setAttemptColNameFilter('');
+    setAttemptColExamFilter('');
+    setAttemptColScoreFilter('all');
+    setAttemptColResultFilter('all');
+    setAttemptSort({ field: null, dir: 'asc' });
+  };
+
+  const enrichedAttempts = attempts.map((att) => ({
+    att,
+    period: resolveAttemptPeriod(att),
+  }));
+
+  const filteredAttempts = enrichedAttempts
+    .filter(({ att, period }) => {
+      const q = attemptSearch.trim().toLowerCase();
+      if (q) {
+        const matchesSearch =
+          (att.userName || '').toLowerCase().includes(q) ||
+          (att.userEmail || '').toLowerCase().includes(q) ||
+          (att.examTitle || '').toLowerCase().includes(q) ||
+          (period?.title || '').toLowerCase().includes(q);
+        if (!matchesSearch) return false;
+      }
+      if (attemptColNameFilter && (att.userName || '').trim() !== attemptColNameFilter) {
+        return false;
+      }
+      if (attemptColExamFilter && (att.examTitle || '').trim() !== attemptColExamFilter) {
+        return false;
+      }
+      if (attemptColScoreFilter === 'ge80' && att.score < 80) return false;
+      if (attemptColScoreFilter === '50to79' && (att.score < 50 || att.score >= 80)) return false;
+      if (attemptColScoreFilter === 'lt50' && att.score >= 50) return false;
+      if (attemptColResultFilter === 'passed' && !att.passed) return false;
+      if (attemptColResultFilter === 'failed' && att.passed) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      if (!attemptSort.field) return 0;
+      const mult = attemptSort.dir === 'asc' ? 1 : -1;
+      switch (attemptSort.field) {
+        case 'name':
+          return (a.att.userName || '').localeCompare(b.att.userName || '', 'vi') * mult;
+        case 'exam':
+          return (a.att.examTitle || '').localeCompare(b.att.examTitle || '', 'vi') * mult;
+        case 'score':
+          return (a.att.score - b.att.score) * mult;
+        case 'result':
+          return ((a.att.passed ? 1 : 0) - (b.att.passed ? 1 : 0)) * mult;
+        default:
+          return 0;
+      }
+    });
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
       <HeroBanner
@@ -1041,14 +1189,48 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* TAB 3: SUBJECTS */}
       {activeTab === 'subjects' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
-          <div className="flex justify-between items-center pb-6 border-b border-gray-100">
+          <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 pb-6 border-b border-gray-100">
             <div>
-              <h2 className="text-lg font-black text-gray-900">Danh sách Kiến thức nghiệp vụ ({exams.length})</h2>
+              <h2 className="text-lg font-black text-gray-900">
+                Danh sách Kiến thức nghiệp vụ ({filteredSubjects.length}{subjectSearch.trim() ? `/${exams.length}` : ''})
+              </h2>
             </div>
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <form
+                onSubmit={(e) => e.preventDefault()}
+                className="flex items-center gap-1.5 w-full sm:w-auto"
+              >
+                <div className="relative flex-1 sm:w-60">
+                  <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={subjectSearch}
+                    onChange={(e) => setSubjectSearch(e.target.value)}
+                    placeholder="Tìm tên, mã nghiệp vụ..."
+                    className="w-full pl-9 pr-8 py-2 text-xs bg-white border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-[#b22222]"
+                  />
+                  {subjectSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setSubjectSearch('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      title="Xóa tìm kiếm"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="submit"
+                  className="bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 font-bold px-3.5 py-2 rounded-xl text-xs shadow-xs flex items-center space-x-1.5 shrink-0"
+                >
+                  <Search className="w-3.5 h-3.5 text-[#b22222]" />
+                  <span>Tìm kiếm</span>
+                </button>
+              </form>
               <button
                 onClick={() => openCreateExamModal()}
-                className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
+                className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5 shrink-0"
               >
                 <Plus className="w-4 h-4" />
                 <span>Thêm nghiệp vụ</span>
@@ -1056,14 +1238,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
           </div>
 
-          {exams.length === 0 ? (
+          {filteredSubjects.length === 0 ? (
             <div className="text-center py-10 bg-gray-50 rounded-xl border border-dashed border-gray-300">
               <FileText className="w-10 h-10 text-gray-300 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-gray-600">Chưa có môn thi nào được tạo.</p>
+              <p className="text-sm font-semibold text-gray-600">
+                {exams.length === 0 ? 'Chưa có môn thi nào được tạo.' : 'Không tìm thấy nghiệp vụ phù hợp.'}
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {exams.map((ex) => {
+              {filteredSubjects.map((ex) => {
                 const linkedPeriod = examPeriods.find((p) => p.id === ex.periodId);
                 return (
                   <div
@@ -1164,9 +1348,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setShowGeneralGroupModal(true)}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
+                className="bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 font-bold px-4 py-2 rounded-xl text-xs shadow-sm flex items-center space-x-1.5"
               >
-                <Layers className="w-4 h-4" />
+                <Layers className="w-4 h-4 text-[#b22222]" />
                 <span>Nhóm kiến thức chung</span>
               </button>
               <button
@@ -1462,7 +1646,43 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* TAB 4: USERS */}
       {activeTab === 'users' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
-          <h2 className="text-lg font-black text-gray-900">Quản lý tài khoản ({users.length})</h2>
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 pb-4 border-b border-gray-100">
+            <h2 className="text-lg font-black text-gray-900">
+              Quản lý tài khoản ({filteredUsers.length}{userSearch.trim() ? `/${users.length}` : ''})
+            </h2>
+            <form
+              onSubmit={(e) => e.preventDefault()}
+              className="flex items-center gap-1.5 w-full sm:w-auto"
+            >
+              <div className="relative flex-1 sm:w-64">
+                <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  placeholder="Tìm tên, email, SĐT, IPCAS..."
+                  className="w-full pl-9 pr-8 py-2 text-xs bg-white border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-[#b22222]"
+                />
+                {userSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setUserSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    title="Xóa tìm kiếm"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <button
+                type="submit"
+                className="bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 font-bold px-3.5 py-2 rounded-xl text-xs shadow-xs flex items-center space-x-1.5 shrink-0"
+              >
+                <Search className="w-3.5 h-3.5 text-[#b22222]" />
+                <span>Tìm kiếm</span>
+              </button>
+            </form>
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-50 text-gray-700 uppercase text-xs">
@@ -1476,46 +1696,54 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 font-medium">
-                {users.map((u) => (
-                  <tr key={u.id} className="hover:bg-gray-50">
-                    <td className="p-3.5 font-bold text-gray-900">{u.fullName}</td>
-                    <td className="p-3.5 text-[#006837] font-mono text-xs">{u.email}</td>
-                    <td className="p-3.5 text-gray-600">{u.phone || 'Chưa cập nhật'}</td>
-                    <td className="p-3.5 text-gray-600">{u.branch || 'Chưa cập nhật'}</td>
-                    <td className="p-3.5">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                        u.role === 'admin' ? 'bg-red-100 text-[#b22222]' : 'bg-emerald-100 text-[#006837]'
-                      }`}>
-                        {u.role === 'admin' ? 'Quản trị viên' : 'Thí sinh'}
-                      </span>
-                    </td>
-                    <td className="p-3.5 flex items-center space-x-2">
-                      {(u.email || '').toLowerCase() !== 'linhnguyenkhanh3@agribank.com.vn' ? (
-                        <>
-                          <button
-                            onClick={() => {
-                              const newRole: 'admin' | 'user' = u.role === 'admin' ? 'user' : 'admin';
-                              const updated = users.map(user => user.id === u.id ? { ...user, role: newRole } : user);
-                              onUpdateUsers(updated);
-                            }}
-                            className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-3 py-1.5 rounded-lg border border-gray-300"
-                          >
-                            Đổi quyền ({u.role === 'admin' ? 'Hạ xuống user' : 'Lên admin'})
-                          </button>
-                          <button
-                            onClick={() => onDeleteUser(u.id)}
-                            className="text-gray-400 hover:text-red-600 p-1.5"
-                            title="Xóa người dùng"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </>
-                      ) : (
-                        <span className="text-xs text-gray-500 italic">Quản trị viên gốc</span>
-                      )}
+                {filteredUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="text-center py-8 text-gray-500 text-xs">
+                      Không tìm thấy tài khoản phù hợp.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredUsers.map((u) => (
+                    <tr key={u.id} className="hover:bg-gray-50">
+                      <td className="p-3.5 font-bold text-gray-900">{u.fullName}</td>
+                      <td className="p-3.5 text-[#006837] font-mono text-xs">{u.email}</td>
+                      <td className="p-3.5 text-gray-600">{u.phone || 'Chưa cập nhật'}</td>
+                      <td className="p-3.5 text-gray-600">{u.branch || 'Chưa cập nhật'}</td>
+                      <td className="p-3.5">
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                          u.role === 'admin' ? 'bg-red-100 text-[#b22222]' : 'bg-emerald-100 text-[#006837]'
+                        }`}>
+                          {u.role === 'admin' ? 'Quản trị viên' : 'Thí sinh'}
+                        </span>
+                      </td>
+                      <td className="p-3.5 flex items-center space-x-2">
+                        {(u.email || '').toLowerCase() !== 'linhnguyenkhanh3@agribank.com.vn' ? (
+                          <>
+                            <button
+                              onClick={() => {
+                                const newRole: 'admin' | 'user' = u.role === 'admin' ? 'user' : 'admin';
+                                const updated = users.map(user => user.id === u.id ? { ...user, role: newRole } : user);
+                                onUpdateUsers(updated);
+                              }}
+                              className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-3 py-1.5 rounded-lg border border-gray-300"
+                            >
+                              Đổi quyền ({u.role === 'admin' ? 'Hạ xuống user' : 'Lên admin'})
+                            </button>
+                            <button
+                              onClick={() => onDeleteUser(u.id)}
+                              className="text-gray-400 hover:text-red-600 p-1.5"
+                              title="Xóa người dùng"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </>
+                        ) : (
+                          <span className="text-xs text-gray-500 italic">Quản trị viên gốc</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -1525,92 +1753,202 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* TAB 5: ATTEMPTS */}
       {activeTab === 'attempts' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
-          <h2 className="text-lg font-black text-gray-900">Dữ liệu kết quả thi ({attempts.length})</h2>
+          <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 pb-4 border-b border-gray-100">
+            <h2 className="text-lg font-black text-gray-900">
+              Dữ liệu kết quả thi ({filteredAttempts.length}{hasActiveAttemptFilters ? `/${attempts.length}` : ''})
+            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              {hasActiveAttemptFilters && (
+                <button
+                  type="button"
+                  onClick={resetAttemptFilters}
+                  className="bg-red-50 hover:bg-red-100 text-[#b22222] border border-red-200 font-bold px-3 py-2 rounded-xl text-xs flex items-center space-x-1 shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Xóa bộ lọc</span>
+                </button>
+              )}
+              <form
+                onSubmit={(e) => e.preventDefault()}
+                className="flex items-center gap-1.5 w-full sm:w-auto"
+              >
+                <div className="relative flex-1 sm:w-64">
+                  <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={attemptSearch}
+                    onChange={(e) => setAttemptSearch(e.target.value)}
+                    placeholder="Tìm tên, email, đề thi..."
+                    className="w-full pl-9 pr-8 py-2 text-xs bg-white border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-[#b22222]"
+                  />
+                  {attemptSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setAttemptSearch('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      title="Xóa tìm kiếm"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="submit"
+                  className="bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 font-bold px-3.5 py-2 rounded-xl text-xs shadow-xs flex items-center space-x-1.5 shrink-0"
+                >
+                  <Search className="w-3.5 h-3.5 text-[#b22222]" />
+                  <span>Tìm kiếm</span>
+                </button>
+              </form>
+            </div>
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-50 text-gray-700 uppercase text-xs">
                 <tr>
-                  <th className="p-3.5 rounded-l-xl">Tên tài khoản</th>
-                  <th className="p-3.5">Đề thi</th>
-                  <th className="p-3.5">Điểm số</th>
-                  <th className="p-3.5">Kết quả</th>
-                  <th className="p-3.5">Giờ bắt đầu</th>
-                  <th className="p-3.5">Giờ kết thúc</th>
-                  <th className="p-3.5">Thời gian thi</th>
-                  <th className="p-3.5 rounded-r-xl text-right">Thao tác</th>
+                  <th className="p-3.5 rounded-l-xl align-top min-w-[170px]">
+                    <div className="space-y-1.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleAttemptSort('name')}
+                        className="flex items-center space-x-1 font-bold uppercase hover:text-[#b22222] transition-colors"
+                      >
+                        <span>Tên tài khoản</span>
+                        <ArrowUpDown className={`w-3.5 h-3.5 ${attemptSort.field === 'name' ? 'text-[#b22222]' : 'text-gray-400'}`} />
+                      </button>
+                      <select
+                        value={attemptColNameFilter}
+                        onChange={(e) => setAttemptColNameFilter(e.target.value)}
+                        className="w-full normal-case font-medium text-[11px] bg-white border border-gray-200 rounded-lg px-2 py-1 text-gray-700 outline-none focus:ring-1 focus:ring-[#b22222]"
+                      >
+                        <option value="">Tất cả</option>
+                        {uniqueAttemptNames.map((name) => (
+                          <option key={name} value={name}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </th>
+                  <th className="p-3.5 align-top min-w-[200px]">
+                    <div className="space-y-1.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleAttemptSort('exam')}
+                        className="flex items-center space-x-1 font-bold uppercase hover:text-[#b22222] transition-colors"
+                      >
+                        <span>Đề thi</span>
+                        <ArrowUpDown className={`w-3.5 h-3.5 ${attemptSort.field === 'exam' ? 'text-[#b22222]' : 'text-gray-400'}`} />
+                      </button>
+                      <select
+                        value={attemptColExamFilter}
+                        onChange={(e) => setAttemptColExamFilter(e.target.value)}
+                        className="w-full normal-case font-medium text-[11px] bg-white border border-gray-200 rounded-lg px-2 py-1 text-gray-700 outline-none focus:ring-1 focus:ring-[#b22222]"
+                      >
+                        <option value="">Tất cả</option>
+                        {uniqueAttemptExams.map((title) => (
+                          <option key={title} value={title}>
+                            {title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </th>
+                  <th className="p-3.5 align-top min-w-[125px]">
+                    <div className="space-y-1.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleAttemptSort('score')}
+                        className="flex items-center space-x-1 font-bold uppercase hover:text-[#b22222] transition-colors"
+                      >
+                        <span>Điểm số</span>
+                        <ArrowUpDown className={`w-3.5 h-3.5 ${attemptSort.field === 'score' ? 'text-[#b22222]' : 'text-gray-400'}`} />
+                      </button>
+                      <select
+                        value={attemptColScoreFilter}
+                        onChange={(e) => setAttemptColScoreFilter(e.target.value as 'all' | 'ge80' | '50to79' | 'lt50')}
+                        className="w-full normal-case font-medium text-[11px] bg-white border border-gray-200 rounded-lg px-2 py-1 text-gray-700 outline-none focus:ring-1 focus:ring-[#b22222]"
+                      >
+                        <option value="all">Tất cả</option>
+                        <option value="ge80">Từ 80 trở lên</option>
+                        <option value="50to79">Từ 50 - 79</option>
+                        <option value="lt50">Dưới 50</option>
+                      </select>
+                    </div>
+                  </th>
+                  <th className="p-3.5 align-top min-w-[125px]">
+                    <div className="space-y-1.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleAttemptSort('result')}
+                        className="flex items-center space-x-1 font-bold uppercase hover:text-[#b22222] transition-colors"
+                      >
+                        <span>Kết quả</span>
+                        <ArrowUpDown className={`w-3.5 h-3.5 ${attemptSort.field === 'result' ? 'text-[#b22222]' : 'text-gray-400'}`} />
+                      </button>
+                      <select
+                        value={attemptColResultFilter}
+                        onChange={(e) => setAttemptColResultFilter(e.target.value as 'all' | 'passed' | 'failed')}
+                        className="w-full normal-case font-medium text-[11px] bg-white border border-gray-200 rounded-lg px-2 py-1 text-gray-700 outline-none focus:ring-1 focus:ring-[#b22222]"
+                      >
+                        <option value="all">Tất cả</option>
+                        <option value="passed">Đạt</option>
+                        <option value="failed">Chưa đạt</option>
+                      </select>
+                    </div>
+                  </th>
+                  <th className="p-3.5 align-top whitespace-nowrap">Giờ bắt đầu</th>
+                  <th className="p-3.5 align-top whitespace-nowrap">Giờ kết thúc</th>
+                  <th className="p-3.5 align-top whitespace-nowrap">Thời gian thi</th>
+                  <th className="p-3.5 rounded-r-xl text-right align-top whitespace-nowrap">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 font-medium text-xs">
-                {attempts.length === 0 ? (
+                {filteredAttempts.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="text-center py-8 text-gray-500">Chưa có lượt thi nào trên hệ thống.</td>
+                    <td colSpan={8} className="text-center py-8 text-gray-500">
+                      {attempts.length === 0 ? 'Chưa có lượt thi nào trên hệ thống.' : 'Không tìm thấy kết quả thi phù hợp.'}
+                    </td>
                   </tr>
                 ) : (
-                  attempts.map((att) => {
-                    const exam = exams.find((e) => e.id === att.examId);
-                    let period = examPeriods.find((p) => p.id === exam?.periodId);
-                    if (!period && (att.examId.startsWith('mock_') || !exam)) {
-                      const titleMatch = (att.examTitle || '').match(/^(.+?)\s*\(([^()]+)\)\s*$/);
-                      const parsedAudience = titleMatch ? titleMatch[1].trim().toLowerCase() : '';
-                      const parsedSubject = titleMatch ? titleMatch[2].trim().toLowerCase() : '';
-                      const matchedSubjectExam = parsedSubject
-                        ? exams.find((e) => (e.title || '').trim().toLowerCase() === parsedSubject)
-                        : undefined;
-                      const matchedMockConfig =
-                        mockExamConfigs.find((cfg) => att.examId.startsWith(`mock_${cfg.id}_`)) ||
-                        mockExamConfigs.find((cfg) => {
-                          const cleanTarget = (cfg.targetAudience || '').replace(/^[+\-]\s*/, '').trim().toLowerCase();
-                          const cfgTitle = (cfg.title || '').trim().toLowerCase();
-                          return (
-                            (cfgTitle && parsedAudience === cfgTitle) ||
-                            (cleanTarget && parsedAudience === cleanTarget) ||
-                            (matchedSubjectExam &&
-                              ((cfg.examIds || []).includes(matchedSubjectExam.id) ||
-                                (cfg.specializedGroups || []).some((g) => (g.examIds || []).includes(matchedSubjectExam.id))))
-                          );
-                        });
-                      period =
-                        examPeriods.find((p) => p.id === matchedMockConfig?.periodId) ||
-                        examPeriods.find((p) => p.type === 'periodic' && !p.title.toLowerCase().includes('ôn tập')) ||
-                        examPeriods.find((p) => p.id === matchedSubjectExam?.periodId);
-                    }
-                    return (
-                      <tr key={att.id} className="hover:bg-gray-50">
-                        <td className="p-3.5">
-                          <div className="font-bold text-gray-900">{att.userName}</div>
-                          <div className="text-gray-500 font-mono">{att.userEmail}</div>
-                        </td>
-                        <td className="p-3.5 font-medium text-gray-800">
-                          {period && (
-                            <div className="font-bold text-[#b22222] uppercase tracking-wider mb-0.5">
-                              {period.title}
-                            </div>
-                          )}
-                          {att.examTitle}
-                        </td>
-                        <td className="p-3.5 font-bold text-[#b22222]">{att.score}</td>
-                        <td className="p-3.5">
-                          <span className={`font-bold ${att.passed ? 'text-[#006837]' : 'text-[#b22222]'}`}>
-                            {att.passed ? 'ĐẠT' : 'CHƯA ĐẠT'}
-                          </span>
-                        </td>
-                        <td className="p-3.5 text-gray-600">{att.startedAt ? new Date(att.startedAt).toLocaleString('vi-VN') : '---'}</td>
-                        <td className="p-3.5 text-gray-600">{new Date(att.submittedAt).toLocaleString('vi-VN')}</td>
-                        <td className="p-3.5 text-gray-600">{Math.floor(att.timeSpentSeconds / 60)} phút {att.timeSpentSeconds % 60} giây</td>
-                        <td className="p-3.5 text-right">
-                          {onDeleteAttempt && (
-                            <button
-                              onClick={() => onDeleteAttempt(att.id)}
-                              className="text-gray-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors"
-                              title="Xóa lượt thi"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })
+                  filteredAttempts.map(({ att, period }) => (
+                    <tr key={att.id} className="hover:bg-gray-50">
+                      <td className="p-3.5">
+                        <div className="font-bold text-gray-900">{att.userName}</div>
+                        <div className="text-gray-500 font-mono">{att.userEmail}</div>
+                      </td>
+                      <td className="p-3.5 font-medium text-gray-800">
+                        {period && (
+                          <div className="font-bold text-[#b22222] uppercase tracking-wider mb-0.5">
+                            {period.title}
+                          </div>
+                        )}
+                        {att.examTitle}
+                      </td>
+                      <td className={`p-3.5 font-bold ${att.passed ? 'text-[#006837]' : 'text-[#b22222]'}`}>
+                        {att.score}
+                      </td>
+                      <td className="p-3.5">
+                        <span className={`font-bold ${att.passed ? 'text-[#006837]' : 'text-[#b22222]'}`}>
+                          {att.passed ? 'ĐẠT' : 'CHƯA ĐẠT'}
+                        </span>
+                      </td>
+                      <td className="p-3.5 text-gray-600">{att.startedAt ? new Date(att.startedAt).toLocaleString('vi-VN') : '---'}</td>
+                      <td className="p-3.5 text-gray-600">{new Date(att.submittedAt).toLocaleString('vi-VN')}</td>
+                      <td className="p-3.5 text-gray-600">{Math.floor(att.timeSpentSeconds / 60)} phút {att.timeSpentSeconds % 60} giây</td>
+                      <td className="p-3.5 text-right">
+                        {onDeleteAttempt && (
+                          <button
+                            onClick={() => onDeleteAttempt(att.id)}
+                            className="text-gray-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors"
+                            title="Xóa lượt thi"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
                 )}
               </tbody>
             </table>
