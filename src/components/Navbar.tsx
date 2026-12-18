@@ -118,13 +118,30 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
 
             {currentUser ? (
-              <div className="flex items-center space-x-2 sm:space-x-3 border-l pl-3 border-gray-200">
-                <div className="text-right max-w-[115px] sm:max-w-none">
+              <div className="flex items-center space-x-2 sm:space-x-3 border-l pl-2.5 sm:pl-3 border-gray-200">
+                <div className="text-right shrink-0">
                   <div
-                    className="text-xs sm:text-sm font-bold text-gray-800 cursor-pointer hover:underline truncate"
+                    className="text-xs sm:text-sm font-bold text-gray-800 cursor-pointer hover:underline leading-tight"
                     onClick={onOpenProfile}
                   >
-                    {currentUser.fullName}
+                    <span className="sm:hidden block">
+                      {(() => {
+                        const chars = Array.from(currentUser.fullName || '');
+                        if (chars.length <= 12) return currentUser.fullName;
+                        const lines: string[] = [];
+                        for (let i = 0; i < chars.length; i += 12) {
+                          lines.push(chars.slice(i, i + 12).join(''));
+                        }
+                        return lines.map((line, idx) => (
+                          <span key={idx} className="block whitespace-nowrap">
+                            {line}
+                          </span>
+                        ));
+                      })()}
+                    </span>
+                    <span className="hidden sm:inline whitespace-nowrap">
+                      {currentUser.fullName}
+                    </span>
                   </div>
                 </div>
 

@@ -124,9 +124,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         const existing = await findUserByEmailFromCloudOrLocal(fullEmail);
 
         if (existing) {
+          const trimmedName = fullName.trim().slice(0, 24);
           const syncedUser: User = {
             ...existing,
-            fullName: fullName.trim() || existing.fullName,
+            fullName: trimmedName || existing.fullName,
             phone: phone.trim() || existing.phone,
             branch: branch.trim() || existing.branch,
             role: isAdmin ? 'admin' : existing.role,
@@ -140,7 +141,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         const newUser: User = {
           id: isAdmin ? 'usr_admin' : cred.user.uid,
           email: fullEmail,
-          fullName: fullName.trim(),
+          fullName: fullName.trim().slice(0, 24),
           phone: phone.trim(),
           branch: branch.trim(),
           role: isAdmin ? 'admin' : 'user',
@@ -217,8 +218,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <input
                   type="text"
                   required
+                  maxLength={24}
                   value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  onChange={(e) => setFullName(e.target.value.slice(0, 24))}
                   className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222] outline-none"
                 />
               </div>

@@ -34,7 +34,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     e.preventDefault();
     const updated: User = {
       ...currentUser,
-      fullName: fullName.trim() || currentUser.fullName,
+      fullName: fullName.trim().slice(0, 24) || currentUser.fullName,
       phone: phone.trim(),
       branch: branch.trim(),
     };
@@ -86,8 +86,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <input
                 type="text"
                 required
+                maxLength={24}
                 value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                onChange={(e) => setFullName(e.target.value.slice(0, 24))}
                 className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] outline-none"
               />
             </div>
