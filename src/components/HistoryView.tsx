@@ -1,5 +1,5 @@
 import React from 'react';
-import { TestAttempt, User, Exam, ExamPeriod } from '../types';
+import { TestAttempt, User, Exam, ExamPeriod, MockExamConfig } from '../types';
 import { History, Trash2 } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 
@@ -9,6 +9,7 @@ interface HistoryViewProps {
   onBackToHome: () => void;
   exams: Exam[];
   examPeriods: ExamPeriod[];
+  mockExamConfigs?: MockExamConfig[];
   onDeleteAttempt: (id: string) => void;
 }
 
@@ -18,10 +19,66 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   onBackToHome,
   exams,
   examPeriods,
+  mockExamConfigs = [],
   onDeleteAttempt,
 }) => {
   void onBackToHome;
   const userAttempts = attempts.filter((att) => att.userId === currentUser.id);
+
+  const resolveAttemptDetails = (att: TestAttempt) => {
+    const exam = exams.find((e) => e.id === att.examId);
+    const isMock = att.examId.startsWith('mock_') || !exam;
+
+    if (!isMock && exam) {
+      const period = examPeriods.find((p) => p.id === exam.periodId);
+      return {
+        isMock: false,
+        periodTitle: period?.title || '',
+        subjectTitle: exam.title || att.examTitle,
+        audienceLabel: '',
+      };
+    }
+
+    const titleMatch = (att.examTitle || '').match(/^(.+?)\s*\(([^()]+)\)\s*$/);
+    const parsedAudience = titleMatch ? titleMatch[1].trim() : '';
+    const parsedSubject = titleMatch ? titleMatch[2].trim() : att.examTitle;
+
+    const matchedSubjectExam = exams.find(
+      (e) => e.title.trim().toLowerCase() === parsedSubject.toLowerCase()
+    );
+
+    const matchedMockConfig =
+      mockExamConfigs.find((cfg) => att.examId.startsWith(`mock_${cfg.id}_`)) ||
+      mockExamConfigs.find((cfg) => {
+        const cleanTarget = (cfg.targetAudience || '').replace(/^[+\-]\s*/, '').trim().toLowerCase();
+        const cfgTitle = (cfg.title || '').trim().toLowerCase();
+        const audLower = parsedAudience.toLowerCase();
+        return (
+          (cfgTitle && audLower === cfgTitle) ||
+          (cleanTarget && audLower === cleanTarget) ||
+          (matchedSubjectExam &&
+            ((cfg.examIds || []).includes(matchedSubjectExam.id) ||
+              (cfg.specializedGroups || []).some((g) => (g.examIds || []).includes(matchedSubjectExam.id))))
+        );
+      });
+
+    const period =
+      examPeriods.find((p) => p.id === matchedMockConfig?.periodId) ||
+      examPeriods.find((p) => p.type === 'periodic' && !p.title.toLowerCase().includes('ôn tập')) ||
+      examPeriods.find((p) => p.id === matchedSubjectExam?.periodId);
+
+    const audienceLabel =
+      matchedMockConfig?.title ||
+      (matchedMockConfig?.targetAudience || '').replace(/^[+\-]\s*/, '') ||
+      parsedAudience;
+
+    return {
+      isMock: true,
+      periodTitle: period?.title || '',
+      subjectTitle: parsedSubject,
+      audienceLabel,
+    };
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
@@ -41,40 +98,71 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         ) : (
           <div className="space-y-4">
             {userAttempts.map((att) => {
-              const exam = exams.find((e) => e.id === att.examId);
-              const period = examPeriods.find((p) => p.id === exam?.periodId);
+              const details = resolveAttemptDetails(att);
 
               return (
                 <div
                   key={att.id}
                   className="bg-gray-50 border border-gray-200 rounded-xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-red-200 transition-colors"
                 >
-                  <div className="space-y-1">
-                    {period && (
-                      <div className="text-xs font-bold text-[#b22222] uppercase tracking-wider">
-                        {period.title}
-                      </div>
-                    )}
-                    <div className="flex items-center space-x-2">
-                      <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                        att.passed ? 'bg-emerald-100 text-[#006837]' : 'bg-red-100 text-[#b22222]'
-                      }`}>
+                  <div className="space-y-1.5">
+                    {/* Hàng 1: Nút Đạt / Chưa đạt */}
+                    <div>
+                      <span
+                        className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                          att.passed ? 'bg-emerald-100 text-[#006837]' : 'bg-red-100 text-[#b22222]'
+                        }`}
+                      >
                         {att.passed ? 'ĐẠT' : 'CHƯA ĐẠT'}
                       </span>
-                      <span className="text-xs text-gray-500">
-                        Bắt đầu: {att.startedAt ? new Date(att.startedAt).toLocaleString('vi-VN') : '---'} • Nộp bài: {new Date(att.submittedAt).toLocaleString('vi-VN')}
-                      </span>
                     </div>
-                    <h3 className="text-base font-bold text-gray-900">{att.examTitle}</h3>
+
+                    {/* Hàng 2: Tiêu đề kỳ thi */}
+                    {details.periodTitle && (
+                      <div className="text-xs font-bold text-[#b22222] uppercase tracking-wider">
+                        {details.periodTitle}
+                      </div>
+                    )}
+
+                    {/* Hàng 3 (và 4 nếu là thi thử): Đối tượng + Môn thi */}
+                    {details.isMock ? (
+                      <>
+                        {details.audienceLabel && (
+                          <div className="text-sm font-bold text-gray-900">
+                            Đối tượng: {details.audienceLabel}
+                          </div>
+                        )}
+                        <h3 className="text-base font-bold text-gray-900">
+                          Môn thi: {details.subjectTitle}
+                        </h3>
+                      </>
+                    ) : (
+                      <h3 className="text-base font-bold text-gray-900">{details.subjectTitle}</h3>
+                    )}
+
+                    {/* Thời gian bắt đầu, kết thúc */}
+                    <p className="text-xs text-gray-500">
+                      Bắt đầu: {att.startedAt ? new Date(att.startedAt).toLocaleString('vi-VN') : '---'} • Kết thúc: {new Date(att.submittedAt).toLocaleString('vi-VN')}
+                    </p>
+
+                    {/* Thời gian làm bài */}
                     <p className="text-xs text-gray-600">
-                      Số câu đúng: <b className="text-[#006837]">{att.correctCount}</b> / {att.totalQuestions} • Thời gian: {Math.floor(att.timeSpentSeconds / 60)} phút {att.timeSpentSeconds % 60} giây
+                      Thời gian: {Math.floor(att.timeSpentSeconds / 60)} phút {att.timeSpentSeconds % 60} giây
+                    </p>
+
+                    {/* Số câu đúng */}
+                    <p className="text-xs text-gray-600">
+                      Số câu đúng: <b className="text-[#006837]">{att.correctCount}</b> / {att.totalQuestions}
                     </p>
                   </div>
 
-                  <div className="flex items-center space-x-4 shrink-0">
+                  <div className="flex items-center space-x-4 shrink-0 self-end md:self-center">
                     <div className="text-center md:text-right">
                       <div className="text-xs text-gray-500 font-bold uppercase">Điểm số</div>
-                      <div className="text-3xl font-black text-[#b22222]">{att.score}%</div>
+                      <div className="text-3xl font-black text-[#b22222]">
+                        {att.score}
+                        <span className="text-sm font-bold text-gray-400">/100</span>
+                      </div>
                     </div>
                     <button
                       type="button"

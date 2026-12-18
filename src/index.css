@@ -1,5 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400&display=swap');
 @import "tailwindcss";
+
+@theme {
+  --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
 
 @layer base {
   html, body {
@@ -9,9 +12,8 @@
     -webkit-text-size-adjust: 100%;
   }
 
-  html, body, button, input, select, textarea {
-    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-    font-weight: 400;
+  html, body, button, input, select, textarea, h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }

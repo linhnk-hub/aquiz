@@ -1086,6 +1086,7 @@ export default function App() {
             onBackToHome={() => setActiveTab('home')}
             exams={exams}
             examPeriods={examPeriods}
+            mockExamConfigs={mockExamConfigs}
             onDeleteAttempt={handleDeleteAttempt}
           />
         ) : (

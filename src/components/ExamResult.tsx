@@ -115,13 +115,13 @@ export const ExamResult: React.FC<ExamResultProps> = ({
       </div>
 
       {/* Action / Filter bar */}
-      <div className="bg-white rounded-xl shadow-sm border border-red-100 p-4 flex flex-col md:flex-row justify-between items-center gap-4">
-        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-          <span className="text-xs font-bold text-gray-700">Lọc câu hỏi:</span>
-          <div className="flex flex-wrap gap-1">
+      <div className="bg-white rounded-xl shadow-sm border border-red-100 p-4 flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 md:gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full md:w-auto">
+          <span className="text-xs font-bold text-gray-700 shrink-0">Lọc câu hỏi:</span>
+          <div className="flex flex-nowrap items-center gap-1 sm:gap-1.5 w-full sm:w-auto">
             <button
               onClick={() => setFilter('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+              className={`flex-1 sm:flex-none whitespace-nowrap px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-colors text-center ${
                 filter === 'all' ? 'bg-[#b22222] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
@@ -129,7 +129,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
             </button>
             <button
               onClick={() => setFilter('correct')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+              className={`flex-1 sm:flex-none whitespace-nowrap px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-colors text-center ${
                 filter === 'correct' ? 'bg-[#006837] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
@@ -137,7 +137,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
             </button>
             <button
               onClick={() => setFilter('incorrect')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+              className={`flex-1 sm:flex-none whitespace-nowrap px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-colors text-center ${
                 filter === 'incorrect' ? 'bg-[#b22222] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
@@ -145,7 +145,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
             </button>
             <button
               onClick={() => setFilter('unanswered')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+              className={`flex-1 sm:flex-none whitespace-nowrap px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-colors text-center ${
                 filter === 'unanswered' ? 'bg-amber-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
@@ -156,7 +156,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
 
         <button
           onClick={onBackToHome}
-          className="bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-4 py-2 rounded-xl text-xs flex items-center space-x-2 transition-colors shrink-0"
+          className="bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-4 py-2 rounded-xl text-xs flex items-center justify-center space-x-2 transition-colors shrink-0 self-end md:self-auto"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Về trang chủ</span>
@@ -212,30 +212,31 @@ export const ExamResult: React.FC<ExamResultProps> = ({
               <h3 className="text-base font-bold text-gray-900 leading-relaxed">{q.question}</h3>
 
               {/* Options */}
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {q.options.map((opt, optIdx) => {
                   const optLetter = ['A', 'B', 'C', 'D'][optIdx];
                   const isUserSelection = userAns === optIdx;
                   const isRightAnswer = optIdx === q.correctAnswer;
 
-                  let optClass = 'bg-gray-50 border-gray-200 text-gray-700';
+                  let optClass = 'bg-gray-50/50 border-gray-200 text-gray-800';
+                  let badgeClass = 'bg-white border border-gray-300 text-gray-600';
                   if (isRightAnswer) {
-                    optClass = 'bg-emerald-50 border-emerald-300 text-[#006837] font-bold';
+                    optClass = 'bg-emerald-50 border-emerald-400 text-[#006837] font-bold';
+                    badgeClass = 'bg-[#006837] text-white';
                   } else if (isUserSelection && !isCorrect) {
                     optClass = 'bg-red-50 border-red-300 text-[#b22222] font-bold';
+                    badgeClass = 'bg-[#b22222] text-white';
                   }
 
                   return (
                     <div
                       key={optIdx}
-                      className={`p-3 rounded-xl border text-sm flex items-center justify-between ${optClass}`}
+                      className={`w-full text-left p-4 rounded-xl border flex items-start space-x-3.5 ${optClass}`}
                     >
-                      <div className="flex items-center space-x-3">
-                        <span className="w-6 h-6 rounded bg-white border border-gray-300 flex items-center justify-center font-bold text-xs">
-                          {optLetter}
-                        </span>
-                        <span>{opt}</span>
-                      </div>
+                      <span className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${badgeClass}`}>
+                        {optLetter}
+                      </span>
+                      <span className="text-sm font-medium leading-relaxed pt-0.5">{opt}</span>
                     </div>
                   );
                 })}

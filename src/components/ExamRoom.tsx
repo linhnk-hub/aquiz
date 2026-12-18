@@ -234,7 +234,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
           </div>
 
           {/* Navigation Bottom Buttons */}
-          <div className="flex justify-between items-center pt-8 mt-8 border-t border-gray-100">
+          <div className="flex justify-between items-center gap-2 pt-8 mt-8 border-t border-gray-100">
             <button
               onClick={() => {
                 setCurrentIndex((prev) => {
@@ -244,15 +244,20 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
                 });
               }}
               disabled={currentIndex === 0}
-              className="px-3.5 py-2 border border-gray-300 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center space-x-1"
+              className="shrink-0 px-3.5 py-2 border border-gray-300 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center space-x-1"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>Câu trước</span>
             </button>
 
-            <span className="text-xs text-gray-500 font-medium">
-              Đã trả lời: <b className="text-[#006837]">{answeredCount}</b> / {examQuestions.length}
-            </span>
+            <div className="flex flex-col sm:flex-row items-center justify-center text-center text-xs text-gray-500 font-medium leading-tight gap-0.5 sm:gap-1">
+              <span>
+                Đã trả lời<span className="hidden sm:inline">:</span>
+              </span>
+              <span>
+                <b className="text-[#006837]">{answeredCount}</b> / {examQuestions.length}
+              </span>
+            </div>
 
             <button
               onClick={() => {
@@ -263,7 +268,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
                 });
               }}
               disabled={currentIndex === examQuestions.length - 1}
-              className="px-3.5 py-2 bg-[#b22222] hover:bg-[#991b1b] text-white rounded-xl text-xs font-bold shadow-sm disabled:opacity-40 disabled:cursor-not-allowed flex items-center space-x-1"
+              className="shrink-0 px-3.5 py-2 bg-[#b22222] hover:bg-[#991b1b] text-white rounded-xl text-xs font-bold shadow-sm disabled:opacity-40 disabled:cursor-not-allowed flex items-center space-x-1"
             >
               <span>Câu tiếp</span>
               <ChevronRight className="w-4 h-4" />
