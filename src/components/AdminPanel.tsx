@@ -136,6 +136,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [mockAudience, setMockAudience] = useState(audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
   const [mockGeneralExamIds, setMockGeneralExamIds] = useState<string[]>([]);
   const [mockSubGroups, setMockSubGroups] = useState<MockSpecializedGroup[]>([]);
+  const [mockGroupExamOrders, setMockGroupExamOrders] = useState<Record<string, string[]>>({});
+  const [draggedMockSubject, setDraggedMockSubject] = useState<{ subGroupId: string; examId: string } | null>(null);
+  const [dragOverMockSubject, setDragOverMockSubject] = useState<{ subGroupId: string; examId?: string } | null>(null);
 
   const mockAudienceChoices = Array.from(
     new Set([...audienceOptions, TARGET_AUDIENCE_GROUP_LABEL])
@@ -163,6 +166,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const defaultSpecIds = exams.filter((e) => !e.isGeneral && !e.isHiddenInMock).map((e) => e.id);
     const defaultGroupIdx = generalGroups.length > 1 ? 1 : 0;
     setMockSubGroups([createDefaultSubGroup(defaultGroupIdx, defaultSpecIds)]);
+    setMockGroupExamOrders({});
+    setDraggedMockSubject(null);
+    setDragOverMockSubject(null);
     setShowMockModal(true);
   };
 
@@ -200,6 +206,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         },
       ]);
     }
+    setMockGroupExamOrders({});
+    setDraggedMockSubject(null);
+    setDragOverMockSubject(null);
     setShowMockModal(true);
   };
 
@@ -232,18 +241,130 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     );
   };
 
+  const getOrderedSpecializedExams = (sg: MockSpecializedGroup): Exam[] => {
+    const allSpec = exams.filter((ex) => !ex.isGeneral && !ex.isHiddenInMock);
+    const byId = new Map(allSpec.map((ex) => [ex.id, ex]));
+    const savedOrder = mockGroupExamOrders[sg.id];
+    const baseOrder =
+      savedOrder && savedOrder.length > 0
+        ? savedOrder
+        : [...sg.examIds, ...allSpec.map((ex) => ex.id)];
+    const seen = new Set<string>();
+    const ordered: Exam[] = [];
+    baseOrder.forEach((id) => {
+      if (!seen.has(id) && byId.has(id)) {
+        seen.add(id);
+        ordered.push(byId.get(id)!);
+      }
+    });
+    allSpec.forEach((ex) => {
+      if (!seen.has(ex.id)) {
+        seen.add(ex.id);
+        ordered.push(ex);
+      }
+    });
+    return ordered;
+  };
+
   const handleToggleExamInSubGroup = (subGroupId: string, examId: string, checked: boolean) => {
     setMockSubGroups((prev) =>
       prev.map((sg) => {
         if (sg.id === subGroupId) {
-          const nextIds = checked
-            ? Array.from(new Set([...sg.examIds, examId]))
-            : sg.examIds.filter((id) => id !== examId);
+          const orderedIds = getOrderedSpecializedExams(sg).map((ex) => ex.id);
+          const nextSet = new Set(
+            checked ? [...sg.examIds, examId] : sg.examIds.filter((id) => id !== examId)
+          );
+          const nextIds = orderedIds.filter((id) => nextSet.has(id));
           return { ...sg, examIds: nextIds };
         }
         // Ensure a specialized subject is assigned to at most one general group inside the same mock exam
         if (checked && sg.examIds.includes(examId)) {
           return { ...sg, examIds: sg.examIds.filter((id) => id !== examId) };
+        }
+        return sg;
+      })
+    );
+  };
+
+  const handleMockSubjectDragStart = (e: React.DragEvent, subGroupId: string, examId: string) => {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', JSON.stringify({ subGroupId, examId }));
+    setDraggedMockSubject({ subGroupId, examId });
+  };
+
+  const handleMockSubjectDragOver = (e: React.DragEvent, subGroupId: string, examId?: string) => {
+    e.preventDefault();
+    if (dragOverMockSubject?.subGroupId !== subGroupId || dragOverMockSubject?.examId !== examId) {
+      setDragOverMockSubject({ subGroupId, examId });
+    }
+  };
+
+  const handleMockSubjectDrop = (e: React.DragEvent, targetSubGroupId: string, targetExamId?: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    let source = draggedMockSubject;
+    if (!source) {
+      try {
+        const parsed = JSON.parse(e.dataTransfer.getData('text/plain'));
+        if (parsed && parsed.subGroupId && parsed.examId) {
+          source = { subGroupId: String(parsed.subGroupId), examId: String(parsed.examId) };
+        }
+      } catch {
+        // Ignore invalid payload
+      }
+    }
+
+    setDraggedMockSubject(null);
+    setDragOverMockSubject(null);
+
+    if (!source) return;
+    const { subGroupId: sourceSubGroupId, examId: sourceExamId } = source;
+    const targetGroup = mockSubGroups.find((g) => g.id === targetSubGroupId);
+    if (!targetGroup) return;
+
+    const currentOrder = getOrderedSpecializedExams(targetGroup).map((ex) => ex.id);
+
+    if (sourceSubGroupId === targetSubGroupId) {
+      if (!targetExamId || sourceExamId === targetExamId) return;
+      const oldIdx = currentOrder.indexOf(sourceExamId);
+      const newIdx = currentOrder.indexOf(targetExamId);
+      if (oldIdx === -1 || newIdx === -1) return;
+
+      const nextOrder = [...currentOrder];
+      const [moved] = nextOrder.splice(oldIdx, 1);
+      nextOrder.splice(newIdx, 0, moved);
+
+      setMockGroupExamOrders((prev) => ({ ...prev, [targetSubGroupId]: nextOrder }));
+      setMockSubGroups((prev) =>
+        prev.map((sg) => {
+          if (sg.id !== targetSubGroupId) return sg;
+          const selectedSet = new Set(sg.examIds);
+          return { ...sg, examIds: nextOrder.filter((id) => selectedSet.has(id)) };
+        })
+      );
+      return;
+    }
+
+    // Moving a subject across groups: assign it to target group at target position and unassign from source group
+    const filteredOrder = currentOrder.filter((id) => id !== sourceExamId);
+    let insertIdx = targetExamId ? filteredOrder.indexOf(targetExamId) : targetGroup.examIds.length;
+    if (insertIdx === -1) insertIdx = targetGroup.examIds.length;
+    const nextTargetOrder = [...filteredOrder];
+    nextTargetOrder.splice(insertIdx, 0, sourceExamId);
+
+    setMockGroupExamOrders((prev) => ({ ...prev, [targetSubGroupId]: nextTargetOrder }));
+    setMockSubGroups((prev) =>
+      prev.map((sg) => {
+        if (sg.id === sourceSubGroupId) {
+          return { ...sg, examIds: sg.examIds.filter((id) => id !== sourceExamId) };
+        }
+        if (sg.id === targetSubGroupId) {
+          const nextSet = new Set([...sg.examIds, sourceExamId]);
+          return { ...sg, examIds: nextTargetOrder.filter((id) => nextSet.has(id)) };
+        }
+        if (sg.examIds.includes(sourceExamId)) {
+          return { ...sg, examIds: sg.examIds.filter((id) => id !== sourceExamId) };
         }
         return sg;
       })
@@ -1541,7 +1662,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     const activeGeneral = generalGroups.find((g) => g.id === sg.generalGroupId);
                     const displayTopics = activeGeneral?.topicsBreakdown || sg.generalTopicsBreakdown || {};
                     const displayGeneralCount = activeGeneral?.generalQuestions ?? sg.generalQuestions;
-                    const specializedList = exams.filter((ex) => !ex.isGeneral && !ex.isHiddenInMock);
+                    const specializedList = getOrderedSpecializedExams(sg);
 
                     return (
                       <div key={sg.id} className="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-3">
@@ -1596,10 +1717,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         </div>
 
                         <div>
-                          <label className="block text-xs font-bold text-gray-700 mb-1.5">
-                            Chọn các môn nghiệp vụ áp dụng nhóm kiến thức chung này
-                          </label>
-                          <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                          <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+                            <label className="block text-xs font-bold text-gray-700">
+                              Chọn các môn nghiệp vụ áp dụng nhóm kiến thức chung này
+                            </label>
+                            <span className="text-[11px] text-gray-500 font-medium">
+                              Kéo thả để sắp xếp{mockSubGroups.length > 1 ? ' hoặc chuyển nhóm' : ''}
+                            </span>
+                          </div>
+                          <div
+                            onDragOver={(e) => handleMockSubjectDragOver(e, sg.id)}
+                            onDrop={(e) => handleMockSubjectDrop(e, sg.id)}
+                            className={`space-y-1.5 max-h-56 overflow-y-auto pr-1 rounded-lg transition-colors ${
+                              dragOverMockSubject?.subGroupId === sg.id && !dragOverMockSubject?.examId
+                                ? 'bg-red-50/40 ring-1 ring-[#b22222]/40'
+                                : ''
+                            }`}
+                          >
                             {specializedList.length === 0 ? (
                               <div className="text-center py-3 text-xs text-gray-500 bg-white rounded-lg border border-gray-200">
                                 Chưa có môn nghiệp vụ nào. Vui lòng tạo môn thi trong mục Kiến thức nghiệp vụ.
@@ -1610,20 +1744,49 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 const otherIdx = mockSubGroups.findIndex(
                                   (other) => other.id !== sg.id && other.examIds.includes(ex.id)
                                 );
+                                const isDragging =
+                                  draggedMockSubject?.subGroupId === sg.id &&
+                                  draggedMockSubject?.examId === ex.id;
+                                const isDragOver =
+                                  dragOverMockSubject?.subGroupId === sg.id &&
+                                  dragOverMockSubject?.examId === ex.id &&
+                                  !isDragging;
                                 return (
                                   <div
                                     key={ex.id}
-                                    className="bg-white px-3 py-2 rounded-lg border border-gray-200 flex items-center justify-between gap-2"
+                                    draggable={true}
+                                    onDragStart={(e) => handleMockSubjectDragStart(e, sg.id, ex.id)}
+                                    onDragOver={(e) => handleMockSubjectDragOver(e, sg.id, ex.id)}
+                                    onDrop={(e) => handleMockSubjectDrop(e, sg.id, ex.id)}
+                                    onDragEnd={() => {
+                                      setDraggedMockSubject(null);
+                                      setDragOverMockSubject(null);
+                                    }}
+                                    className={`bg-white px-3 py-2 rounded-lg border flex items-center justify-between gap-2 cursor-move transition-all duration-150 ${
+                                      isDragging
+                                        ? 'opacity-40 scale-[0.98] border-dashed border-[#b22222]'
+                                        : isDragOver
+                                        ? 'border-2 border-[#b22222] bg-red-50/40 shadow-sm'
+                                        : 'border-gray-200 hover:border-gray-300'
+                                    }`}
                                   >
-                                    <label className="flex items-center space-x-2 text-xs font-bold text-gray-800 cursor-pointer flex-1">
-                                      <input
-                                        type="checkbox"
-                                        checked={isChecked}
-                                        onChange={(e) => handleToggleExamInSubGroup(sg.id, ex.id, e.target.checked)}
-                                        className="rounded text-[#b22222] focus:ring-[#b22222]"
-                                      />
-                                      <span className="truncate">{ex.title}</span>
-                                    </label>
+                                    <div className="flex items-center space-x-2 flex-1 min-w-0">
+                                      <span
+                                        className="text-gray-400 hover:text-gray-600 cursor-grab active:cursor-grabbing shrink-0"
+                                        title="Kéo thả để di chuyển nghiệp vụ"
+                                      >
+                                        <GripVertical className="w-4 h-4" />
+                                      </span>
+                                      <label className="flex items-center space-x-2 text-xs font-bold text-gray-800 cursor-pointer flex-1 min-w-0">
+                                        <input
+                                          type="checkbox"
+                                          checked={isChecked}
+                                          onChange={(e) => handleToggleExamInSubGroup(sg.id, ex.id, e.target.checked)}
+                                          className="rounded text-[#b22222] focus:ring-[#b22222] shrink-0"
+                                        />
+                                        <span className="truncate">{ex.title}</span>
+                                      </label>
+                                    </div>
                                     {otherIdx >= 0 && (
                                       <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded shrink-0">
                                         Đang ở Nhóm {otherIdx + 1}
