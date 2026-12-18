@@ -1,5 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300&display=swap');
 @import "tailwindcss";
-@import url('https://googleapis.com');
 
 @layer base {
   html, body {
@@ -11,8 +11,8 @@
 
   html, body, button, input, select, textarea {
     font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    font-weight: 300;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 }
-
