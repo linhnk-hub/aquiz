@@ -750,7 +750,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <FileText className="w-4 h-4" />
-          <span>Kiến thức nghiệp vụ ({exams.length})</span>
+          <span>Nghiệp vụ ({exams.length})</span>
         </button>
         <button
           onClick={() => setActiveTab('mock')}
@@ -1525,7 +1525,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* TAB 5: ATTEMPTS */}
       {activeTab === 'attempts' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
-          <h2 className="text-lg font-black text-gray-900">Lịch sử Kết quả Thi ({attempts.length})</h2>
+          <h2 className="text-lg font-black text-gray-900">Dữ liệu kết quả thi ({attempts.length})</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-50 text-gray-700 uppercase text-xs">

@@ -146,7 +146,7 @@ export const Home: React.FC<HomeProps> = ({
       <div>
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-black text-gray-800">
-            Danh sách kiến thức nghiệp vụ ({filteredExams.length})
+            Danh sách nghiệp vụ ({filteredExams.length})
           </h2>
         </div>
 
