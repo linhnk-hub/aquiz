@@ -21,6 +21,7 @@ import { ExamConfigModal } from './components/ExamConfigModal';
 import { ExamResult } from './components/ExamResult';
 import { AdminPanel } from './components/AdminPanel';
 import { HistoryView } from './components/HistoryView';
+import { findMatchingExamByTopic } from './utils/generalTopicMatcher';
 import { db, auth } from './firebase/firebase';
 import { signOut } from 'firebase/auth';
 import {
@@ -720,6 +721,7 @@ export default function App() {
       config.generalExamIds && config.generalExamIds.length > 0
         ? config.generalExamIds
         : exams.filter((e) => e.isGeneral).map((e) => e.id);
+    const generalExamsPool = exams.filter((e) => generalExamIds.includes(e.id));
     const generalQuestions = questions.filter((q) => generalExamIds.includes(q.examId));
 
     const pickedGen: Question[] = [];
@@ -728,14 +730,24 @@ export default function App() {
     if (topicsBreakdown && Object.keys(topicsBreakdown).length > 0) {
       Object.entries(topicsBreakdown).forEach(([topic, count]) => {
         if (pickedGen.length >= genTargetCount || !count || count <= 0) return;
-        const normTopic = topic.toLowerCase().trim();
-        const matchingPool = generalQuestions
-          .filter((q) => !usedGenIds.has(q.id))
-          .filter((q) => {
-            const cat = (q.category || '').toLowerCase().trim();
-            return cat && (cat === normTopic || cat.includes(normTopic) || normTopic.includes(cat));
-          })
-          .sort(() => 0.5 - Math.random());
+        const matchedGeneralExam = findMatchingExamByTopic(topic, generalExamsPool);
+        let matchingPool: Question[] = [];
+
+        if (matchedGeneralExam) {
+          matchingPool = generalQuestions
+            .filter((q) => !usedGenIds.has(q.id) && q.examId === matchedGeneralExam.id)
+            .sort(() => 0.5 - Math.random());
+        } else {
+          const normTopic = topic.toLowerCase().trim();
+          matchingPool = generalQuestions
+            .filter((q) => !usedGenIds.has(q.id))
+            .filter((q) => {
+              const cat = (q.category || '').toLowerCase().trim();
+              return cat && (cat === normTopic || cat.includes(normTopic) || normTopic.includes(cat));
+            })
+            .sort(() => 0.5 - Math.random());
+        }
+
         const take = Math.min(count, genTargetCount - pickedGen.length, matchingPool.length);
         for (let i = 0; i < take; i++) {
           pickedGen.push(matchingPool[i]);
@@ -1114,6 +1126,7 @@ export default function App() {
         <ExamConfigModal
           exam={configExam}
           allQuestions={questions}
+          examPeriods={examPeriods}
           onStartConfiguredExam={(cfgQuestions, timeLimit, showCorrect) => {
             setActiveCustomQuestions(cfgQuestions);
             setActiveCustomTimeLimit(timeLimit);

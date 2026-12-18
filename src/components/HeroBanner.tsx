@@ -1,7 +1,7 @@
 import React, { useId } from 'react';
 
 interface HeroBannerProps {
-  title: string;
+  title: React.ReactNode;
   subtitle?: string;
   badge?: React.ReactNode;
   actions?: React.ReactNode;

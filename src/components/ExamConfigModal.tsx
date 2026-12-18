@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Exam, Question } from '../types';
+import { Exam, Question, ExamPeriod } from '../types';
 import { Play, X } from 'lucide-react';
 
 interface ExamConfigModalProps {
   exam: Exam;
   allQuestions: Question[];
+  examPeriods?: ExamPeriod[];
   onStartConfiguredExam: (configuredQuestions: Question[], timeLimitMinutes: number, showCorrectOnSelect: boolean) => void;
   onClose: () => void;
 }
@@ -12,9 +13,12 @@ interface ExamConfigModalProps {
 export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
   exam,
   allQuestions,
+  examPeriods = [],
   onStartConfiguredExam,
   onClose,
 }) => {
+  const linkedPeriod = examPeriods.find((p) => p.id === exam.periodId);
+  const periodLabel = linkedPeriod?.title || 'Ôn tập thi nghiệp vụ 2026 - Đợt 1';
   const examPool = allQuestions.filter((q) => q.examId === exam.id);
   const totalAvailable = examPool.length > 0 ? examPool.length : (exam.totalQuestions || 100);
 
@@ -86,7 +90,7 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
       <div className="bg-white rounded-2xl shadow-2xl border border-red-100 max-w-lg w-full overflow-hidden max-h-[92vh] overflow-y-auto">
         <div className="bg-gradient-to-r from-[#8b0000] via-[#b22222] to-[#991b1b] p-6 text-white flex justify-between items-center relative">
           <div className="space-y-1">
-            <span className="bg-white/20 px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider">Cấu hình bài thi</span>
+            <span className="bg-white/20 px-2.5 py-0.5 rounded text-xs font-bold tracking-wider">{periodLabel}</span>
             <h2 className="text-lg font-black">{exam.title}</h2>
           </div>
           <button
@@ -100,7 +104,7 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
         <div className="p-6 space-y-6">
           {/* Section 1: Question & Answer Shuffling */}
           <div className="space-y-3">
-            <label className="block text-xs font-black text-gray-800 tracking-wider">Tùy chọn hiển thị:</label>
+            <label className="block text-xs font-black text-gray-800 tracking-wider">TÙY CHỌN HIỂN THỊ</label>
             <div className="space-y-2.5 bg-gray-50 p-4 rounded-xl border border-gray-200">
               <label className="flex items-center space-x-3 text-xs font-bold text-gray-700 cursor-pointer">
                 <input

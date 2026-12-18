@@ -134,6 +134,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
   const isAnswered = (qId: string) => answers[qId] !== undefined && answers[qId] !== null;
   const answeredCount = examQuestions.filter((q) => isAnswered(q.id)).length;
   const linkedPeriod = examPeriods.find((p) => p.id === exam.periodId);
+  const isMockExam = exam.id.startsWith('mock_');
   const audienceDisplay = exam.audienceLabel || (exam.targetAudience || '').replace(/^[+\-]\s*/, '');
   const subjectDisplay = exam.subjectTitle || exam.title;
 
@@ -147,11 +148,13 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
               {linkedPeriod ? linkedPeriod.title : exam.code}
             </span>
           )}
-          <div className="text-xs sm:text-sm font-semibold text-gray-600 pt-0.5">
-            Đối tượng: <span className="font-bold text-gray-800">{audienceDisplay}</span>
-          </div>
-          <h1 className="text-xs sm:text-sm font-semibold text-gray-600">
-            Môn thi: <span className="font-bold text-gray-900">{subjectDisplay}</span>
+          {isMockExam && audienceDisplay && (
+            <div className="text-xs sm:text-sm font-semibold text-gray-600 pt-0.5">
+              Đối tượng: <span className="font-bold text-gray-800">{audienceDisplay}</span>
+            </div>
+          )}
+          <h1 className="text-xs sm:text-sm font-semibold text-gray-600 pt-0.5">
+            Nghiệp vụ: <span className="font-bold text-gray-900">{subjectDisplay}</span>
           </h1>
         </div>
 

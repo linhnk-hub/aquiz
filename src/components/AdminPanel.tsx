@@ -11,6 +11,7 @@ import {
   GeneralKnowledgeGroup,
 } from '../types';
 import { parseExcelToQuestions } from '../utils/excelHelper';
+import { checkGeneralTopicLink, normalizeGeneralTopicLabel } from '../utils/generalTopicMatcher';
 import {
   TARGET_AUDIENCE_SINGLE,
   TARGET_AUDIENCE_GROUP_LABEL,
@@ -75,6 +76,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const [showGeneralGroupModal, setShowGeneralGroupModal] = useState(false);
   const [newTopicNames, setNewTopicNames] = useState<Record<string, string>>({});
+  const [showTopicCheckReport, setShowTopicCheckReport] = useState(false);
 
   // Search & table filter state
   const [subjectSearch, setSubjectSearch] = useState('');
@@ -2342,165 +2344,323 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       )}
 
       {/* General Knowledge Groups Modal */}
-      {showGeneralGroupModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-emerald-100 p-6 space-y-5 max-h-[92vh] overflow-y-auto">
-            <div className="flex justify-between items-center pb-4 border-b border-gray-100">
-              <h3 className="text-lg font-black text-gray-900 flex items-center space-x-2">
-                <Layers className="w-5 h-5 text-emerald-600" />
-                <span>Quản lý Nhóm kiến thức chung</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowGeneralGroupModal(false)}
-                className="text-gray-400 hover:text-gray-600 font-bold text-lg"
-              >
-                ✕
-              </button>
-            </div>
+      {showGeneralGroupModal && (() => {
+        const generalSubjects = exams.filter((e) => Boolean(e.isGeneral));
+        const groupChecks = generalGroups.map((grp) => {
+          const entries = Object.entries(grp.topicsBreakdown || {});
+          const results = entries.map(([topic, count]) =>
+            checkGeneralTopicLink(topic, Number(count) || 0, exams, questions)
+          );
+          const allocatedTotal = entries.reduce((sum, [, count]) => sum + (Number(count) || 0), 0);
+          const okCount = results.filter((r) => r.status === 'ok').length;
+          return {
+            grp,
+            entries,
+            results,
+            allocatedTotal,
+            okCount,
+          };
+        });
 
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <p className="text-xs text-gray-600">
-                  Cấu hình các nhóm Kiến thức chung (Mẫu A, B, C...) để gán cho từng nhóm nghiệp vụ trong kỳ thi thử.
-                </p>
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-emerald-100 p-6 space-y-5 max-h-[92vh] overflow-y-auto">
+              <div className="flex justify-between items-center pb-4 border-b border-gray-100">
+                <h3 className="text-lg font-black text-gray-900 flex items-center space-x-2">
+                  <Layers className="w-5 h-5 text-emerald-600" />
+                  <span>Quản lý Nhóm kiến thức chung</span>
+                </h3>
                 <button
                   type="button"
-                  onClick={() => {
-                    const newGrp: GeneralKnowledgeGroup = {
-                      id: `group_${Date.now()}`,
-                      name: `Nhóm kiến thức chung ${generalGroups.length + 1}`,
-                      generalQuestions: 25,
-                      topicsBreakdown: {
-                        'Mô hình tổ chức, điều lệ, văn hóa': 5,
-                        'Sản phẩm dịch vụ': 5,
-                        'Nội quy lao động': 5,
-                        'Pháp luật liên quan đến hoạt động ngân hàng': 5,
-                        'Chuyển đổi số': 5,
-                      },
-                    };
-                    onUpdateGeneralGroups([...generalGroups, newGrp]);
-                  }}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center space-x-1 shrink-0"
+                  onClick={() => setShowGeneralGroupModal(false)}
+                  className="text-gray-400 hover:text-gray-600 font-bold text-lg"
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Thêm nhóm mới</span>
+                  ✕
                 </button>
               </div>
 
               <div className="space-y-4">
-                {generalGroups.map((grp) => (
-                  <div key={grp.id} className="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-3">
-                    <div className="flex justify-between items-center gap-2 flex-wrap">
-                      <input
-                        type="text"
-                        value={grp.name}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          onUpdateGeneralGroups(generalGroups.map(g => g.id === grp.id ? { ...g, name: val } : g));
-                        }}
-                        className="font-bold text-sm bg-white px-3 py-1.5 border border-gray-300 rounded-lg flex-1 min-w-[200px] outline-none focus:ring-2 focus:ring-emerald-600"
-                      />
-                      <div className="flex items-center space-x-2">
-                        <span className="text-xs font-bold text-gray-700">Tổng số câu:</span>
-                        <input
-                          type="number"
-                          value={grp.generalQuestions}
-                          onChange={(e) => {
-                            const val = Math.max(0, Number(e.target.value) || 0);
-                            onUpdateGeneralGroups(generalGroups.map(g => g.id === grp.id ? { ...g, generalQuestions: val } : g));
-                          }}
-                          className="w-16 px-2 py-1 text-xs border border-gray-300 rounded text-center font-bold bg-white"
-                        />
-                        {generalGroups.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (confirm(`Xóa nhóm "${grp.name}"?`)) {
-                                onUpdateGeneralGroups(generalGroups.filter(g => g.id !== grp.id));
-                              }
-                            }}
-                            className="text-gray-400 hover:text-red-600 p-1"
-                            title="Xóa nhóm"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setShowTopicCheckReport((prev) => !prev)}
+                    className="bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 font-bold px-3 py-1.5 rounded-lg text-xs flex items-center space-x-1.5 shadow-xs shrink-0"
+                  >
+                    <CheckCircle className="w-3.5 h-3.5 text-[#006837]" />
+                    <span>{showTopicCheckReport ? 'Ẩn kết quả kiểm tra' : 'Kiểm tra gán nghiệp vụ & số câu'}</span>
+                  </button>
 
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const newGrp: GeneralKnowledgeGroup = {
+                        id: `group_${Date.now()}`,
+                        name: `Nhóm kiến thức chung ${generalGroups.length + 1}`,
+                        generalQuestions: 25,
+                        topicsBreakdown: {
+                          'Mô hình tổ chức, điều lệ, văn hóa': 5,
+                          'Sản phẩm dịch vụ': 5,
+                          'Nội quy lao động': 5,
+                          'Pháp luật liên quan đến hoạt động ngân hàng': 5,
+                          'Chuyển đổi số': 5,
+                        },
+                      };
+                      onUpdateGeneralGroups([...generalGroups, newGrp]);
+                    }}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center space-x-1 shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Thêm nhóm mới</span>
+                  </button>
+                </div>
+
+                {showTopicCheckReport && (
+                  <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3 text-xs">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="font-black text-gray-900">
+                        Kết quả đối chiếu với nghiệp vụ Kiến thức chung ({generalSubjects.length} môn KTC hiện có)
+                      </span>
+                    </div>
                     <div className="space-y-2">
-                      <p className="text-[11px] font-bold text-gray-600 uppercase">Phân bổ chủ đề &amp; số câu:</p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {Object.entries(grp.topicsBreakdown).map(([topic, count], tIdx) => (
-                          <div key={tIdx} className="bg-white p-2 rounded-lg border border-gray-200 flex items-center justify-between gap-2">
-                            <span className="text-xs text-gray-800 truncate flex-1" title={topic}>{topic}</span>
-                            <input
-                              type="number"
-                              min={0}
-                              value={count}
-                              onChange={(e) => {
-                                const newCount = Math.max(0, Number(e.target.value) || 0);
-                                const nextBreakdown = { ...grp.topicsBreakdown, [topic]: newCount };
-                                onUpdateGeneralGroups(generalGroups.map(g => g.id === grp.id ? { ...g, topicsBreakdown: nextBreakdown } : g));
-                              }}
-                              className="w-14 px-1.5 py-1 text-xs border border-gray-300 rounded text-center font-bold"
-                            />
+                      {groupChecks.map(({ grp, results, allocatedTotal, okCount }) => {
+                        const issues = results.filter((r) => r.status !== 'ok');
+                        const totalMismatch = allocatedTotal !== grp.generalQuestions;
+                        const allGood = issues.length === 0 && !totalMismatch && results.length > 0;
+                        return (
+                          <div
+                            key={grp.id}
+                            className={`p-3 rounded-lg border space-y-1.5 ${
+                              allGood
+                                ? 'bg-emerald-50/70 border-emerald-200 text-[#006837]'
+                                : 'bg-amber-50/70 border-amber-200 text-amber-900'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 flex-wrap font-bold">
+                              <span>{grp.name || 'Nhóm kiến thức chung'}</span>
+                              <span>
+                                {okCount}/{results.length} chủ đề khớp • Phân bổ {allocatedTotal}/{grp.generalQuestions} câu
+                              </span>
+                            </div>
+                            {totalMismatch && (
+                              <div className="text-[11px] font-semibold text-[#b22222]">
+                                • Tổng số câu các chủ đề ({allocatedTotal}) đang khác Tổng số câu thiết lập ({grp.generalQuestions}).
+                              </div>
+                            )}
+                            {issues.map((issue) => (
+                              <div key={issue.topic} className="text-[11px]">
+                                {issue.status === 'insufficient' && issue.matchedGeneralExam && (
+                                  <span>
+                                    • <b>{issue.topic}</b>: đã gán với <b>{issue.matchedGeneralExam.title}</b> nhưng ngân hàng chỉ có{' '}
+                                    <b className="text-[#b22222]">{issue.availableQuestions}</b>/{issue.requestedCount} câu.
+                                  </span>
+                                )}
+                                {issue.status === 'not_general' && issue.matchedNonGeneralExam && (
+                                  <span>
+                                    • <b>{issue.topic}</b>: tìm thấy nghiệp vụ <b>{issue.matchedNonGeneralExam.title}</b> ({issue.availableQuestions} câu) nhưng chưa bật <b>Môn Kiến thức chung</b>.
+                                  </span>
+                                )}
+                                {issue.status === 'missing' && (
+                                  <span>
+                                    • <b>{issue.topic}</b>: chưa tìm thấy nghiệp vụ Kiến thức chung cùng tên (<b>0</b>/{issue.requestedCount} câu).
+                                  </span>
+                                )}
+                              </div>
+                            ))}
+                            {allGood && (
+                              <div className="text-[11px] font-semibold">
+                                • Tất cả chủ đề đều đã gán thành công với môn Kiến thức chung và đủ số câu hỏi thực tế.
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-4">
+                  {groupChecks.map(({ grp, results, allocatedTotal, okCount }) => (
+                    <div key={grp.id} className="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-3">
+                      <div className="flex justify-between items-center gap-2 flex-wrap">
+                        <input
+                          type="text"
+                          value={grp.name}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            onUpdateGeneralGroups(generalGroups.map(g => g.id === grp.id ? { ...g, name: val } : g));
+                          }}
+                          className="font-bold text-sm bg-white px-3 py-1.5 border border-gray-300 rounded-lg flex-1 min-w-[200px] outline-none focus:ring-2 focus:ring-emerald-600"
+                        />
+                        <div className="flex items-center space-x-2">
+                          <span className="text-xs font-bold text-gray-700">Tổng số câu:</span>
+                          <input
+                            type="number"
+                            value={grp.generalQuestions}
+                            onChange={(e) => {
+                              const val = Math.max(0, Number(e.target.value) || 0);
+                              onUpdateGeneralGroups(generalGroups.map(g => g.id === grp.id ? { ...g, generalQuestions: val } : g));
+                            }}
+                            className="w-16 px-2 py-1 text-xs border border-gray-300 rounded text-center font-bold bg-white"
+                          />
+                          {generalGroups.length > 1 && (
                             <button
                               type="button"
                               onClick={() => {
-                                const nextBreakdown = { ...grp.topicsBreakdown };
-                                delete nextBreakdown[topic];
-                                onUpdateGeneralGroups(generalGroups.map(g => g.id === grp.id ? { ...g, topicsBreakdown: nextBreakdown } : g));
+                                if (confirm(`Xóa nhóm "${grp.name}"?`)) {
+                                  onUpdateGeneralGroups(generalGroups.filter(g => g.id !== grp.id));
+                                }
                               }}
-                              className="text-gray-400 hover:text-red-600 p-0.5 shrink-0"
-                              title="Xóa chủ đề"
+                              className="text-gray-400 hover:text-red-600 p-1"
+                              title="Xóa nhóm"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-4 h-4" />
                             </button>
-                          </div>
-                        ))}
+                          )}
+                        </div>
                       </div>
-                      <div className="flex items-center space-x-2 pt-1">
-                        <input
-                          type="text"
-                          placeholder="Thêm chủ đề kiến thức chung mới..."
-                          value={newTopicNames[grp.id] || ''}
-                          onChange={(e) => setNewTopicNames(prev => ({ ...prev, [grp.id]: e.target.value }))}
-                          className="flex-1 bg-white px-2.5 py-1.5 text-xs border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-emerald-600"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const topicName = (newTopicNames[grp.id] || '').trim();
-                            if (!topicName) return;
-                            const nextBreakdown = { ...grp.topicsBreakdown, [topicName]: 3 };
-                            onUpdateGeneralGroups(generalGroups.map(g => g.id === grp.id ? { ...g, topicsBreakdown: nextBreakdown } : g));
-                            setNewTopicNames(prev => ({ ...prev, [grp.id]: '' }));
-                          }}
-                          className="bg-white hover:bg-emerald-50 text-[#006837] border border-emerald-300 font-bold px-3 py-1.5 rounded-lg text-xs shrink-0"
-                        >
-                          + Thêm chủ đề
-                        </button>
+
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <p className="text-[11px] font-bold text-gray-600 uppercase">Phân bổ chủ đề &amp; số câu:</p>
+                          <div className="flex items-center gap-2 text-[11px] font-bold">
+                            <span className={allocatedTotal === grp.generalQuestions ? 'text-[#006837]' : 'text-amber-700'}>
+                              Tổng phân bổ: {allocatedTotal}/{grp.generalQuestions} câu
+                            </span>
+                            <span className="text-gray-300">|</span>
+                            <span className={okCount === results.length && results.length > 0 ? 'text-[#006837]' : 'text-[#b22222]'}>
+                              Đã gán đủ câu: {okCount}/{results.length} chủ đề
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {results.map((res, tIdx) => {
+                            const statusBorder =
+                              res.status === 'ok'
+                                ? 'border-emerald-200'
+                                : res.status === 'insufficient' || res.status === 'not_general'
+                                ? 'border-amber-300'
+                                : 'border-red-200';
+                            return (
+                              <div key={tIdx} className={`bg-white p-2.5 rounded-lg border ${statusBorder} space-y-1.5`}>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-semibold text-gray-800 truncate flex-1" title={res.topic}>
+                                    {res.topic}
+                                  </span>
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    value={res.requestedCount}
+                                    onChange={(e) => {
+                                      const newCount = Math.max(0, Number(e.target.value) || 0);
+                                      const nextBreakdown = { ...grp.topicsBreakdown, [res.topic]: newCount };
+                                      onUpdateGeneralGroups(generalGroups.map(g => g.id === grp.id ? { ...g, topicsBreakdown: nextBreakdown } : g));
+                                    }}
+                                    className="w-14 px-1.5 py-1 text-xs border border-gray-300 rounded text-center font-bold"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const nextBreakdown = { ...grp.topicsBreakdown };
+                                      delete nextBreakdown[res.topic];
+                                      onUpdateGeneralGroups(generalGroups.map(g => g.id === grp.id ? { ...g, topicsBreakdown: nextBreakdown } : g));
+                                    }}
+                                    className="text-gray-400 hover:text-red-600 p-0.5 shrink-0"
+                                    title="Xóa chủ đề"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                                {res.status === 'ok' && res.matchedGeneralExam && (
+                                  <div
+                                    className="text-[11px] font-semibold text-[#006837] flex items-center gap-1"
+                                    title={`Đã gán: ${res.matchedGeneralExam.title} (${res.availableQuestions} câu)`}
+                                  >
+                                    <CheckCircle className="w-3 h-3 shrink-0" />
+                                    <span className="truncate">
+                                      Đã gán ({res.availableQuestions} câu): {res.matchedGeneralExam.title}
+                                    </span>
+                                  </div>
+                                )}
+                                {res.status === 'insufficient' && res.matchedGeneralExam && (
+                                  <div
+                                    className="text-[11px] font-semibold text-amber-700 flex items-center gap-1"
+                                    title={`Thiếu câu: ${res.matchedGeneralExam.title} (${res.availableQuestions}/${res.requestedCount} câu)`}
+                                  >
+                                    <AlertCircle className="w-3 h-3 shrink-0" />
+                                    <span className="truncate">
+                                      Thiếu câu ({res.availableQuestions}/{res.requestedCount}): {res.matchedGeneralExam.title}
+                                    </span>
+                                  </div>
+                                )}
+                                {res.status === 'not_general' && res.matchedNonGeneralExam && (
+                                  <div
+                                    className="text-[11px] font-semibold text-amber-700 flex items-center gap-1"
+                                    title={`"${res.matchedNonGeneralExam.title}" chưa bật Môn Kiến thức chung (${res.availableQuestions} câu)`}
+                                  >
+                                    <AlertCircle className="w-3 h-3 shrink-0" />
+                                    <span className="truncate">
+                                      Chưa bật Môn KTC ({res.availableQuestions} câu): {res.matchedNonGeneralExam.title}
+                                    </span>
+                                  </div>
+                                )}
+                                {res.status === 'missing' && (
+                                  <div className="text-[11px] font-semibold text-[#b22222] flex items-center gap-1">
+                                    <AlertCircle className="w-3 h-3 shrink-0" />
+                                    <span className="truncate">Chưa gán nghiệp vụ KTC cùng tên (0 câu)</span>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <div className="flex items-center space-x-2 pt-1">
+                          <input
+                            type="text"
+                            list={`general-topics-list-${grp.id}`}
+                            placeholder="Thêm chủ đề kiến thức chung mới..."
+                            value={newTopicNames[grp.id] || ''}
+                            onChange={(e) => setNewTopicNames(prev => ({ ...prev, [grp.id]: e.target.value }))}
+                            className="flex-1 bg-white px-2.5 py-1.5 text-xs border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-emerald-600"
+                          />
+                          <datalist id={`general-topics-list-${grp.id}`}>
+                            {generalSubjects.map((ex) => (
+                              <option key={ex.id} value={normalizeGeneralTopicLabel(ex.title) ? ex.title.replace(/^kiến\s+thức\s+chung\s*[-–—:/]*\s*/i, '').trim() : ex.title} />
+                            ))}
+                          </datalist>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const topicName = (newTopicNames[grp.id] || '').trim();
+                              if (!topicName) return;
+                              const nextBreakdown = { ...grp.topicsBreakdown, [topicName]: 3 };
+                              onUpdateGeneralGroups(generalGroups.map(g => g.id === grp.id ? { ...g, topicsBreakdown: nextBreakdown } : g));
+                              setNewTopicNames(prev => ({ ...prev, [grp.id]: '' }));
+                            }}
+                            className="bg-white hover:bg-emerald-50 text-[#006837] border border-emerald-300 font-bold px-3 py-1.5 rounded-lg text-xs shrink-0"
+                          >
+                            + Thêm chủ đề
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
 
-              <div className="pt-2 flex justify-end space-x-3">
-                <button
-                  type="button"
-                  onClick={() => setShowGeneralGroupModal(false)}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs shadow-md"
-                >
-                  Xác nhận &amp; Đóng
-                </button>
+                <div className="pt-2 flex justify-end space-x-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowGeneralGroupModal(false)}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs shadow-md"
+                  >
+                    Xác nhận &amp; Đóng
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

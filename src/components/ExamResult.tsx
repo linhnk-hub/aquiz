@@ -64,6 +64,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
   });
 
   const linkedPeriod = examPeriods.find((p) => p.id === exam?.periodId);
+  const isMockExam = exam?.id?.startsWith('mock_') || attempt.examId?.startsWith('mock_');
   const audienceDisplay = exam?.audienceLabel || exam?.targetAudience?.replace(/^[+\-]\s*/, '') || '';
   const subjectDisplay = exam?.subjectTitle || exam?.title || attempt.examTitle;
 
@@ -78,17 +79,27 @@ export const ExamResult: React.FC<ExamResultProps> = ({
             </span>
           ) : undefined
         }
-        subtitle={audienceDisplay ? `Đối tượng: ${audienceDisplay}` : undefined}
-        title={`Môn thi: ${subjectDisplay}`}
+        subtitle={isMockExam && audienceDisplay ? `Đối tượng: ${audienceDisplay}` : undefined}
+        title={
+          <>
+            <span className="block text-sm md:text-base font-bold text-red-100 mb-1">
+              Nghiệp vụ:
+            </span>
+            <span className="block">{subjectDisplay}</span>
+          </>
+        }
         actions={
           <div className="bg-[#b22222] border border-white/25 rounded-2xl p-6 text-center shrink-0 text-white shadow-lg flex flex-col items-center justify-center">
             <div className="text-xs uppercase font-bold text-red-50 mb-1">Kết quả kiểm tra</div>
             <div className="text-sm font-bold text-emerald-200 mb-0.5">{attempt.correctCount} / {attempt.totalQuestions} câu đúng</div>
-            <div className="text-4xl md:text-5xl font-black tracking-tight mb-1">{attempt.score}%</div>
+            <div className="text-4xl md:text-5xl font-black tracking-tight mb-1">
+              {attempt.score}
+              <span className="text-lg md:text-xl font-bold text-red-100 ml-1">điểm</span>
+            </div>
             <div className={`inline-flex items-center space-x-1 px-3 py-0.5 rounded-full text-xs font-bold ${
               attempt.passed ? 'bg-white text-[#006837]' : 'bg-white text-[#b22222]'
             }`}>
-              {attempt.passed ? 'ĐẠT YÊU CẦU ✅' : 'CHƯA ĐẠT ❌'}
+              {attempt.passed ? 'ĐẠT YÊU CẦU ✅' : 'CHƯA ĐẠT'}
             </div>
           </div>
         }
