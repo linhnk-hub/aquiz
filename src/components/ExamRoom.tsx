@@ -163,7 +163,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
             hasTimeLimit && timeLeft < 300 ? 'bg-red-100 text-red-700 animate-pulse border border-red-300' : 'bg-gray-100 text-gray-800'
           }`}>
             <Clock className="w-5 h-5 text-[#b22222]" />
-            <span>{hasTimeLimit ? formatTime(timeLeft) : 'Không giới hạn'}</span>
+            <span>{hasTimeLimit ? formatTime(timeLeft) : '-/-'}</span>
           </div>
 
           <button
