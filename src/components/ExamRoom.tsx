@@ -344,7 +344,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
               className="w-full bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-3 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-2"
             >
               <Send className="w-4 h-4" />
-              <span>Nộp bài thi ngay</span>
+              <span>Nộp bài</span>
             </button>
           </div>
         </div>
