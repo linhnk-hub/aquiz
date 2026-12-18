@@ -2020,7 +2020,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   onChange={(e) => setNewPeriodId(e.target.value)}
                   className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
                 >
-                  <option value="">-- Chọn kỳ thi --</option>
+                  <option value="">-- Chọn kỳ ôn tập --</option>
                   {examPeriods.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.title}

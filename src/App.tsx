@@ -1076,7 +1076,10 @@ export default function App() {
             examPeriods={examPeriods}
             exams={exams}
             currentUser={currentUser}
+            mockExamConfigs={mockExamConfigs}
+            generalGroups={generalGroups}
             onStartExam={handleStartExam}
+            onStartMockConfig={handleStartMockConfig}
             onOpenAuth={() => setIsAuthOpen(true)}
             onBackToHome={() => setActiveTab('home')}
           />

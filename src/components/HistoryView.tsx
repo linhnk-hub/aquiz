@@ -1,6 +1,6 @@
 import React from 'react';
 import { TestAttempt, User, Exam, ExamPeriod, MockExamConfig } from '../types';
-import { History, Trash2 } from 'lucide-react';
+import { History, Trash2, Award, Clock, Layers, TrendingUp, TrendingDown, Zap, Hourglass } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 
 interface HistoryViewProps {
@@ -12,6 +12,84 @@ interface HistoryViewProps {
   mockExamConfigs?: MockExamConfig[];
   onDeleteAttempt: (id: string) => void;
 }
+
+interface ResolvedAttemptDetails {
+  isMock: boolean;
+  periodTitle: string;
+  subjectTitle: string;
+  audienceLabel: string;
+}
+
+interface EnrichedAttempt {
+  att: TestAttempt;
+  details: ResolvedAttemptDetails;
+}
+
+const formatDuration = (seconds: number) => {
+  const safe = Math.max(0, Math.floor(seconds || 0));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${m} phút ${s} giây`;
+};
+
+const formatDateTime = (iso?: string) => {
+  if (!iso) return '---';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '---';
+  return d.toLocaleString('vi-VN');
+};
+
+const computeSummaryStats = (items: EnrichedAttempt[]) => {
+  const totalCount = items.length;
+  if (totalCount === 0) {
+    return {
+      totalCount: 0,
+      highest: null as EnrichedAttempt | null,
+      lowest: null as EnrichedAttempt | null,
+      fastest: null as EnrichedAttempt | null,
+      longest: null as EnrichedAttempt | null,
+      mostSubjectName: '',
+      mostSubjectCount: 0,
+    };
+  }
+
+  let highest = items[0];
+  let lowest = items[0];
+  let fastest = items[0];
+  let longest = items[0];
+  const subjectCounts = new Map<string, number>();
+
+  items.forEach((item) => {
+    if (item.att.score > highest.att.score) highest = item;
+    if (item.att.score < lowest.att.score) lowest = item;
+    if (item.att.timeSpentSeconds < fastest.att.timeSpentSeconds) fastest = item;
+    if (item.att.timeSpentSeconds > longest.att.timeSpentSeconds) longest = item;
+
+    const subjectKey = (item.details.subjectTitle || item.att.examTitle || 'Không xác định').trim();
+    subjectCounts.set(subjectKey, (subjectCounts.get(subjectKey) || 0) + 1);
+  });
+
+  let mostSubjectCount = 0;
+  let topSubjects: string[] = [];
+  subjectCounts.forEach((count, name) => {
+    if (count > mostSubjectCount) {
+      mostSubjectCount = count;
+      topSubjects = [name];
+    } else if (count === mostSubjectCount) {
+      topSubjects.push(name);
+    }
+  });
+
+  return {
+    totalCount,
+    highest,
+    lowest,
+    fastest,
+    longest,
+    mostSubjectName: topSubjects.join(', '),
+    mostSubjectCount,
+  };
+};
 
 export const HistoryView: React.FC<HistoryViewProps> = ({
   attempts,
@@ -25,11 +103,11 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   void onBackToHome;
   const userAttempts = attempts.filter((att) => att.userId === currentUser.id);
 
-  const resolveAttemptDetails = (att: TestAttempt) => {
+  const resolveAttemptDetails = (att: TestAttempt): ResolvedAttemptDetails => {
     const exam = exams.find((e) => e.id === att.examId);
-    const isMock = att.examId.startsWith('mock_') || !exam;
+    const isMockById = att.examId.startsWith('mock_');
 
-    if (!isMock && exam) {
+    if (!isMockById && exam) {
       const period = examPeriods.find((p) => p.id === exam.periodId);
       return {
         isMock: false,
@@ -62,6 +140,15 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         );
       });
 
+    if (!isMockById && !matchedMockConfig) {
+      return {
+        isMock: false,
+        periodTitle: '',
+        subjectTitle: att.examTitle,
+        audienceLabel: '',
+      };
+    }
+
     const periodTitle =
       matchedMockConfig?.periodTitle !== undefined
         ? matchedMockConfig.periodTitle || examPeriods.find((p) => p.id === matchedMockConfig.periodId)?.title || ''
@@ -84,105 +171,303 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     };
   };
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
-      <HeroBanner
-        title="Thống kê"
-      />
+  const enrichedAttempts: EnrichedAttempt[] = userAttempts.map((att) => ({
+    att,
+    details: resolveAttemptDetails(att),
+  }));
 
-      <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-4">
-        <h2 className="text-lg font-black text-gray-900">Danh sách lượt thi ({userAttempts.length})</h2>
+  const mockAttempts = enrichedAttempts.filter((item) => item.details.isMock);
+  const practiceAttempts = enrichedAttempts.filter((item) => !item.details.isMock);
 
-        {userAttempts.length === 0 ? (
-          <div className="text-center py-16 bg-gray-50 rounded-xl border border-dashed border-gray-300">
-            <History className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-            <p className="text-base font-bold text-gray-700">Bạn chưa có lượt thi nào.</p>
-            <p className="text-xs text-gray-500 mt-1">Hãy chọn đề thi từ trang chủ để bắt đầu làm bài ôn luyện.</p>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {userAttempts.map((att) => {
-              const details = resolveAttemptDetails(att);
+  const mockStats = computeSummaryStats(mockAttempts);
+  const practiceStats = computeSummaryStats(practiceAttempts);
 
-              return (
-                <div
-                  key={att.id}
-                  className="bg-gray-50 border border-gray-200 rounded-xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-red-200 transition-colors"
-                >
-                  <div className="space-y-1.5">
-                    {/* Hàng 1: Nút Đạt / Chưa đạt */}
-                    <div>
-                      <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                          att.passed ? 'bg-emerald-100 text-[#006837]' : 'bg-red-100 text-[#b22222]'
-                        }`}
-                      >
-                        {att.passed ? 'ĐẠT' : 'CHƯA ĐẠT'}
-                      </span>
-                    </div>
+  const renderAttemptCard = ({ att, details }: EnrichedAttempt) => (
+    <div
+      key={att.id}
+      className="bg-gray-50 border border-gray-200 rounded-xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-red-200 transition-colors"
+    >
+      <div className="space-y-1.5">
+        <div>
+          <span
+            className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ${
+              att.passed ? 'bg-emerald-100 text-[#006837]' : 'bg-red-100 text-[#b22222]'
+            }`}
+          >
+            {att.passed ? 'ĐẠT' : 'CHƯA ĐẠT'}
+          </span>
+        </div>
 
-                    {/* Hàng 2: Tiêu đề kỳ thi */}
-                    {details.periodTitle && (
-                      <div className="text-xs font-bold text-[#b22222] uppercase tracking-wider">
-                        {details.periodTitle}
-                      </div>
-                    )}
-
-                    {/* Hàng 3 (và 4 nếu là thi thử): Đối tượng + Môn thi */}
-                    {details.isMock ? (
-                      <>
-                        {details.audienceLabel && (
-                          <div className="text-sm font-bold text-gray-900">
-                            Đối tượng: {details.audienceLabel}
-                          </div>
-                        )}
-                        <h3 className="text-sm font-bold text-gray-900">
-                          Môn thi: {details.subjectTitle}
-                        </h3>
-                      </>
-                    ) : (
-                      <h3 className="text-sm font-bold text-gray-900">{details.subjectTitle}</h3>
-                    )}
-
-                    {/* Thời gian bắt đầu, kết thúc */}
-                    <p className="text-xs text-gray-500">
-                      Bắt đầu: {att.startedAt ? new Date(att.startedAt).toLocaleString('vi-VN') : '---'} • Kết thúc: {new Date(att.submittedAt).toLocaleString('vi-VN')}
-                    </p>
-
-                    {/* Thời gian làm bài */}
-                    <p className="text-xs text-gray-600">
-                      Thời gian: {Math.floor(att.timeSpentSeconds / 60)} phút {att.timeSpentSeconds % 60} giây
-                    </p>
-
-                    {/* Số câu đúng */}
-                    <p className="text-xs text-gray-600">
-                      Số câu đúng: <b className="text-[#006837]">{att.correctCount}</b> / {att.totalQuestions}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center space-x-4 shrink-0 self-end md:self-center">
-                    <div className="text-center md:text-right">
-                      <div className="text-xs text-gray-500 font-bold uppercase">Điểm số</div>
-                      <div className="text-3xl font-black text-[#b22222]">
-                        {att.score}
-                        <span className="text-sm font-bold text-gray-400">/100</span>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteAttempt(att.id)}
-                      className="text-gray-400 hover:text-red-600 p-2 rounded-lg hover:bg-red-50 transition-colors"
-                      title="Xóa dữ liệu thi"
-                    >
-                      <Trash2 className="w-5 h-5" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+        {details.periodTitle && (
+          <div className="text-xs font-bold text-[#b22222] uppercase tracking-wider">
+            {details.periodTitle}
           </div>
         )}
+
+        {details.isMock ? (
+          <>
+            {details.audienceLabel && (
+              <div className="text-sm font-bold text-gray-900">Đối tượng: {details.audienceLabel}</div>
+            )}
+            <h3 className="text-sm font-bold text-gray-900">Môn thi: {details.subjectTitle}</h3>
+          </>
+        ) : (
+          <h3 className="text-sm font-bold text-gray-900">{details.subjectTitle}</h3>
+        )}
+
+        <p className="text-xs text-gray-500">
+          Bắt đầu: {formatDateTime(att.startedAt)} • Kết thúc: {formatDateTime(att.submittedAt)}
+        </p>
+
+        <p className="text-xs text-gray-600">
+          Thời gian: {formatDuration(att.timeSpentSeconds)}
+        </p>
+
+        <p className="text-xs text-gray-600">
+          Số câu đúng: <b className="text-[#006837]">{att.correctCount}</b> / {att.totalQuestions}
+        </p>
       </div>
+
+      <div className="flex items-center space-x-4 shrink-0 self-end md:self-center">
+        <div className="text-center md:text-right">
+          <div className="text-xs text-gray-500 font-bold uppercase">Điểm số</div>
+          <div className="text-3xl font-black text-[#b22222]">
+            {att.score}
+            <span className="text-sm font-bold text-gray-400">/100</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => onDeleteAttempt(att.id)}
+          className="text-gray-400 hover:text-red-600 p-2 rounded-lg hover:bg-red-50 transition-colors"
+          title="Xóa dữ liệu thi"
+        >
+          <Trash2 className="w-5 h-5" />
+        </button>
+      </div>
+    </div>
+  );
+
+  const renderSection = ({
+    mode,
+    sectionTitle,
+    totalLabel,
+    fastestLabel,
+    longestLabel,
+    mostSubjectLabel,
+    listTitle,
+    emptyText,
+    items,
+    stats,
+  }: {
+    mode: 'mock' | 'practice';
+    sectionTitle: string;
+    totalLabel: string;
+    fastestLabel: string;
+    longestLabel: string;
+    mostSubjectLabel: string;
+    listTitle: string;
+    emptyText: string;
+    items: EnrichedAttempt[];
+    stats: ReturnType<typeof computeSummaryStats>;
+  }) => {
+    const isMockSection = mode === 'mock';
+    const accentText = isMockSection ? 'text-[#b22222]' : 'text-[#006837]';
+    const accentBorder = isMockSection ? 'border-red-100' : 'border-emerald-100';
+    const badgeBg = isMockSection ? 'bg-red-100 text-[#b22222]' : 'bg-emerald-100 text-[#006837]';
+
+    return (
+      <div className={`bg-white rounded-2xl shadow-sm border ${accentBorder} p-6 md:p-8 space-y-6`}>
+        <div className="flex items-center justify-between gap-3 pb-4 border-b border-gray-100 flex-wrap">
+          <div className="flex items-center gap-2.5">
+            <span className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider ${badgeBg}`}>
+              {sectionTitle}
+            </span>
+          </div>
+          <div className="text-sm font-bold text-gray-800">
+            {totalLabel}: <span className={`text-lg font-black ${accentText}`}>{stats.totalCount}</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
+          {/* Tổng số lần & Nghiệp vụ nhiều nhất */}
+          <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-1">
+            <div className="flex items-center gap-1.5 font-bold text-gray-600">
+              <Layers className={`w-4 h-4 ${accentText}`} />
+              <span>{totalLabel}</span>
+            </div>
+            <div className={`text-xl font-black ${accentText}`}>{stats.totalCount} lần</div>
+          </div>
+
+          <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-1">
+            <div className="flex items-center gap-1.5 font-bold text-gray-600">
+              <Award className={`w-4 h-4 ${accentText}`} />
+              <span>{mostSubjectLabel}</span>
+            </div>
+            {stats.totalCount > 0 ? (
+              <div className="text-sm font-bold text-gray-900">
+                {stats.mostSubjectName}{' '}
+                <span className={`font-black ${accentText}`}>({stats.mostSubjectCount} lần)</span>
+              </div>
+            ) : (
+              <div className="text-gray-400">Chưa có dữ liệu</div>
+            )}
+          </div>
+
+          {/* Điểm cao nhất */}
+          <div className="bg-emerald-50/50 border border-emerald-200 rounded-xl p-4 space-y-1.5">
+            <div className="flex items-center gap-1.5 font-bold text-[#006837]">
+              <TrendingUp className="w-4 h-4" />
+              <span>Điểm cao nhất</span>
+            </div>
+            {stats.highest ? (
+              <div className="space-y-1 text-gray-700">
+                <div>
+                  <span className="text-base font-black text-[#006837]">{stats.highest.att.score} điểm</span>
+                  {' • '}Nghiệp vụ: <b className="text-gray-900">{stats.highest.details.subjectTitle}</b>
+                </div>
+                <div>
+                  Thời gian thi: <b>{formatDuration(stats.highest.att.timeSpentSeconds)}</b>
+                </div>
+                <div className="text-gray-500">
+                  Bắt đầu: {formatDateTime(stats.highest.att.startedAt)} • Kết thúc:{' '}
+                  {formatDateTime(stats.highest.att.submittedAt)}
+                </div>
+              </div>
+            ) : (
+              <div className="text-gray-400">Chưa có dữ liệu</div>
+            )}
+          </div>
+
+          {/* Điểm thấp nhất */}
+          <div className="bg-red-50/50 border border-red-200 rounded-xl p-4 space-y-1.5">
+            <div className="flex items-center gap-1.5 font-bold text-[#b22222]">
+              <TrendingDown className="w-4 h-4" />
+              <span>Điểm thấp nhất</span>
+            </div>
+            {stats.lowest ? (
+              <div className="space-y-1 text-gray-700">
+                <div>
+                  <span className="text-base font-black text-[#b22222]">{stats.lowest.att.score} điểm</span>
+                  {' • '}Nghiệp vụ: <b className="text-gray-900">{stats.lowest.details.subjectTitle}</b>
+                </div>
+                <div>
+                  Thời gian thi: <b>{formatDuration(stats.lowest.att.timeSpentSeconds)}</b>
+                </div>
+                <div className="text-gray-500">
+                  Bắt đầu: {formatDateTime(stats.lowest.att.startedAt)} • Kết thúc:{' '}
+                  {formatDateTime(stats.lowest.att.submittedAt)}
+                </div>
+              </div>
+            ) : (
+              <div className="text-gray-400">Chưa có dữ liệu</div>
+            )}
+          </div>
+
+          {/* Nhanh nhất */}
+          <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-1.5">
+            <div className="flex items-center gap-1.5 font-bold text-gray-700">
+              <Zap className="w-4 h-4 text-amber-600" />
+              <span>{fastestLabel}</span>
+            </div>
+            {stats.fastest ? (
+              <div className="space-y-1 text-gray-700">
+                <div>
+                  Thời gian thi: <b className="text-gray-900">{formatDuration(stats.fastest.att.timeSpentSeconds)}</b>
+                  {' • '}Nghiệp vụ: <b>{stats.fastest.details.subjectTitle}</b>
+                </div>
+                <div className="text-gray-500">
+                  Bắt đầu: {formatDateTime(stats.fastest.att.startedAt)} • Kết thúc:{' '}
+                  {formatDateTime(stats.fastest.att.submittedAt)}
+                </div>
+              </div>
+            ) : (
+              <div className="text-gray-400">Chưa có dữ liệu</div>
+            )}
+          </div>
+
+          {/* Lâu nhất */}
+          <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-1.5">
+            <div className="flex items-center gap-1.5 font-bold text-gray-700">
+              <Hourglass className="w-4 h-4 text-gray-600" />
+              <span>{longestLabel}</span>
+            </div>
+            {stats.longest ? (
+              <div className="space-y-1 text-gray-700">
+                <div>
+                  Thời gian thi: <b className="text-gray-900">{formatDuration(stats.longest.att.timeSpentSeconds)}</b>
+                  {' • '}Nghiệp vụ: <b>{stats.longest.details.subjectTitle}</b>
+                </div>
+                <div className="text-gray-500">
+                  Bắt đầu: {formatDateTime(stats.longest.att.startedAt)} • Kết thúc:{' '}
+                  {formatDateTime(stats.longest.att.submittedAt)}
+                </div>
+              </div>
+            ) : (
+              <div className="text-gray-400">Chưa có dữ liệu</div>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-3 pt-2">
+          <h3 className="text-sm font-black text-gray-900 flex items-center gap-1.5">
+            <Clock className={`w-4 h-4 ${accentText}`} />
+            <span>
+              {listTitle} ({items.length})
+            </span>
+          </h3>
+
+          {items.length === 0 ? (
+            <div className="text-center py-8 bg-gray-50 rounded-xl border border-dashed border-gray-300 text-xs text-gray-500">
+              {emptyText}
+            </div>
+          ) : (
+            <div className="space-y-3">{items.map(renderAttemptCard)}</div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
+      <HeroBanner title="Thống kê" />
+
+      {userAttempts.length === 0 ? (
+        <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-12 text-center">
+          <History className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+          <p className="text-base font-bold text-gray-700">Bạn chưa có lượt thi nào.</p>
+          <p className="text-xs text-gray-500 mt-1">Hãy chọn đề thi từ trang chủ hoặc mục Kỳ thi để bắt đầu.</p>
+        </div>
+      ) : (
+        <div className="space-y-8">
+          {renderSection({
+            mode: 'mock',
+            sectionTitle: 'Thi thử',
+            totalLabel: 'Tổng số lần thi thử',
+            fastestLabel: 'Lần thi nhanh nhất',
+            longestLabel: 'Lần thi lâu nhất',
+            mostSubjectLabel: 'Nghiệp vụ đã thi nhiều nhất',
+            listTitle: 'Chi tiết danh sách lượt thi thử',
+            emptyText: 'Bạn chưa có lượt thi thử nào.',
+            items: mockAttempts,
+            stats: mockStats,
+          })}
+
+          {renderSection({
+            mode: 'practice',
+            sectionTitle: 'Ôn tập',
+            totalLabel: 'Tổng số lần ôn tập',
+            fastestLabel: 'Lần ôn tập nhanh nhất',
+            longestLabel: 'Lần ôn tập lâu nhất',
+            mostSubjectLabel: 'Nghiệp vụ đã ôn tập nhiều nhất',
+            listTitle: 'Chi tiết danh sách lượt ôn tập',
+            emptyText: 'Bạn chưa có lượt ôn tập nào.',
+            items: practiceAttempts,
+            stats: practiceStats,
+          })}
+        </div>
+      )}
     </div>
   );
 };
