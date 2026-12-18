@@ -304,7 +304,7 @@ export const Home: React.FC<HomeProps> = ({
                 </div>
 
                 {subGroups && subGroups.length > 1 ? (
-                  <div className="space-y-3 pt-2 border-t border-gray-200">
+                  <div className="space-y-4 pt-3 border-t border-gray-200">
                     {subGroups.map((grp, idx) => {
                       const liveGroup = generalGroups.find((g) => g.id === grp.generalGroupId);
                       const grpName = liveGroup?.name || grp.generalGroupName || `Nhóm ${idx + 1}`;
@@ -315,7 +315,7 @@ export const Home: React.FC<HomeProps> = ({
                         .filter(Boolean)
                         .join(', ');
                       return (
-                        <div key={grp.id || idx} className="bg-white p-3 rounded-lg border border-gray-200 space-y-1.5">
+                        <div key={grp.id || idx} className={idx > 0 ? 'pt-3 border-t border-gray-200 space-y-1.5' : 'space-y-1.5'}>
                           <p className="font-black text-[#b22222]">{grpName}</p>
                           {subjectNames && (
                             <p className="text-[11px] text-gray-600">
