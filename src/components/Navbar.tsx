@@ -40,7 +40,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               alt="AQuiz Logo" 
               className="w-7 h-7 rounded-lg object-cover shrink-0 shadow-sm" 
             />
-            <div className="text-[28px] font-black tracking-tight text-[#b22222] leading-none flex items-center h-7">
+            <div className="text-[32px] font-black tracking-tight text-[#b22222] leading-none flex items-center h-7">
               AQuiz
             </div>
           </div>
