@@ -63,7 +63,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
     return true;
   });
 
-  const linkedPeriod = examPeriods.find((p) => p.id === exam?.periodId);
+  const linkedPeriodTitle = exam?.periodTitle || examPeriods.find((p) => p.id === exam?.periodId)?.title || '';
   const isMockExam = exam?.id?.startsWith('mock_') || attempt.examId?.startsWith('mock_');
   const audienceDisplay = exam?.audienceLabel || exam?.targetAudience?.replace(/^[+\-]\s*/, '') || '';
   const subjectDisplay = exam?.subjectTitle || exam?.title || attempt.examTitle;
@@ -73,9 +73,9 @@ export const ExamResult: React.FC<ExamResultProps> = ({
       {/* Top Summary Card */}
       <HeroBanner
         badge={
-          linkedPeriod ? (
+          linkedPeriodTitle ? (
             <span className="inline-block bg-white/20 text-white text-xs font-bold px-2.5 py-1 rounded-md">
-              {linkedPeriod.title}
+              {linkedPeriodTitle}
             </span>
           ) : undefined
         }

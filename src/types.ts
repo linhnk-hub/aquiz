@@ -47,6 +47,7 @@ export interface Exam {
   structure: ExamStructure;
   createdAt: string;
   periodId?: string;
+  periodTitle?: string;
   questionsCount?: number;
   order?: number;
   isHidden?: boolean;
@@ -89,6 +90,7 @@ export interface MockSpecializedGroup {
 export interface MockExamConfig {
   id: string;
   periodId: string;
+  periodTitle?: string;
   title?: string;
   targetAudience: string;
   targetType?: 'manager' | 'specialist';

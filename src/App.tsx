@@ -138,6 +138,7 @@ const normalizeMockConfig = (raw: Partial<MockExamConfig> & Record<string, any>)
   title: raw.title ? String(raw.title) : undefined,
   targetAudience: String(raw.targetAudience || ''),
   periodId: String(raw.periodId || ''),
+  periodTitle: typeof raw.periodTitle === 'string' ? raw.periodTitle : undefined,
   examIds: Array.isArray(raw.examIds) ? raw.examIds.map((id) => String(id)) : [],
   generalExamIds: Array.isArray(raw.generalExamIds) ? raw.generalExamIds.map((id) => String(id)) : undefined,
   questionCounts: raw.questionCounts && typeof raw.questionCounts === 'object' ? raw.questionCounts : {},
@@ -755,6 +756,11 @@ export default function App() {
     const baseTitle = config.title || `Thi thử: ${cleanAudience}`;
     const title = specializedExamObj ? `${baseTitle} (${specializedExamObj.title})` : baseTitle;
 
+    const mockPeriodTitle =
+      config.periodTitle !== undefined
+        ? config.periodTitle || examPeriods.find((p) => p.id === config.periodId)?.title || ''
+        : examPeriods.find((p) => p.id === config.periodId)?.title || '';
+
     const mockExamObj: Exam = {
       id: `mock_${config.id}_${Date.now()}`,
       title,
@@ -769,6 +775,7 @@ export default function App() {
       totalQuestions: combinedQuestions.length,
       createdAt: new Date().toISOString().split('T')[0],
       periodId: config.periodId,
+      periodTitle: mockPeriodTitle,
       structure: {
         targetAudience: config.targetAudience,
         format: `Thi thử trực tuyến (${timeLimit} phút / ${combinedQuestions.length} câu)`,

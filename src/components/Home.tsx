@@ -88,7 +88,7 @@ export const Home: React.FC<HomeProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {mockExamConfigs.map((cfg) => {
-              const period = examPeriods.find((p) => p.id === cfg.periodId);
+              const periodLabel = cfg.periodTitle || examPeriods.find((p) => p.id === cfg.periodId)?.title || '';
               const specIds = getMockSpecializedExamIds(cfg);
               const firstGroup = cfg.specializedGroups?.[0];
               const totalQ =
@@ -98,10 +98,10 @@ export const Home: React.FC<HomeProps> = ({
               return (
                 <div key={cfg.id} className="bg-white rounded-2xl p-6 shadow-sm border border-red-100 flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow">
                   <div className="space-y-3">
-                    {period && (
+                    {periodLabel && (
                       <div className="mb-2">
                         <span className="bg-red-100 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md">
-                          {period.title}
+                          {periodLabel}
                         </span>
                       </div>
                     )}
@@ -166,26 +166,28 @@ export const Home: React.FC<HomeProps> = ({
                   key={exam.id}
                   className="bg-white hover:bg-red-50/50 rounded-2xl shadow-sm hover:shadow-md border border-red-100 overflow-hidden transition-all flex flex-col justify-between group"
                 >
-                  <div className="p-6 space-y-3">
-                    {linkedPeriod && (
-                      <div className="flex justify-between items-start">
-                        <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
-                          {linkedPeriod.title}
-                        </span>
-                      </div>
-                    )}
+                  <div className="p-6 flex-1 flex flex-col justify-between gap-4">
+                    <div className="space-y-3">
+                      {linkedPeriod && (
+                        <div className="flex justify-between items-start">
+                          <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
+                            {linkedPeriod.title}
+                          </span>
+                        </div>
+                      )}
 
-                    <h3 className="text-lg font-black text-gray-900 group-hover:text-[#b22222] transition-colors line-clamp-2">
-                      {exam.title}
-                    </h3>
+                      <h3 className="text-lg font-black text-gray-900 group-hover:text-[#b22222] transition-colors line-clamp-2">
+                        {exam.title}
+                      </h3>
 
-                    {exam.description && exam.description.trim() !== '' && (
-                      <p className="text-xs text-gray-600 line-clamp-3 leading-relaxed">
-                        {exam.description}
-                      </p>
-                    )}
+                      {exam.description && exam.description.trim() !== '' && (
+                        <p className="text-xs text-gray-600 line-clamp-3 leading-relaxed">
+                          {exam.description}
+                        </p>
+                      )}
+                    </div>
 
-                    <div className="bg-gray-50/80 group-hover:bg-white/60 rounded-xl p-3 text-xs text-gray-700 transition-colors">
+                    <div className="bg-gray-50/80 group-hover:bg-white/60 rounded-xl p-3 text-xs text-gray-700 transition-colors mt-auto">
                       <span className="font-bold text-[#b22222]">Số lượng câu: {qCount}</span>
                     </div>
                   </div>
@@ -215,12 +217,18 @@ export const Home: React.FC<HomeProps> = ({
       {/* Select Specialized Exam Modal for Mock Test */}
       {selectedMockConfigForTest && (() => {
         const selectableIds = getMockSpecializedExamIds(selectedMockConfigForTest);
+        const modalPeriodLabel =
+          selectedMockConfigForTest.periodTitle ||
+          examPeriods.find((p) => p.id === selectedMockConfigForTest.periodId)?.title ||
+          '';
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
             <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-red-100 p-6 space-y-5">
               <div className="space-y-2">
                 <div className="text-xs font-bold text-gray-700 space-y-1">
-                  <p>• Kỳ thi: <b>{examPeriods.find(p => p.id === selectedMockConfigForTest.periodId)?.title || 'Kỳ thi'}</b></p>
+                  {modalPeriodLabel && (
+                    <p>• Kỳ thi: <b>{modalPeriodLabel}</b></p>
+                  )}
                   <p>• Đối tượng: <b>{selectedMockConfigForTest.title || (selectedMockConfigForTest.targetAudience || '').replace(/^[+\-]\s*/, '')}</b></p>
                 </div>
               </div>

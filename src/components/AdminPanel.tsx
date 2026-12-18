@@ -77,6 +77,43 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [showGeneralGroupModal, setShowGeneralGroupModal] = useState(false);
   const [newTopicNames, setNewTopicNames] = useState<Record<string, string>>({});
   const [showTopicCheckReport, setShowTopicCheckReport] = useState(false);
+  const [editingTopicKey, setEditingTopicKey] = useState<string | null>(null);
+  const [editingTopicValue, setEditingTopicValue] = useState('');
+
+  const handleRenameGeneralTopic = (grpId: string, oldTopic: string, newTopicRaw: string) => {
+    const cleanNew = newTopicRaw.trim();
+    if (!cleanNew) {
+      alert('Tên chủ đề không được để trống.');
+      return;
+    }
+    if (cleanNew === oldTopic) {
+      setEditingTopicKey(null);
+      setEditingTopicValue('');
+      return;
+    }
+    onUpdateGeneralGroups(
+      generalGroups.map((g) => {
+        if (g.id !== grpId) return g;
+        const entries = Object.entries(g.topicsBreakdown || {});
+        const nextBreakdown: Record<string, number> = {};
+        const hasDuplicateTarget = entries.some(([k]) => k !== oldTopic && k === cleanNew);
+        entries.forEach(([k, val]) => {
+          if (k === oldTopic) {
+            nextBreakdown[cleanNew] = hasDuplicateTarget
+              ? (nextBreakdown[cleanNew] || 0) + (Number(val) || 0)
+              : Number(val) || 0;
+          } else if (k === cleanNew && hasDuplicateTarget) {
+            nextBreakdown[cleanNew] = (nextBreakdown[cleanNew] || 0) + (Number(val) || 0);
+          } else {
+            nextBreakdown[k] = Number(val) || 0;
+          }
+        });
+        return { ...g, topicsBreakdown: nextBreakdown };
+      })
+    );
+    setEditingTopicKey(null);
+    setEditingTopicValue('');
+  };
 
   // Search & table filter state
   const [subjectSearch, setSubjectSearch] = useState('');
@@ -94,7 +131,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // Mock Exam Setup state
   const [showMockModal, setShowMockModal] = useState(false);
   const [editingMockConfig, setEditingMockConfig] = useState<MockExamConfig | null>(null);
-  const [mockPeriodId, setMockPeriodId] = useState(examPeriods[0]?.id || '');
+  const [mockPeriodTitle, setMockPeriodTitle] = useState('');
   const [mockTitle, setMockTitle] = useState('');
   const [mockAudience, setMockAudience] = useState(audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
   const [mockGeneralExamIds, setMockGeneralExamIds] = useState<string[]>([]);
@@ -119,7 +156,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const openCreateMockModal = () => {
     setEditingMockConfig(null);
-    setMockPeriodId(examPeriods[0]?.id || '');
+    setMockPeriodTitle('');
     setMockTitle('Lao động giữ chức danh chức vụ');
     setMockAudience(TARGET_AUDIENCE_SINGLE);
     setMockGeneralExamIds(exams.filter((e) => e.isGeneral).map((e) => e.id));
@@ -131,7 +168,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const openEditMockModal = (cfg: MockExamConfig) => {
     setEditingMockConfig(cfg);
-    setMockPeriodId(cfg.periodId);
+    const legacyPeriodTitle = examPeriods.find((p) => p.id === cfg.periodId)?.title || '';
+    setMockPeriodTitle(cfg.periodTitle ?? legacyPeriodTitle);
     setMockTitle(cfg.title || cfg.targetAudience.replace(/^[+\-]\s*/, ''));
     setMockAudience(cfg.targetAudience);
     setMockGeneralExamIds(cfg.generalExamIds || exams.filter((e) => e.isGeneral).map((e) => e.id));
@@ -230,7 +268,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
     const newConfig: MockExamConfig = {
       id: editingMockConfig ? editingMockConfig.id : `mock_cfg_${Date.now()}`,
-      periodId: mockPeriodId,
+      periodId: editingMockConfig?.periodId || '',
+      periodTitle: mockPeriodTitle.trim(),
       title: mockTitle.trim() || cleanAudience,
       targetAudience: mockAudience,
       examIds: combinedExamIds,
@@ -757,10 +796,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     );
   });
 
-  const resolveAttemptPeriod = (att: TestAttempt) => {
+  const resolveAttemptPeriodTitle = (att: TestAttempt): string => {
     const exam = exams.find((e) => e.id === att.examId);
-    let period = examPeriods.find((p) => p.id === exam?.periodId);
-    if (!period && (att.examId.startsWith('mock_') || !exam)) {
+    const linkedPeriod = examPeriods.find((p) => p.id === exam?.periodId);
+    if (linkedPeriod) return linkedPeriod.title;
+    if (att.examId.startsWith('mock_') || !exam) {
       const titleMatch = (att.examTitle || '').match(/^(.+?)\s*\(([^()]+)\)\s*$/);
       const parsedAudience = titleMatch ? titleMatch[1].trim().toLowerCase() : '';
       const parsedSubject = titleMatch ? titleMatch[2].trim().toLowerCase() : '';
@@ -780,12 +820,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 (cfg.specializedGroups || []).some((g) => (g.examIds || []).includes(matchedSubjectExam.id))))
           );
         });
-      period =
+      if (matchedMockConfig?.periodTitle !== undefined) {
+        return (
+          matchedMockConfig.periodTitle ||
+          examPeriods.find((p) => p.id === matchedMockConfig.periodId)?.title ||
+          ''
+        );
+      }
+      const fallbackPeriod =
         examPeriods.find((p) => p.id === matchedMockConfig?.periodId) ||
         examPeriods.find((p) => p.type === 'periodic' && !p.title.toLowerCase().includes('ôn tập')) ||
         examPeriods.find((p) => p.id === matchedSubjectExam?.periodId);
+      return fallbackPeriod?.title || '';
     }
-    return period;
+    return '';
   };
 
   const uniqueAttemptNames = Array.from(
@@ -823,18 +871,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const enrichedAttempts = attempts.map((att) => ({
     att,
-    period: resolveAttemptPeriod(att),
+    periodTitle: resolveAttemptPeriodTitle(att),
   }));
 
   const filteredAttempts = enrichedAttempts
-    .filter(({ att, period }) => {
+    .filter(({ att, periodTitle }) => {
       const q = attemptSearch.trim().toLowerCase();
       if (q) {
         const matchesSearch =
           (att.userName || '').toLowerCase().includes(q) ||
           (att.userEmail || '').toLowerCase().includes(q) ||
           (att.examTitle || '').toLowerCase().includes(q) ||
-          (period?.title || '').toLowerCase().includes(q);
+          periodTitle.toLowerCase().includes(q);
         if (!matchesSearch) return false;
       }
       if (attemptColNameFilter && (att.userName || '').trim() !== attemptColNameFilter) {
@@ -891,7 +939,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <Calendar className="w-4 h-4" />
-          <span>Kỳ thi ({examPeriods.length})</span>
+          <span>Ôn thi ({examPeriods.length})</span>
         </button>
         <button
           onClick={() => setActiveTab('subjects')}
@@ -1100,14 +1148,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
           <div className="flex justify-between items-center pb-6 border-b border-gray-100">
             <div>
-              <h2 className="text-lg font-black text-gray-900">Danh sách Kỳ thi ({examPeriods.length})</h2>
+              <h2 className="text-lg font-black text-gray-900">Danh sách Ôn thi ({examPeriods.length})</h2>
             </div>
             <button
               onClick={openCreatePeriodModal}
               className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
             >
               <Plus className="w-4 h-4" />
-              <span>Tạo kỳ thi mới</span>
+              <span>Tạo đợt ôn thi mới</span>
             </button>
           </div>
 
@@ -1121,13 +1169,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <div className="space-y-2">
                     <div className="flex justify-between items-start gap-2">
                       <span className="px-2.5 py-1 rounded text-xs font-bold bg-red-100 text-[#b22222]">
-                        {`Kỳ thi năm ${period.year}`}
+                        {`Ôn thi năm ${period.year}`}
                       </span>
                       <div className="flex items-center space-x-1 shrink-0">
                         <button
                           type="button"
                           onClick={() => openEditPeriodModal(period)}
-                          title="Chỉnh sửa kỳ thi"
+                          title="Chỉnh sửa đợt ôn thi"
                           className="text-gray-400 hover:text-[#006837] p-1"
                         >
                           <Pencil className="w-4 h-4" />
@@ -1135,11 +1183,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => {
-                            if (confirm(`Xóa kỳ thi "${period.title}"?`)) {
+                            if (confirm(`Xóa đợt ôn thi "${period.title}"?`)) {
                               onUpdateExamPeriods(examPeriods.filter((p) => p.id !== period.id));
                             }
                           }}
-                          title="Xóa kỳ thi"
+                          title="Xóa đợt ôn thi"
                           className="text-gray-400 hover:text-red-600 p-1"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1238,7 +1286,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredSubjects.map((ex) => {
-                const linkedPeriod = examPeriods.find((p) => p.id === ex.periodId);
                 return (
                   <div
                     key={ex.id}
@@ -1265,7 +1312,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           <button
                             type="button"
                             onClick={() => openEditExamModal(ex)}
-                            title="Chỉnh sửa môn thi"
+                            title="Chỉnh sửa nghiệp vụ"
                             className="text-gray-400 hover:text-[#006837] p-1"
                           >
                             <Pencil className="w-4 h-4" />
@@ -1273,11 +1320,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           <button
                             type="button"
                             onClick={() => {
-                              if (confirm(`Xóa môn thi "${ex.code} - ${ex.title}"?`)) {
+                              if (confirm(`Xóa nghiệp vụ "${ex.code} - ${ex.title}"?`)) {
                                 onDeleteExam(ex.id);
                               }
                             }}
-                            title="Xóa môn thi"
+                            title="Xóa nghiệp vụ"
                             className="text-gray-400 hover:text-red-600 p-1"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1286,13 +1333,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       </div>
 
                       <h3 className="text-base font-black text-gray-900">{ex.title}</h3>
-                      <p className="text-xs text-gray-600 line-clamp-2">{ex.description}</p>
-
-                      <div className="bg-white p-3 rounded-xl border border-gray-200 text-xs space-y-1 text-gray-700">
-                        <p>• Kỳ thi: <b>{linkedPeriod ? linkedPeriod.title : 'Chưa gắn kỳ thi'}</b></p>
-                        <p>• Đối tượng: <b>{(ex.targetAudience || '').replace(/^[+\-]\s*/, '')}</b></p>
-                        <p>• Thời gian: <b>{ex.timeLimitMinutes ? `${ex.timeLimitMinutes} phút` : 'Không giới hạn'}</b> • Đạt: <b>{ex.passingScore}%</b></p>
-                      </div>
+                      {ex.description && <p className="text-xs text-gray-600 line-clamp-2">{ex.description}</p>}
                     </div>
 
                     <div className="pt-2 flex justify-between items-center">
@@ -1363,7 +1404,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {mockExamConfigs.map((cfg) => {
-                const period = examPeriods.find((p) => p.id === cfg.periodId);
+                const periodLabel = cfg.periodTitle || examPeriods.find((p) => p.id === cfg.periodId)?.title || '';
                 const firstSub = cfg.specializedGroups?.[0];
                 const totalQ = firstSub
                   ? (firstSub.specializedQuestions || 0) + (firstSub.generalQuestions || 0)
@@ -1372,10 +1413,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 return (
                   <div key={cfg.id} className="bg-gray-50 border border-gray-200 rounded-2xl p-6 space-y-4 flex flex-col justify-between">
                     <div className="space-y-3">
-                      <div className="flex justify-between items-start">
-                        <span className="bg-red-100 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded">
-                          {period ? period.title : 'Kỳ thi'}
-                        </span>
+                      <div className="flex justify-between items-start gap-2">
+                        {periodLabel ? (
+                          <span className="bg-red-100 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded">
+                            {periodLabel}
+                          </span>
+                        ) : (
+                          <div />
+                        )}
                         <div className="flex items-center space-x-1">
                           <button
                             type="button"
@@ -1441,17 +1486,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1">Kỳ thi</label>
-                  <select
-                    value={mockPeriodId}
-                    onChange={(e) => setMockPeriodId(e.target.value)}
+                  <input
+                    type="text"
+                    value={mockPeriodTitle}
+                    onChange={(e) => setMockPeriodTitle(e.target.value)}
+                    placeholder="Nhập tên kỳ thi..."
                     className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
-                  >
-                    {examPeriods.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.title} ({p.year})
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
 
                 <div>
@@ -1877,16 +1918,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     </td>
                   </tr>
                 ) : (
-                  filteredAttempts.map(({ att, period }) => (
+                  filteredAttempts.map(({ att, periodTitle }) => (
                     <tr key={att.id} className="hover:bg-gray-50">
                       <td className="p-3.5">
                         <div className="font-bold text-gray-900">{att.userName}</div>
                         <div className="text-gray-500 font-mono">{att.userEmail}</div>
                       </td>
                       <td className="p-3.5 font-medium text-gray-800">
-                        {period && (
+                        {periodTitle && (
                           <div className="font-bold text-[#b22222] uppercase tracking-wider mb-0.5">
-                            {period.title}
+                            {periodTitle}
                           </div>
                         )}
                         {att.examTitle}
@@ -1973,7 +2014,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </h3>
             <form onSubmit={handleSaveExam} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Kỳ thi</label>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Kỳ ôn tập</label>
                 <select
                   value={newPeriodId}
                   onChange={(e) => setNewPeriodId(e.target.value)}
@@ -1989,7 +2030,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Tên nghiệp vụ *</label>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Tên nghiệp vụ</label>
                 <input
                   type="text"
                   required
@@ -2000,7 +2041,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Mã nghiệp vụ *</label>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Mã nghiệp vụ</label>
                 <input
                   type="text"
                   required
@@ -2014,20 +2055,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <label className="flex items-center space-x-2.5 text-xs font-bold text-gray-700 cursor-pointer mb-2">
                   <input
                     type="checkbox"
+                    checked={newIsGeneral}
+                    onChange={(e) => setNewIsGeneral(e.target.checked)}
+                    className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
+                  />
+                  <span>Thuộc nhóm Kiến thức chung trong thiết lập thi thử</span>
+                </label>
+                <label className="flex items-center space-x-2.5 text-xs font-bold text-gray-700 cursor-pointer mb-2">
+                  <input
+                    type="checkbox"
                     checked={newIsHiddenInMock}
                     onChange={(e) => setNewIsHiddenInMock(e.target.checked)}
                     className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
                   />
                   <span>Ẩn nghiệp vụ trong danh sách thi thử</span>
-                </label>
-                <label className="flex items-center space-x-2.5 text-xs font-bold text-gray-700 cursor-pointer mb-2">
-                  <input
-                    type="checkbox"
-                    checked={newIsGeneral}
-                    onChange={(e) => setNewIsGeneral(e.target.checked)}
-                    className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
-                  />
-                  <span>Môn Kiến thức chung (Dùng cho thiết lập thi thử)</span>
                 </label>
                 <label className="flex items-center space-x-2.5 text-xs font-bold text-gray-700 cursor-pointer">
                   <input
@@ -2036,7 +2077,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     onChange={(e) => setNewIsHidden(e.target.checked)}
                     className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
                   />
-                  <span>Ẩn nghiệp vụ (Không hiển thị cho học viên)</span>
+                  <span>Ẩn nghiệp vụ (Không hiển thị với người dùng)</span>
                 </label>
               </div>
 
@@ -2214,11 +2255,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-red-100 p-6 space-y-4 max-h-[92vh] overflow-y-auto">
             <h3 className="text-lg font-black text-gray-900">
-              {editingPeriod ? 'Chỉnh sửa kỳ thi' : 'Tạo kỳ thi mới'}
+              {editingPeriod ? 'Chỉnh sửa đợt ôn thi' : 'Tạo đợt ôn thi mới'}
             </h3>
             <form onSubmit={handleSavePeriod} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Tên kỳ thi *</label>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Tên đợt ôn thi *</label>
                 <input
                   type="text"
                   required
@@ -2299,7 +2340,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   type="submit"
                   className="flex-1 bg-[#006837] hover:bg-[#00522b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md"
                 >
-                  {editingPeriod ? 'Lưu thay đổi' : 'Lưu kỳ thi'}
+                  {editingPeriod ? 'Lưu thay đổi' : 'Lưu đợt ôn thi'}
                 </button>
               </div>
             </form>
@@ -2336,7 +2377,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </h3>
                 <button
                   type="button"
-                  onClick={() => setShowGeneralGroupModal(false)}
+                  onClick={() => {
+                    setShowGeneralGroupModal(false);
+                    setEditingTopicKey(null);
+                    setEditingTopicValue('');
+                  }}
                   className="text-gray-400 hover:text-gray-600 font-bold text-lg"
                 >
                   ✕
@@ -2505,36 +2550,113 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 : res.status === 'insufficient' || res.status === 'not_general'
                                 ? 'border-amber-300'
                                 : 'border-red-200';
+                            const topicKey = `${grp.id}::${res.topic}`;
+                            const isEditingTopic = editingTopicKey === topicKey;
                             return (
                               <div key={tIdx} className={`bg-white p-2.5 rounded-lg border ${statusBorder} space-y-1.5`}>
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="text-xs font-semibold text-gray-800 truncate flex-1" title={res.topic}>
-                                    {res.topic}
-                                  </span>
-                                  <input
-                                    type="number"
-                                    min={0}
-                                    value={res.requestedCount}
-                                    onChange={(e) => {
-                                      const newCount = Math.max(0, Number(e.target.value) || 0);
-                                      const nextBreakdown = { ...grp.topicsBreakdown, [res.topic]: newCount };
-                                      onUpdateGeneralGroups(generalGroups.map(g => g.id === grp.id ? { ...g, topicsBreakdown: nextBreakdown } : g));
-                                    }}
-                                    className="w-14 px-1.5 py-1 text-xs border border-gray-300 rounded text-center font-bold"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const nextBreakdown = { ...grp.topicsBreakdown };
-                                      delete nextBreakdown[res.topic];
-                                      onUpdateGeneralGroups(generalGroups.map(g => g.id === grp.id ? { ...g, topicsBreakdown: nextBreakdown } : g));
-                                    }}
-                                    className="text-gray-400 hover:text-red-600 p-0.5 shrink-0"
-                                    title="Xóa chủ đề"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
+                                {isEditingTopic ? (
+                                  <div className="space-y-1.5">
+                                    <input
+                                      type="text"
+                                      list={`general-topics-list-${grp.id}`}
+                                      value={editingTopicValue}
+                                      onChange={(e) => setEditingTopicValue(e.target.value)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                          e.preventDefault();
+                                          handleRenameGeneralTopic(grp.id, res.topic, editingTopicValue);
+                                        } else if (e.key === 'Escape') {
+                                          setEditingTopicKey(null);
+                                          setEditingTopicValue('');
+                                        }
+                                      }}
+                                      placeholder="Nhập lại tên chủ đề khớp nghiệp vụ KTC..."
+                                      className="w-full px-2 py-1.5 text-xs bg-white border border-emerald-400 rounded outline-none focus:ring-2 focus:ring-emerald-600 font-semibold text-gray-800"
+                                      autoFocus
+                                    />
+                                    {generalSubjects.length > 0 && (
+                                      <select
+                                        value=""
+                                        onChange={(e) => {
+                                          if (e.target.value) {
+                                            setEditingTopicValue(e.target.value);
+                                          }
+                                        }}
+                                        className="w-full px-2 py-1 text-[11px] bg-gray-50 border border-gray-200 rounded text-gray-700 outline-none focus:ring-1 focus:ring-emerald-600"
+                                      >
+                                        <option value="">-- Hoặc chọn nhanh từ nghiệp vụ KTC đã tạo --</option>
+                                        {generalSubjects.map((ex) => {
+                                          const cleanSubjectTopic =
+                                            ex.title.replace(/^kiến\s+thức\s+chung\s*[-–—:/]*\s*/i, '').trim() || ex.title;
+                                          return (
+                                            <option key={ex.id} value={cleanSubjectTopic}>
+                                              {ex.title}
+                                            </option>
+                                          );
+                                        })}
+                                      </select>
+                                    )}
+                                    <div className="flex items-center justify-end gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setEditingTopicKey(null);
+                                          setEditingTopicValue('');
+                                        }}
+                                        className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-2.5 py-1 rounded text-[11px]"
+                                      >
+                                        Hủy
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleRenameGeneralTopic(grp.id, res.topic, editingTopicValue)}
+                                        className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-2.5 py-1 rounded text-[11px]"
+                                      >
+                                        Lưu tên
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center justify-between gap-1.5">
+                                    <span className="text-xs font-semibold text-gray-800 truncate flex-1" title={res.topic}>
+                                      {res.topic}
+                                    </span>
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      value={res.requestedCount}
+                                      onChange={(e) => {
+                                        const newCount = Math.max(0, Number(e.target.value) || 0);
+                                        const nextBreakdown = { ...grp.topicsBreakdown, [res.topic]: newCount };
+                                        onUpdateGeneralGroups(generalGroups.map(g => g.id === grp.id ? { ...g, topicsBreakdown: nextBreakdown } : g));
+                                      }}
+                                      className="w-14 px-1.5 py-1 text-xs border border-gray-300 rounded text-center font-bold"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingTopicKey(topicKey);
+                                        setEditingTopicValue(res.topic);
+                                      }}
+                                      className="text-gray-400 hover:text-[#006837] p-0.5 shrink-0"
+                                      title="Sửa tên chủ đề"
+                                    >
+                                      <Pencil className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const nextBreakdown = { ...grp.topicsBreakdown };
+                                        delete nextBreakdown[res.topic];
+                                        onUpdateGeneralGroups(generalGroups.map(g => g.id === grp.id ? { ...g, topicsBreakdown: nextBreakdown } : g));
+                                      }}
+                                      className="text-gray-400 hover:text-red-600 p-0.5 shrink-0"
+                                      title="Xóa chủ đề"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                )}
                                 {res.status === 'ok' && res.matchedGeneralExam && (
                                   <div
                                     className="text-[11px] font-semibold text-[#006837] flex items-center gap-1"
@@ -2614,7 +2736,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <div className="pt-2 flex justify-end space-x-3">
                   <button
                     type="button"
-                    onClick={() => setShowGeneralGroupModal(false)}
+                    onClick={() => {
+                      setShowGeneralGroupModal(false);
+                      setEditingTopicKey(null);
+                      setEditingTopicValue('');
+                    }}
                     className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs shadow-md"
                   >
                     Xác nhận &amp; Đóng

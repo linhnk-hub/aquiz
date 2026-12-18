@@ -62,10 +62,14 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         );
       });
 
-    const period =
-      examPeriods.find((p) => p.id === matchedMockConfig?.periodId) ||
-      examPeriods.find((p) => p.type === 'periodic' && !p.title.toLowerCase().includes('ôn tập')) ||
-      examPeriods.find((p) => p.id === matchedSubjectExam?.periodId);
+    const periodTitle =
+      matchedMockConfig?.periodTitle !== undefined
+        ? matchedMockConfig.periodTitle || examPeriods.find((p) => p.id === matchedMockConfig.periodId)?.title || ''
+        : (
+            examPeriods.find((p) => p.id === matchedMockConfig?.periodId) ||
+            examPeriods.find((p) => p.type === 'periodic' && !p.title.toLowerCase().includes('ôn tập')) ||
+            examPeriods.find((p) => p.id === matchedSubjectExam?.periodId)
+          )?.title || '';
 
     const audienceLabel =
       matchedMockConfig?.title ||
@@ -74,7 +78,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 
     return {
       isMock: true,
-      periodTitle: period?.title || '',
+      periodTitle,
       subjectTitle: parsedSubject,
       audienceLabel,
     };

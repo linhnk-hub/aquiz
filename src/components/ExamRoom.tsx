@@ -133,7 +133,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
   const currentQ = examQuestions[currentIndex];
   const isAnswered = (qId: string) => answers[qId] !== undefined && answers[qId] !== null;
   const answeredCount = examQuestions.filter((q) => isAnswered(q.id)).length;
-  const linkedPeriod = examPeriods.find((p) => p.id === exam.periodId);
+  const linkedPeriodTitle = exam.periodTitle || examPeriods.find((p) => p.id === exam.periodId)?.title || '';
   const isMockExam = exam.id.startsWith('mock_');
   const audienceDisplay = exam.audienceLabel || (exam.targetAudience || '').replace(/^[+\-]\s*/, '');
   const subjectDisplay = exam.subjectTitle || exam.title;
@@ -143,9 +143,9 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
       {/* Top Exam Header Bar */}
       <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-4 sm:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 sticky top-20 z-30">
         <div className="space-y-1">
-          {(linkedPeriod || exam.code) && (
+          {(linkedPeriodTitle || exam.code) && (
             <span className="inline-block bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
-              {linkedPeriod ? linkedPeriod.title : exam.code}
+              {linkedPeriodTitle || exam.code}
             </span>
           )}
           {isMockExam && audienceDisplay && (
