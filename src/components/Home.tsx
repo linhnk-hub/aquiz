@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Exam, User, Question, MockExamConfig, ExamPeriod, GeneralKnowledgeGroup } from '../types';
-import { Search, Clock, Users, Play, FileText } from 'lucide-react';
+import { Search, Play, FileText } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 
 interface HomeProps {
@@ -166,41 +166,27 @@ export const Home: React.FC<HomeProps> = ({
                   key={exam.id}
                   className="bg-white hover:bg-red-50/50 rounded-2xl shadow-sm hover:shadow-md border border-red-100 overflow-hidden transition-all flex flex-col justify-between group"
                 >
-                  <div className="p-6 space-y-4">
-                    <div className="flex justify-between items-start">
-                      {linkedPeriod && (
+                  <div className="p-6 space-y-3">
+                    {linkedPeriod && (
+                      <div className="flex justify-between items-start">
                         <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
                           {linkedPeriod.title}
                         </span>
-                      )}
-                    </div>
+                      </div>
+                    )}
 
                     <h3 className="text-lg font-black text-gray-900 group-hover:text-[#b22222] transition-colors line-clamp-2">
                       {exam.title}
                     </h3>
 
-                    <p className="text-xs text-gray-600 line-clamp-3 leading-relaxed">
-                      {exam.description}
-                    </p>
+                    {exam.description && exam.description.trim() !== '' && (
+                      <p className="text-xs text-gray-600 line-clamp-3 leading-relaxed">
+                        {exam.description}
+                      </p>
+                    )}
 
-                    <div className="bg-gray-50/80 group-hover:bg-white/60 rounded-xl p-3 space-y-2 text-xs text-gray-700 transition-colors">
-                      <div className="flex items-center space-x-2">
-                        <Users className="w-4 h-4 text-[#006837] shrink-0" />
-                        <span className="font-medium truncate">
-                          Đối tượng:{' '}
-                          {(exam.targetAudience || '').includes('\n')
-                            ? 'Chức vụ & Chuyên môn'
-                            : (exam.targetAudience || '').replace(/^[+\-]\s*/, '')}
-                        </span>
-                      </div>
-                      <div className="flex justify-between pt-1 border-t border-gray-200/60">
-                        <span className="flex items-center space-x-1 text-gray-600">
-                          <Clock className="w-3.5 h-3.5 text-red-600" />
-                          <span>{exam.timeLimitMinutes ? `${exam.timeLimitMinutes} phút` : 'Không giới hạn'}</span>
-                        </span>
-                        <span className="font-bold text-[#b22222]">{qCount} câu hỏi</span>
-                        <span className="text-gray-600">Đạt: {exam.passingScore}%</span>
-                      </div>
+                    <div className="bg-gray-50/80 group-hover:bg-white/60 rounded-xl p-3 text-xs text-gray-700 transition-colors">
+                      <span className="font-bold text-[#b22222]">Số lượng câu: {qCount}</span>
                     </div>
                   </div>
 
@@ -280,9 +266,10 @@ export const Home: React.FC<HomeProps> = ({
                       onStartMockConfig(cfg, specId);
                     }
                   }}
-                  className="flex-1 bg-[#b22222] hover:bg-[#991b1b] disabled:opacity-50 text-white font-bold py-2.5 rounded-xl text-xs shadow-md"
+                  className="flex-1 bg-[#b22222] hover:bg-[#991b1b] disabled:opacity-50 text-white font-bold py-2.5 rounded-xl text-xs shadow-md flex items-center justify-center space-x-1.5"
                 >
-                  Bắt đầu thi
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>Bắt đầu thi</span>
                 </button>
               </div>
             </div>

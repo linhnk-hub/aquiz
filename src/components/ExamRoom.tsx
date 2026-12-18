@@ -168,7 +168,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
             className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow-md transition-all flex items-center space-x-2"
           >
             <Send className="w-4 h-4" />
-            <span>Nộp bài thi</span>
+            <span>Nộp bài</span>
           </button>
         </div>
       </div>
@@ -368,7 +368,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
             </div>
 
             <div className="bg-gray-50 p-4 rounded-xl text-xs space-y-1 text-gray-700">
-              <p>• Thời gian làm bài còn lại: <b>{formatTime(timeLeft)}</b></p>
+              <p>• Thời gian làm bài còn lại: <b>{hasTimeLimit ? formatTime(timeLeft) : 'Không giới hạn'}</b></p>
               <p>• Sau khi nộp, bạn sẽ xem được điểm số và chi tiết đáp án.</p>
             </div>
 

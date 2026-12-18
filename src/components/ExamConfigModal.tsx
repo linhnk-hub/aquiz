@@ -23,6 +23,8 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
   const [showCorrectOnSelect, setShowCorrectOnSelect] = useState(false);
   const [questionCountMode, setQuestionCountMode] = useState<'all' | 'custom'>('all');
   const [customCount, setCustomCount] = useState<number>(Math.min(50, totalAvailable));
+  const [timeMode, setTimeMode] = useState<'unlimited' | 'custom'>('unlimited');
+  const [customMinutes, setCustomMinutes] = useState<number>(exam.timeLimitMinutes > 0 ? exam.timeLimitMinutes : 45);
 
   const handleConfirm = () => {
     let pool = examPool.length > 0 
@@ -71,22 +73,21 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
 
     const finalQuestions = pool.slice(0, targetCount);
     
-    // Proportional time limit adjustment if custom count
     const timeLimit =
-      exam.timeLimitMinutes > 0 && questionCountMode === 'custom' && pool.length > 0
-        ? Math.max(5, Math.round((exam.timeLimitMinutes * targetCount) / pool.length))
-        : exam.timeLimitMinutes;
+      timeMode === 'unlimited'
+        ? 0
+        : Math.max(1, Number(customMinutes) || 1);
 
     onStartConfiguredExam(finalQuestions, timeLimit, showCorrectOnSelect);
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-      <div className="bg-white rounded-2xl shadow-2xl border border-red-100 max-w-lg w-full overflow-hidden">
+      <div className="bg-white rounded-2xl shadow-2xl border border-red-100 max-w-lg w-full overflow-hidden max-h-[92vh] overflow-y-auto">
         <div className="bg-gradient-to-r from-[#8b0000] via-[#b22222] to-[#991b1b] p-6 text-white flex justify-between items-center relative">
           <div className="space-y-1">
             <span className="bg-white/20 px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider">Cấu hình bài thi</span>
-            <h2 className="text-lg font-black">{exam.title} ({exam.code})</h2>
+            <h2 className="text-lg font-black">{exam.title}</h2>
           </div>
           <button
             onClick={onClose}
@@ -99,7 +100,7 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
         <div className="p-6 space-y-6">
           {/* Section 1: Question & Answer Shuffling */}
           <div className="space-y-3">
-            <label className="block text-xs font-black text-gray-800 uppercase tracking-wider">Cấu hình bài thi</label>
+            <label className="block text-xs font-black text-gray-800 tracking-wider">Tùy chọn hiển thị:</label>
             <div className="space-y-2.5 bg-gray-50 p-4 rounded-xl border border-gray-200">
               <label className="flex items-center space-x-3 text-xs font-bold text-gray-700 cursor-pointer">
                 <input
@@ -143,7 +144,7 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
                   onChange={(e) => setShowCorrectOnSelect(e.target.checked)}
                   className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
                 />
-                <span>Hiển thị màu xanh nếu chọn đúng đáp án</span>
+                <span>Đổi màu xanh nếu chọn đúng đáp án</span>
               </label>
             </div>
           </div>
@@ -185,6 +186,48 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
                     className="w-28 px-3 py-1.5 text-xs border border-gray-300 rounded-lg outline-none font-bold text-gray-800 focus:ring-2 focus:ring-[#b22222]"
                   />
                   <span className="text-xs text-gray-500 font-medium">câu</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Section 3: Time Limit */}
+          <div className="space-y-3">
+            <label className="block text-xs font-black text-gray-800 uppercase tracking-wider">THỜI GIAN LÀM BÀI</label>
+            <div className="space-y-3 bg-gray-50 p-4 rounded-xl border border-gray-200">
+              <label className="flex items-center space-x-3 text-xs font-bold text-gray-700 cursor-pointer">
+                <input
+                  type="radio"
+                  name="timeLimitMode"
+                  checked={timeMode === 'unlimited'}
+                  onChange={() => setTimeMode('unlimited')}
+                  className="text-[#b22222] focus:ring-[#b22222] w-4 h-4"
+                />
+                <span>Không giới hạn</span>
+              </label>
+
+              <label className="flex items-center space-x-3 text-xs font-bold text-gray-700 cursor-pointer">
+                <input
+                  type="radio"
+                  name="timeLimitMode"
+                  checked={timeMode === 'custom'}
+                  onChange={() => setTimeMode('custom')}
+                  className="text-[#b22222] focus:ring-[#b22222] w-4 h-4"
+                />
+                <span>Theo thời gian tùy chọn</span>
+              </label>
+
+              {timeMode === 'custom' && (
+                <div className="pl-7 pt-1 flex items-center space-x-2">
+                  <input
+                    type="number"
+                    min={1}
+                    max={300}
+                    value={customMinutes}
+                    onChange={(e) => setCustomMinutes(Number(e.target.value))}
+                    className="w-28 px-3 py-1.5 text-xs border border-gray-300 rounded-lg outline-none font-bold text-gray-800 focus:ring-2 focus:ring-[#b22222]"
+                  />
+                  <span className="text-xs text-gray-500 font-medium">phút</span>
                 </div>
               )}
             </div>
