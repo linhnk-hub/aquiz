@@ -150,7 +150,9 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
           <div className="text-xs sm:text-sm font-semibold text-gray-600 pt-0.5">
             Đối tượng: <span className="font-bold text-gray-800">{audienceDisplay}</span>
           </div>
-          <h1 className="text-lg md:text-xl font-black text-gray-900">Môn thi: {subjectDisplay}</h1>
+          <h1 className="text-xs sm:text-sm font-semibold text-gray-600">
+            Môn thi: <span className="font-bold text-gray-900">{subjectDisplay}</span>
+          </h1>
         </div>
 
         <div className="flex items-center space-x-4">

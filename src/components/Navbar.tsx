@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { User } from '../types';
-import { User as UserIcon, LogOut, MessageSquare, Settings, Menu, X } from 'lucide-react';
+import { User as UserIcon, LogOut, MessageSquare, Menu, X } from 'lucide-react';
 
 interface NavbarProps {
   currentUser: User | null;
@@ -124,13 +124,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </div>
 
                 <div className="flex space-x-0.5 sm:space-x-1">
-                  <button
-                    onClick={onOpenProfile}
-                    title="Cập nhật thông tin cá nhân"
-                    className="p-1.5 sm:p-2 text-gray-500 hover:text-[#b22222] hover:bg-red-50 rounded-lg transition-colors"
-                  >
-                    <Settings className="w-4 h-4" />
-                  </button>
                   <button
                     onClick={onOpenFeedback}
                     title="Báo lỗi / Góp ý"

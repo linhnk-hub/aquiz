@@ -1544,7 +1544,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <th className="p-3.5 rounded-r-xl text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 font-medium">
+              <tbody className="divide-y divide-gray-100 font-medium text-xs">
                 {attempts.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="text-center py-8 text-gray-500">Chưa có lượt thi nào trên hệ thống.</td>
@@ -1552,32 +1552,55 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 ) : (
                   attempts.map((att) => {
                     const exam = exams.find((e) => e.id === att.examId);
-                    const period = examPeriods.find((p) => p.id === exam?.periodId);
+                    let period = examPeriods.find((p) => p.id === exam?.periodId);
+                    if (!period && (att.examId.startsWith('mock_') || !exam)) {
+                      const titleMatch = (att.examTitle || '').match(/^(.+?)\s*\(([^()]+)\)\s*$/);
+                      const parsedAudience = titleMatch ? titleMatch[1].trim().toLowerCase() : '';
+                      const parsedSubject = titleMatch ? titleMatch[2].trim().toLowerCase() : '';
+                      const matchedSubjectExam = parsedSubject
+                        ? exams.find((e) => (e.title || '').trim().toLowerCase() === parsedSubject)
+                        : undefined;
+                      const matchedMockConfig =
+                        mockExamConfigs.find((cfg) => att.examId.startsWith(`mock_${cfg.id}_`)) ||
+                        mockExamConfigs.find((cfg) => {
+                          const cleanTarget = (cfg.targetAudience || '').replace(/^[+\-]\s*/, '').trim().toLowerCase();
+                          const cfgTitle = (cfg.title || '').trim().toLowerCase();
+                          return (
+                            (cfgTitle && parsedAudience === cfgTitle) ||
+                            (cleanTarget && parsedAudience === cleanTarget) ||
+                            (matchedSubjectExam &&
+                              ((cfg.examIds || []).includes(matchedSubjectExam.id) ||
+                                (cfg.specializedGroups || []).some((g) => (g.examIds || []).includes(matchedSubjectExam.id))))
+                          );
+                        });
+                      period =
+                        examPeriods.find((p) => p.id === matchedMockConfig?.periodId) ||
+                        examPeriods.find((p) => p.type === 'periodic' && !p.title.toLowerCase().includes('ôn tập')) ||
+                        examPeriods.find((p) => p.id === matchedSubjectExam?.periodId);
+                    }
                     return (
                       <tr key={att.id} className="hover:bg-gray-50">
                         <td className="p-3.5">
                           <div className="font-bold text-gray-900">{att.userName}</div>
-                          <div className="text-xs text-gray-500 font-mono">{att.userEmail}</div>
+                          <div className="text-gray-500 font-mono">{att.userEmail}</div>
                         </td>
                         <td className="p-3.5 font-medium text-gray-800">
                           {period && (
-                            <div className="text-xs font-bold text-[#b22222] uppercase tracking-wider mb-0.5">
+                            <div className="font-bold text-[#b22222] uppercase tracking-wider mb-0.5">
                               {period.title}
                             </div>
                           )}
                           {att.examTitle}
                         </td>
-                        <td className="p-3.5 font-black text-base text-[#b22222]">{att.score}%</td>
+                        <td className="p-3.5 font-bold text-[#b22222]">{att.score}</td>
                         <td className="p-3.5">
-                          <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                            att.passed ? 'bg-emerald-100 text-[#006837]' : 'bg-red-100 text-[#b22222]'
-                          }`}>
+                          <span className={`font-bold ${att.passed ? 'text-[#006837]' : 'text-[#b22222]'}`}>
                             {att.passed ? 'ĐẠT' : 'CHƯA ĐẠT'}
                           </span>
                         </td>
-                        <td className="p-3.5 text-xs text-gray-600">{att.startedAt ? new Date(att.startedAt).toLocaleString('vi-VN') : '---'}</td>
-                        <td className="p-3.5 text-xs text-gray-600">{new Date(att.submittedAt).toLocaleString('vi-VN')}</td>
-                        <td className="p-3.5 text-xs text-gray-600">{Math.floor(att.timeSpentSeconds / 60)} phút {att.timeSpentSeconds % 60} giây</td>
+                        <td className="p-3.5 text-gray-600">{att.startedAt ? new Date(att.startedAt).toLocaleString('vi-VN') : '---'}</td>
+                        <td className="p-3.5 text-gray-600">{new Date(att.submittedAt).toLocaleString('vi-VN')}</td>
+                        <td className="p-3.5 text-gray-600">{Math.floor(att.timeSpentSeconds / 60)} phút {att.timeSpentSeconds % 60} giây</td>
                         <td className="p-3.5 text-right">
                           {onDeleteAttempt && (
                             <button

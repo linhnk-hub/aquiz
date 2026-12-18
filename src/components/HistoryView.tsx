@@ -132,12 +132,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                             Đối tượng: {details.audienceLabel}
                           </div>
                         )}
-                        <h3 className="text-base font-bold text-gray-900">
+                        <h3 className="text-sm font-bold text-gray-900">
                           Môn thi: {details.subjectTitle}
                         </h3>
                       </>
                     ) : (
-                      <h3 className="text-base font-bold text-gray-900">{details.subjectTitle}</h3>
+                      <h3 className="text-sm font-bold text-gray-900">{details.subjectTitle}</h3>
                     )}
 
                     {/* Thời gian bắt đầu, kết thúc */}
