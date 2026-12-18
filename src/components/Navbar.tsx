@@ -34,14 +34,14 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
           {/* Logo & Title */}
-          <div className="flex items-center space-x-2.5 cursor-pointer" onClick={() => handleSelectTab('home')}>
+          <div className="flex items-center gap-0.5 cursor-pointer" onClick={() => handleSelectTab('home')}>
             <img 
               src="/aquiz_logo.png" 
               alt="AQuiz Logo" 
               className="w-7 h-7 rounded-lg object-cover shrink-0 shadow-sm" 
             />
             <div className="text-[32px] font-black tracking-tight text-[#b22222] leading-none flex items-center h-7">
-              AQuiz
+              Quiz
             </div>
           </div>
 

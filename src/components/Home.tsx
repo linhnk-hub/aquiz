@@ -282,7 +282,6 @@ export const Home: React.FC<HomeProps> = ({
                   }}
                   className="flex-1 bg-[#b22222] hover:bg-[#991b1b] disabled:opacity-50 text-white font-bold py-2.5 rounded-xl text-xs shadow-md"
                 >
-                  <Play className="w-4 h-4 fill-current" />
                   Bắt đầu thi
                 </button>
               </div>
