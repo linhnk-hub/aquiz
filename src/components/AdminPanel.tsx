@@ -1318,7 +1318,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                     <h3 className="text-base font-black text-gray-900">{period.title}</h3>
                     <p className="text-xs text-gray-600">
-                      Môn thi liên kết:{' '}
+                      Nghiệp vụ:{' '}
                       <b>{linkedExams.length > 0 ? linkedExams.map((e) => e.title).join(', ') : 'Chưa tạo môn thi'}</b>
                     </p>
 

@@ -215,8 +215,10 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           <h3 className="text-sm font-bold text-gray-900">{details.subjectTitle}</h3>
         )}
 
-        <p className="text-xs text-gray-500">
-          Bắt đầu: {formatDateTime(att.startedAt)} • Kết thúc: {formatDateTime(att.submittedAt)}
+        <p className="text-xs text-gray-500 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-1">
+          <span>Bắt đầu: {formatDateTime(att.startedAt)}</span>
+          <span className="hidden sm:inline">•</span>
+          <span>Kết thúc: {formatDateTime(att.submittedAt)}</span>
         </p>
 
         <p className="text-xs text-gray-600">
@@ -322,16 +324,20 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             </div>
             {stats.highest ? (
               <div className="space-y-1 text-gray-700">
-                <div>
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-1">
                   <span className="text-base font-black text-[#006837]">{stats.highest.att.score} điểm</span>
-                  {' • '}Nghiệp vụ: <b className="text-gray-900">{stats.highest.details.subjectTitle}</b>
+                  <span className="hidden sm:inline">•</span>
+                  <span>
+                    Nghiệp vụ: <b className="text-gray-900">{stats.highest.details.subjectTitle}</b>
+                  </span>
                 </div>
                 <div>
                   Thời gian thi: <b>{formatDuration(stats.highest.att.timeSpentSeconds)}</b>
                 </div>
-                <div className="text-gray-500">
-                  Bắt đầu: {formatDateTime(stats.highest.att.startedAt)} • Kết thúc:{' '}
-                  {formatDateTime(stats.highest.att.submittedAt)}
+                <div className="text-gray-500 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-1">
+                  <span>Bắt đầu: {formatDateTime(stats.highest.att.startedAt)}</span>
+                  <span className="hidden sm:inline">•</span>
+                  <span>Kết thúc: {formatDateTime(stats.highest.att.submittedAt)}</span>
                 </div>
               </div>
             ) : (
@@ -347,16 +353,20 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             </div>
             {stats.lowest ? (
               <div className="space-y-1 text-gray-700">
-                <div>
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-1">
                   <span className="text-base font-black text-[#b22222]">{stats.lowest.att.score} điểm</span>
-                  {' • '}Nghiệp vụ: <b className="text-gray-900">{stats.lowest.details.subjectTitle}</b>
+                  <span className="hidden sm:inline">•</span>
+                  <span>
+                    Nghiệp vụ: <b className="text-gray-900">{stats.lowest.details.subjectTitle}</b>
+                  </span>
                 </div>
                 <div>
                   Thời gian thi: <b>{formatDuration(stats.lowest.att.timeSpentSeconds)}</b>
                 </div>
-                <div className="text-gray-500">
-                  Bắt đầu: {formatDateTime(stats.lowest.att.startedAt)} • Kết thúc:{' '}
-                  {formatDateTime(stats.lowest.att.submittedAt)}
+                <div className="text-gray-500 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-1">
+                  <span>Bắt đầu: {formatDateTime(stats.lowest.att.startedAt)}</span>
+                  <span className="hidden sm:inline">•</span>
+                  <span>Kết thúc: {formatDateTime(stats.lowest.att.submittedAt)}</span>
                 </div>
               </div>
             ) : (
@@ -372,13 +382,19 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             </div>
             {stats.fastest ? (
               <div className="space-y-1 text-gray-700">
-                <div>
-                  Thời gian thi: <b className="text-gray-900">{formatDuration(stats.fastest.att.timeSpentSeconds)}</b>
-                  {' • '}Nghiệp vụ: <b>{stats.fastest.details.subjectTitle}</b>
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-1">
+                  <span>
+                    Thời gian thi: <b className="text-gray-900">{formatDuration(stats.fastest.att.timeSpentSeconds)}</b>
+                  </span>
+                  <span className="hidden sm:inline">•</span>
+                  <span>
+                    Nghiệp vụ: <b>{stats.fastest.details.subjectTitle}</b>
+                  </span>
                 </div>
-                <div className="text-gray-500">
-                  Bắt đầu: {formatDateTime(stats.fastest.att.startedAt)} • Kết thúc:{' '}
-                  {formatDateTime(stats.fastest.att.submittedAt)}
+                <div className="text-gray-500 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-1">
+                  <span>Bắt đầu: {formatDateTime(stats.fastest.att.startedAt)}</span>
+                  <span className="hidden sm:inline">•</span>
+                  <span>Kết thúc: {formatDateTime(stats.fastest.att.submittedAt)}</span>
                 </div>
               </div>
             ) : (
@@ -394,13 +410,19 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             </div>
             {stats.longest ? (
               <div className="space-y-1 text-gray-700">
-                <div>
-                  Thời gian thi: <b className="text-gray-900">{formatDuration(stats.longest.att.timeSpentSeconds)}</b>
-                  {' • '}Nghiệp vụ: <b>{stats.longest.details.subjectTitle}</b>
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-1">
+                  <span>
+                    Thời gian thi: <b className="text-gray-900">{formatDuration(stats.longest.att.timeSpentSeconds)}</b>
+                  </span>
+                  <span className="hidden sm:inline">•</span>
+                  <span>
+                    Nghiệp vụ: <b>{stats.longest.details.subjectTitle}</b>
+                  </span>
                 </div>
-                <div className="text-gray-500">
-                  Bắt đầu: {formatDateTime(stats.longest.att.startedAt)} • Kết thúc:{' '}
-                  {formatDateTime(stats.longest.att.submittedAt)}
+                <div className="text-gray-500 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-1">
+                  <span>Bắt đầu: {formatDateTime(stats.longest.att.startedAt)}</span>
+                  <span className="hidden sm:inline">•</span>
+                  <span>Kết thúc: {formatDateTime(stats.longest.att.submittedAt)}</span>
                 </div>
               </div>
             ) : (
