@@ -205,7 +205,7 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
               className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-3 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-2"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>Vào thi ngay</span>
+              <span>Bắt đầu ôn tập</span>
             </button>
           </div>
         </div>
