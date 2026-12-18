@@ -17,7 +17,6 @@ import {
 } from '../data/initialData';
 import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil, GripVertical, Layers } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
-import { AudienceSelect } from './AudienceSelect';
 
 interface AdminPanelProps {
   exams: Exam[];
@@ -87,7 +86,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [mockSubGroups, setMockSubGroups] = useState<MockSpecializedGroup[]>([]);
 
   const mockAudienceChoices = Array.from(
-    new Set([TARGET_AUDIENCE_SINGLE, TARGET_AUDIENCE_GROUP_LABEL, ...audienceOptions])
+    new Set([...audienceOptions, TARGET_AUDIENCE_GROUP_LABEL])
   );
 
   const createDefaultSubGroup = (groupIndex = 0, initialExamIds: string[] = []): MockSpecializedGroup => {
@@ -257,14 +256,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [newCode, setNewCode] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [newPeriodId, setNewPeriodId] = useState(examPeriods[0]?.id || '');
-  const [newAudience, setNewAudience] = useState(audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
-  const [newTime, setNewTime] = useState<number | ''>(45);
-  const [newPass, setNewPass] = useState(50);
   const [newIsHidden, setNewIsHidden] = useState(false);
   const [newIsGeneral, setNewIsGeneral] = useState(false);
   const [newIsHiddenInMock, setNewIsHiddenInMock] = useState(false);
 
-  // Target Audience Manager inside Subject Modal
+  // Target Audience Manager Modal (inside Mock Exams tab)
   const [showAudienceManager, setShowAudienceManager] = useState(false);
   const [newAudienceText, setNewAudienceText] = useState('');
   const [newAudienceType, setNewAudienceType] = useState<'group' | 'single'>('group');
@@ -370,8 +366,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
     const updated = audienceOptions.map((a) => (a === oldItem ? formatted : a));
     onUpdateAudiences(updated);
-    if (newAudience === oldItem) {
-      setNewAudience(formatted);
+    if (mockAudience === oldItem) {
+      setMockAudience(formatted);
     }
     setEditingAudienceItem(null);
     setEditingAudienceText('');
@@ -439,14 +435,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setNewCode('');
     setNewDesc('');
     setNewPeriodId(defaultPeriodId ?? (selectedPeriodId || examPeriods[0]?.id || ''));
-    setNewAudience(audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
-    setNewTime('');
-    setNewPass(50);
     setNewIsHidden(false);
     setNewIsGeneral(false);
     setNewIsHiddenInMock(false);
-    setShowAudienceManager(false);
-    setNewAudienceText('');
     setShowNewExamModal(true);
   };
 
@@ -456,14 +447,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setNewCode(exam.code);
     setNewDesc(exam.description);
     setNewPeriodId(exam.periodId || '');
-    setNewAudience(exam.targetAudience || audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
-    setNewTime(exam.timeLimitMinutes ? exam.timeLimitMinutes : '');
-    setNewPass(exam.passingScore);
     setNewIsHidden(Boolean(exam.isHidden));
     setNewIsGeneral(Boolean(exam.isGeneral));
     setNewIsHiddenInMock(Boolean(exam.isHiddenInMock));
-    setShowAudienceManager(false);
-    setNewAudienceText('');
     setShowNewExamModal(true);
   };
 
@@ -561,7 +547,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const handleSaveExam = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newCode.trim()) {
-      alert('Vui lòng điền tên và mã môn thi.');
+      alert('Vui lòng điền tên và mã nghiệp vụ.');
       return;
     }
 
@@ -569,9 +555,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const cleanCode = newCode.trim().toUpperCase();
     const cleanDesc = editingExam ? newDesc.trim() : (newDesc.trim() || 'Môn thi kiểm tra nghiệp vụ ngân hàng.');
 
-    const timeVal = newTime === '' ? 0 : Math.max(0, Math.round(Number(newTime)) || 0);
-    const rawPass = Number(newPass);
-    const passVal = Number.isFinite(rawPass) ? Math.min(100, Math.max(0, Math.round(rawPass))) : 50;
+    const targetAud = editingExam ? editingExam.targetAudience : (audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
+    const timeVal = editingExam ? editingExam.timeLimitMinutes : 0;
+    const passVal = editingExam ? editingExam.passingScore : 50;
     const timeLabel = timeVal > 0 ? `${timeVal} phút` : 'Không giới hạn';
 
     if (editingExam) {
@@ -581,7 +567,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         title: cleanTitle,
         code: cleanCode,
         description: cleanDesc,
-        targetAudience: newAudience,
+        targetAudience: targetAud,
         timeLimitMinutes: timeVal,
         passingScore: passVal,
         isHidden: newIsHidden,
@@ -591,7 +577,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         ...(newPeriodId ? { periodId: newPeriodId } : {}),
         structure: {
           ...editingExam.structure,
-          targetAudience: newAudience,
+          targetAudience: targetAud,
           format: `Trắc nghiệm trực tuyến trên hệ thống AQuiz (${timeLabel} / ${totalQ} câu hỏi)`,
           totalQuestions: totalQ,
           timeLimitMinutes: timeVal,
@@ -613,7 +599,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         code: cleanCode,
         description: cleanDesc,
         category: newIsGeneral ? 'Kiến thức chung' : 'Nghiệp vụ',
-        targetAudience: newAudience,
+        targetAudience: targetAud,
         timeLimitMinutes: timeVal,
         passingScore: passVal,
         totalQuestions: 100,
@@ -623,7 +609,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         createdAt: new Date().toISOString().split('T')[0],
         ...(newPeriodId ? { periodId: newPeriodId } : {}),
         structure: {
-          targetAudience: newAudience,
+          targetAudience: targetAud,
           format: `Trắc nghiệm trực tuyến trên hệ thống AQuiz (${timeLabel} / 100 câu hỏi)`,
           totalQuestions: 100,
           timeLimitMinutes: timeVal,
@@ -708,7 +694,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
     const next = [...audienceOptions, formatted];
     onUpdateAudiences(next);
-    setNewAudience(formatted);
+    setMockAudience(formatted);
     setNewAudienceText('');
   };
 
@@ -719,8 +705,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
     const next = audienceOptions.filter((a) => a !== item);
     onUpdateAudiences(next);
-    if (newAudience === item) {
-      setNewAudience(next[0]);
+    if (mockAudience === item) {
+      setMockAudience(next[0]);
     }
   };
 
@@ -1065,7 +1051,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
               >
                 <Plus className="w-4 h-4" />
-                <span>Tạo môn thi mới</span>
+                <span>Thêm nghiệp vụ</span>
               </button>
             </div>
           </div>
@@ -1148,7 +1134,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         }}
                         className="text-[11px] font-bold text-gray-600 hover:text-[#b22222] px-2.5 py-1 rounded-lg border border-gray-200 bg-white shadow-xs"
                       >
-                        {ex.isHidden ? 'Bỏ ẩn' : 'Ẩn môn thi'}
+                        {ex.isHidden ? 'Bỏ ẩn' : 'Ẩn nghiệp vụ'}
                       </button>
                     </div>
                   </div>
@@ -1166,8 +1152,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <div>
               <h2 className="text-lg font-black text-gray-900">Thi thử ({mockExamConfigs.length})</h2>
             </div>
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center flex-wrap gap-2 sm:gap-3">
               <button
+                type="button"
+                onClick={() => setShowAudienceManager(true)}
+                className="bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 font-bold px-4 py-2 rounded-xl text-xs shadow-sm flex items-center space-x-1.5"
+              >
+                <Users className="w-4 h-4 text-[#b22222]" />
+                <span>Thiết lập đối tượng</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setShowGeneralGroupModal(true)}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
               >
@@ -1175,6 +1170,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <span>Nhóm kiến thức chung</span>
               </button>
               <button
+                type="button"
                 onClick={openCreateMockModal}
                 className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
               >
@@ -1669,7 +1665,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-red-100 p-6 space-y-4 max-h-[92vh] overflow-y-auto">
             <h3 className="text-lg font-black text-gray-900">
-              {editingExam ? 'Chỉnh sửa môn thi' : 'Tạo môn thi mới'}
+              {editingExam ? 'Chỉnh sửa nghiệp vụ' : 'Thêm nghiệp vụ'}
             </h3>
             <form onSubmit={handleSaveExam} className="space-y-4">
               <div>
@@ -1689,7 +1685,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Tên môn thi *</label>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Tên nghiệp vụ *</label>
                 <input
                   type="text"
                   required
@@ -1700,7 +1696,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Mã môn thi *</label>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Mã nghiệp vụ *</label>
                 <input
                   type="text"
                   required
@@ -1708,146 +1704,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   onChange={(e) => setNewCode(e.target.value)}
                   className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#b22222]"
                 />
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="block text-xs font-bold text-gray-700">Đối tượng tham dự</label>
-                  <button
-                    type="button"
-                    onClick={() => setShowAudienceManager((prev) => !prev)}
-                    className="text-xs font-bold text-[#006837] hover:underline"
-                  >
-                    {showAudienceManager ? 'Đóng quản lý đối tượng' : 'Thêm / Xóa đối tượng'}
-                  </button>
-                </div>
-                <AudienceSelect
-                  value={newAudience}
-                  onChange={setNewAudience}
-                  audienceOptions={audienceOptions}
-                  className="w-full"
-                />
-
-                {showAudienceManager && (
-                  <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 space-y-3">
-                    <div className="text-xs font-bold text-gray-700">Quản lý danh sách đối tượng thi</div>
-                    <div className="flex flex-col sm:flex-row gap-2">
-                      <input
-                        type="text"
-                        value={newAudienceText}
-                        onChange={(e) => setNewAudienceText(e.target.value)}
-                        className="flex-1 px-3 py-1.5 text-xs bg-white border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#006837]"
-                      />
-                      <select
-                        value={newAudienceType}
-                        onChange={(e) => setNewAudienceType(e.target.value as 'group' | 'single')}
-                        className="bg-white border border-gray-300 text-gray-700 text-xs rounded-lg px-2 py-1.5 outline-none"
-                      >
-                        <option value="group">Nhóm chuyên môn</option>
-                        <option value="single">Độc lập</option>
-                      </select>
-                      <button
-                        type="button"
-                        onClick={handleAddAudience}
-                        className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-3 py-1.5 rounded-lg text-xs shrink-0"
-                      >
-                        Thêm
-                      </button>
-                    </div>
-                    <div className="max-h-36 overflow-y-auto space-y-1 pr-1">
-                      {audienceOptions.map((item) => (
-                        <div
-                          key={item}
-                          draggable={editingAudienceItem !== item}
-                          onDragStart={(e) => handleAudienceDragStart(e, item)}
-                          onDragOver={(e) => handleAudienceDragOver(e, item)}
-                          onDrop={(e) => handleAudienceDrop(e, item)}
-                          onDragEnd={() => { setDraggedAudienceItem(null); setDragOverAudienceItem(null); }}
-                          className={`flex items-center justify-between bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-700 transition-all duration-300 ${
-                            editingAudienceItem === item ? '' : 'cursor-move'
-                          } ${
-                            draggedAudienceItem === item ? 'opacity-40 scale-95 border-dashed border-[#b22222]' : ''
-                          } ${
-                            dragOverAudienceItem === item ? 'scale-[1.02] -translate-y-0.5 shadow-md border-[#b22222] bg-red-50/50' : ''
-                          }`}
-                        >
-                          {editingAudienceItem === item ? (
-                            <div className="flex items-center space-x-1.5 w-full pr-2">
-                              <input
-                                type="text"
-                                value={editingAudienceText}
-                                onChange={(e) => setEditingAudienceText(e.target.value)}
-                                className="flex-1 px-2 py-1 text-xs border border-gray-300 rounded outline-none focus:ring-2 focus:ring-[#006837]"
-                                autoFocus
-                              />
-                              <button
-                                type="button"
-                                onClick={() => handleSaveEditAudience(item)}
-                                className="bg-[#006837] text-white px-2 py-1 rounded text-xs font-bold shrink-0"
-                              >
-                                Lưu
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingAudienceItem(null)}
-                                className="bg-gray-200 text-gray-700 px-2 py-1 rounded text-xs shrink-0"
-                              >
-                                Hủy
-                              </button>
-                            </div>
-                          ) : (
-                            <>
-                              <div className="flex items-center space-x-2 truncate pr-2 cursor-grab active:cursor-grabbing" title="Kéo để sắp xếp đối tượng">
-                                <GripVertical className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                                <span className="truncate">{item.replace(/^[+\-]\s*/, '')}</span>
-                              </div>
-                              <div className="flex items-center space-x-1 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() => handleStartEditAudience(item)}
-                                  title="Chỉnh sửa tên đối tượng"
-                                  className="text-gray-400 hover:text-[#006837] p-0.5"
-                                >
-                                  <Pencil className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteAudience(item)}
-                                  title="Xóa đối tượng"
-                                  className="text-gray-400 hover:text-red-600 p-0.5"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Thời gian (phút)</label>
-                  <input
-                    type="number"
-                    value={newTime}
-                    onChange={(e) => setNewTime(e.target.value === '' ? '' : Number(e.target.value))}
-                    className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#b22222]"
-                    placeholder="Để trống nếu không giới hạn"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Điểm đạt (%)</label>
-                  <input
-                    type="number"
-                    value={newPass}
-                    onChange={(e) => setNewPass(Number(e.target.value))}
-                    className="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#b22222]"
-                  />
-                </div>
               </div>
 
               <div>
@@ -1858,7 +1714,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     onChange={(e) => setNewIsHiddenInMock(e.target.checked)}
                     className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
                   />
-                  <span>Ẩn môn thi trong danh sách thi thử (Không hiển thị khi chọn môn chuyên môn thi thử)</span>
+                  <span>Ẩn nghiệp vụ trong danh sách thi thử</span>
                 </label>
                 <label className="flex items-center space-x-2.5 text-xs font-bold text-gray-700 cursor-pointer mb-2">
                   <input
@@ -1876,7 +1732,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     onChange={(e) => setNewIsHidden(e.target.checked)}
                     className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
                   />
-                  <span>Ẩn môn thi (Không hiển thị cho học viên)</span>
+                  <span>Ẩn nghiệp vụ (Không hiển thị cho học viên)</span>
                 </label>
               </div>
 
@@ -1905,10 +1761,146 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   type="submit"
                   className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md"
                 >
-                  {editingExam ? 'Lưu thay đổi' : 'Tạo môn thi'}
+                  {editingExam ? 'Lưu thay đổi' : 'Thêm nghiệp vụ'}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Target Audience Setup Modal (Mock Exam Tab) */}
+      {showAudienceManager && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-red-100 p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center pb-3 border-b border-gray-100">
+              <h3 className="text-lg font-black text-gray-900 flex items-center space-x-2">
+                <Users className="w-5 h-5 text-[#b22222]" />
+                <span>Thiết lập đối tượng</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAudienceManager(false);
+                  setEditingAudienceItem(null);
+                }}
+                className="text-gray-400 hover:text-gray-600 font-bold text-lg"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div className="text-xs font-bold text-gray-700">Quản lý danh sách đối tượng thi</div>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  placeholder="Nhập tên đối tượng..."
+                  value={newAudienceText}
+                  onChange={(e) => setNewAudienceText(e.target.value)}
+                  className="flex-1 px-3 py-2 text-xs bg-white border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#006837]"
+                />
+                <select
+                  value={newAudienceType}
+                  onChange={(e) => setNewAudienceType(e.target.value as 'group' | 'single')}
+                  className="bg-white border border-gray-300 text-gray-700 text-xs rounded-lg px-2.5 py-2 outline-none"
+                >
+                  <option value="group">Nhóm chuyên môn</option>
+                  <option value="single">Độc lập</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={handleAddAudience}
+                  className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-4 py-2 rounded-lg text-xs shrink-0"
+                >
+                  Thêm
+                </button>
+              </div>
+
+              <div className="max-h-72 overflow-y-auto space-y-1.5 pr-1">
+                {audienceOptions.map((item) => (
+                  <div
+                    key={item}
+                    draggable={editingAudienceItem !== item}
+                    onDragStart={(e) => handleAudienceDragStart(e, item)}
+                    onDragOver={(e) => handleAudienceDragOver(e, item)}
+                    onDrop={(e) => handleAudienceDrop(e, item)}
+                    onDragEnd={() => { setDraggedAudienceItem(null); setDragOverAudienceItem(null); }}
+                    className={`flex items-center justify-between bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-700 transition-all duration-300 ${
+                      editingAudienceItem === item ? '' : 'cursor-move'
+                    } ${
+                      draggedAudienceItem === item ? 'opacity-40 scale-95 border-dashed border-[#b22222]' : ''
+                    } ${
+                      dragOverAudienceItem === item ? 'scale-[1.02] -translate-y-0.5 shadow-md border-[#b22222] bg-red-50/50' : ''
+                    }`}
+                  >
+                    {editingAudienceItem === item ? (
+                      <div className="flex items-center space-x-1.5 w-full pr-2">
+                        <input
+                          type="text"
+                          value={editingAudienceText}
+                          onChange={(e) => setEditingAudienceText(e.target.value)}
+                          className="flex-1 px-2 py-1 text-xs bg-white border border-gray-300 rounded outline-none focus:ring-2 focus:ring-[#006837]"
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleSaveEditAudience(item)}
+                          className="bg-[#006837] text-white px-2.5 py-1 rounded text-xs font-bold shrink-0"
+                        >
+                          Lưu
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingAudienceItem(null)}
+                          className="bg-gray-200 text-gray-700 px-2.5 py-1 rounded text-xs shrink-0"
+                        >
+                          Hủy
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-center space-x-2 truncate pr-2 cursor-grab active:cursor-grabbing" title="Kéo để sắp xếp đối tượng">
+                          <GripVertical className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                          <span className="truncate font-medium">{item.replace(/^[+\-]\s*/, '')}</span>
+                        </div>
+                        <div className="flex items-center space-x-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleStartEditAudience(item)}
+                            title="Chỉnh sửa tên đối tượng"
+                            className="text-gray-400 hover:text-[#006837] p-0.5"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAudience(item)}
+                            title="Xóa đối tượng"
+                            className="text-gray-400 hover:text-red-600 p-0.5"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAudienceManager(false);
+                  setEditingAudienceItem(null);
+                }}
+                className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-5 py-2 rounded-xl text-xs shadow-sm"
+              >
+                Đóng
+              </button>
+            </div>
           </div>
         </div>
       )}
