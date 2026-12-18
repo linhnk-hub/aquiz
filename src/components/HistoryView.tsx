@@ -207,12 +207,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         {details.isMock ? (
           <>
             {details.audienceLabel && (
-              <div className="text-sm font-bold text-gray-900">Đối tượng: {details.audienceLabel}</div>
+              <div className="text-xs font-bold text-gray-900">Đối tượng: {details.audienceLabel}</div>
             )}
-            <h3 className="text-sm font-bold text-gray-900">Môn thi: {details.subjectTitle}</h3>
+            <h3 className="text-xs font-bold text-gray-900">Nghiệp vụ: {details.subjectTitle}</h3>
           </>
         ) : (
-          <h3 className="text-sm font-bold text-gray-900">{details.subjectTitle}</h3>
+          <h3 className="text-xs font-bold text-gray-900">Nghiệp vụ: {details.subjectTitle}</h3>
         )}
 
         <p className="text-xs text-gray-500 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-1">
