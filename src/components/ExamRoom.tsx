@@ -228,15 +228,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
       <div className="max-w-4xl mx-auto px-4 py-16 text-center">
         <div className="bg-white rounded-2xl shadow-md p-8 border border-red-100">
           <h2 className="text-xl font-bold text-gray-800 mb-2">Đề thi chưa có câu hỏi</h2>
-          <p className="text-sm text-gray-600 mb-6">
-            Vui lòng liên hệ Admin{" "}
-            <button
-              onClick={onOpenFeedback}
-              title="Liên hệ"
-              className="text-[#006837] font-medium underline hover:text-emerald-700 transition-colors"
-            >
-              tại đây
-            </button>
+          <p className="text-sm text-gray-600 mb-6">Vui lòng liên hệ Admin.
           </p>
           <button
             onClick={onCancel}
