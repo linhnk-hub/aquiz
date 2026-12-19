@@ -1,22 +1,92 @@
 import { Exam, ExamPeriod, Question } from '../types';
 
+const extractTimestampFromId = (id?: string): number => {
+  if (!id) return 0;
+  // Matches period_1766148000000, q_import_1766148000000_0, q_1766148000000_0_1_abcd
+  const match = id.match(/^(?:period|q_import|q)_(\d{10,15})(?:_|$)/);
+  if (!match) return 0;
+  const num = Number(match[1]);
+  return Number.isFinite(num) ? num : 0;
+};
+
+/**
+ * Computes the most recent activity timestamp (ms) for an ExamPeriod without requiring schema changes.
+ * Uses:
+ *  - period ID creation timestamp (period_<ms>)
+ *  - latest question imported or copied into the period (q_import_<ms>_* / q_<ms>_*)
+ */
+export const getPeriodRecencyTimestamp = (
+  period: ExamPeriod,
+  questions: Question[] = []
+): number => {
+  let latest = extractTimestampFromId(period.id);
+
+  if (period.startDate) {
+    const parsed = Date.parse(period.startDate);
+    if (Number.isFinite(parsed) && parsed > latest && latest === 0) {
+      latest = parsed;
+    }
+  }
+
+  for (let i = 0; i < questions.length; i++) {
+    const q = questions[i];
+    if (q.examPeriodId === period.id) {
+      const qTs = extractTimestampFromId(q.id);
+      if (qTs > latest) {
+        latest = qTs;
+      }
+    }
+  }
+
+  return latest;
+};
+
+/**
+ * Sorts exam periods with the most recently added or updated period first.
+ */
+export const sortExamPeriodsByLatest = (
+  examPeriods: ExamPeriod[],
+  questions: Question[] = []
+): ExamPeriod[] => {
+  if (!examPeriods || examPeriods.length <= 1) return [...(examPeriods || [])];
+
+  const recencyMap = new Map<string, number>();
+  for (const p of examPeriods) {
+    recencyMap.set(p.id, getPeriodRecencyTimestamp(p, questions));
+  }
+
+  return [...examPeriods].sort((a, b) => {
+    const tsDiff = (recencyMap.get(b.id) || 0) - (recencyMap.get(a.id) || 0);
+    if (tsDiff !== 0) return tsDiff;
+
+    const yearDiff = (b.year || 0) - (a.year || 0);
+    if (yearDiff !== 0) return yearDiff;
+
+    const numDiff = (b.periodNumber || 0) - (a.periodNumber || 0);
+    if (numDiff !== 0) return numDiff;
+
+    return (b.title || '').localeCompare(a.title || '', 'vi', { numeric: true });
+  });
+};
+
 /**
  * Picks the best default active exam period for the user-facing review catalog.
+ * Prioritizes the most recently added or updated period within the same status.
  */
-export const getDefaultActivePeriodId = (examPeriods: ExamPeriod[]): string => {
+export const getDefaultActivePeriodId = (
+  examPeriods: ExamPeriod[],
+  questions: Question[] = []
+): string => {
   if (!examPeriods || examPeriods.length === 0) return '';
 
-  const active = examPeriods
-    .filter((p) => p.status === 'active')
-    .sort((a, b) => (b.year || 0) - (a.year || 0));
+  const sortedAll = sortExamPeriodsByLatest(examPeriods, questions);
+
+  const active = sortedAll.filter((p) => p.status === 'active');
   if (active.length > 0) return active[0].id;
 
-  const upcoming = examPeriods
-    .filter((p) => p.status === 'upcoming')
-    .sort((a, b) => (b.year || 0) - (a.year || 0));
+  const upcoming = sortedAll.filter((p) => p.status === 'upcoming');
   if (upcoming.length > 0) return upcoming[0].id;
 
-  const sortedAll = [...examPeriods].sort((a, b) => (b.year || 0) - (a.year || 0));
   return sortedAll[0]?.id || '';
 };
 

@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Exam, User, Question, MockExamConfig, ExamPeriod, GeneralKnowledgeGroup } from '../types';
 import { Search, Play, FileText } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 import {
-  getDefaultActivePeriodId,
+  sortExamPeriodsByLatest,
   isExamVisibleInPeriod,
   getQuestionsForPeriodExam,
 } from '../utils/examPeriodHelper';
@@ -32,21 +32,36 @@ export const Home: React.FC<HomeProps> = ({
   onStartMockConfig,
   onOpenAuth,
 }) => {
+  const sortedExamPeriods = useMemo(
+    () => sortExamPeriodsByLatest(examPeriods, questions),
+    [examPeriods, questions]
+  );
+
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedPeriodId, setSelectedPeriodId] = useState<string>(() => getDefaultActivePeriodId(examPeriods));
+  const [hasUserPickedPeriod, setHasUserPickedPeriod] = useState(false);
+  const [selectedPeriodId, setSelectedPeriodId] = useState<string>(() =>
+    sortedExamPeriods[0]?.id || ''
+  );
   const [selectedMockConfigForTest, setSelectedMockConfigForTest] = useState<MockExamConfig | null>(null);
   const [selectedSpecializedExamId, setSelectedSpecializedExamId] = useState<string>('');
   const [showStructureModal, setShowStructureModal] = useState<MockExamConfig | null>(null);
 
   useEffect(() => {
-    if (examPeriods.length === 0) {
+    if (sortedExamPeriods.length === 0) {
       if (selectedPeriodId) setSelectedPeriodId('');
       return;
     }
-    if (!selectedPeriodId || !examPeriods.some((p) => p.id === selectedPeriodId)) {
-      setSelectedPeriodId(getDefaultActivePeriodId(examPeriods));
+    const latestId = sortedExamPeriods[0]?.id || '';
+    if (!hasUserPickedPeriod) {
+      if (selectedPeriodId !== latestId) {
+        setSelectedPeriodId(latestId);
+      }
+      return;
     }
-  }, [examPeriods, selectedPeriodId]);
+    if (!selectedPeriodId || !sortedExamPeriods.some((p) => p.id === selectedPeriodId)) {
+      setSelectedPeriodId(latestId);
+    }
+  }, [sortedExamPeriods, selectedPeriodId, hasUserPickedPeriod]);
 
   const specializedExams = exams.filter((e) => !e.isGeneral && !e.isHiddenInMock && (!e.isHidden || currentUser?.role === 'admin'));
 
@@ -171,7 +186,7 @@ export const Home: React.FC<HomeProps> = ({
           <h2 className="text-xl font-black text-gray-800">
             Danh sách nghiệp vụ ({filteredExams.length})
           </h2>
-          {examPeriods.length > 0 && (
+          {sortedExamPeriods.length > 0 && (
             <div className="flex flex-col items-stretch sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
               <label htmlFor="home-period-select" className="text-xs font-bold text-gray-500 whitespace-nowrap">
                 Lựa chọn:
@@ -179,10 +194,13 @@ export const Home: React.FC<HomeProps> = ({
               <select
                 id="home-period-select"
                 value={selectedPeriodId}
-                onChange={(e) => setSelectedPeriodId(e.target.value)}
+                onChange={(e) => {
+                  setHasUserPickedPeriod(true);
+                  setSelectedPeriodId(e.target.value);
+                }}
                 className="w-full sm:w-auto max-w-full bg-white border border-gray-300 text-gray-800 text-xs sm:text-sm rounded-xl px-3.5 py-2 outline-none font-bold focus:ring-2 focus:ring-[#b22222] shadow-xs"
               >
-                {examPeriods.map((p) => (
+                {sortedExamPeriods.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.title} ({p.year})
                   </option>
