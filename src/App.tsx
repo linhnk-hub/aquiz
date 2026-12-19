@@ -41,6 +41,7 @@ import {
   deleteDoc,
   onSnapshot,
   writeBatch,
+  increment,
 } from 'firebase/firestore';
 import {
   safeGetStorageItem,
@@ -283,6 +284,10 @@ function AppContent() {
 
   const [cloudUsersReady, setCloudUsersReady] = useState(false);
   const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
+  const [visitCount, setVisitCount] = useState<number>(() => {
+    const raw = Number(safeGetStorageItem('aquiz_visit_count') || '0');
+    return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
+  });
 
   // Seed initial data once (only if never seeded before and collections are empty) + subscribe in real-time
   useEffect(() => {
@@ -498,6 +503,61 @@ function AppContent() {
           (err) => reportSyncFailure(err, OperationType.GET, 'system_meta/general_groups')
         )
       );
+
+      // Real-time visit counter synced with Firestore
+      const visitRef = doc(db, 'system_meta', 'visit_stats');
+      unsubscribes.push(
+        onSnapshot(
+          visitRef,
+          (snap) => {
+            if (snap.exists()) {
+              const rawCount = Number((snap.data() as { count?: unknown })?.count);
+              if (Number.isFinite(rawCount) && rawCount >= 0) {
+                const count = Math.floor(rawCount);
+                setVisitCount(count);
+                safeSetStorageItem('aquiz_visit_count', String(count));
+              }
+            }
+          },
+          (err) => {
+            if (!isOfflineError(err) && !isPermissionDeniedError(err)) {
+              console.warn('Could not subscribe to visit_stats:', err);
+            }
+          }
+        )
+      );
+
+      // Increment visit count once per browser session
+      let alreadyCounted = false;
+      try {
+        alreadyCounted = window.sessionStorage.getItem('aquiz_visit_counted_v1') === '1';
+      } catch {
+        alreadyCounted = false;
+      }
+      if (!alreadyCounted) {
+        try {
+          window.sessionStorage.setItem('aquiz_visit_counted_v1', '1');
+        } catch {
+          // ignore storage errors
+        }
+        setDoc(
+          visitRef,
+          { count: increment(1), updatedAt: new Date().toISOString() },
+          { merge: true }
+        ).catch((err) => {
+          if (!isOfflineError(err) && !isPermissionDeniedError(err)) {
+            console.warn('Could not increment visit_stats:', err);
+          }
+          // Fallback local increment if Firestore is temporarily unreachable/not yet configured
+          if (isMounted) {
+            setVisitCount((prev) => {
+              const next = prev + 1;
+              safeSetStorageItem('aquiz_visit_count', String(next));
+              return next;
+            });
+          }
+        });
+      }
     }
 
     initAndSubscribe();
@@ -1406,7 +1466,13 @@ function AppContent() {
 
       {/* Footer */}
       <footer className="bg-white border-t border-gray-200 py-3 text-center text-xs text-gray-500">
-        <p>© 2026 AQuiz</p>
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-3">
+          <p>© 2026 AQuiz</p>
+          <span className="hidden sm:inline text-gray-300">•</span>
+          <p>
+            Lượt truy cập: <span className="font-bold text-gray-700">{visitCount.toLocaleString('vi-VN')}</span>
+          </p>
+        </div>
       </footer>
 
       {configExam && (

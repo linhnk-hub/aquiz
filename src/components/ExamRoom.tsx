@@ -312,38 +312,41 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
 
             {/* Options */}
             <div className="space-y-3">
-              {currentQ.options.map((option, idx) => {
-                const optLetter = ['A', 'B', 'C', 'D'][idx];
-                const isSelected = answers[currentQ.id] === idx;
-                const isCorrectOpt = idx === currentQ.correctAnswer;
-                
-                let btnClass = 'bg-gray-50/50 border-gray-200 hover:border-red-200 hover:bg-gray-50 text-gray-800';
-                let spanClass = 'bg-white border border-gray-300 text-gray-600 group-hover:border-red-300';
+              {currentQ.options
+                .map((option, idx) => ({ option, idx }))
+                .filter((item) => item.option && item.option.trim() !== '')
+                .map(({ option, idx }, displayIdx) => {
+                  const optLetter = ['A', 'B', 'C', 'D'][displayIdx] || String(displayIdx + 1);
+                  const isSelected = answers[currentQ.id] === idx;
+                  const isCorrectOpt = idx === currentQ.correctAnswer;
+                  
+                  let btnClass = 'bg-gray-50/50 border-gray-200 hover:border-red-200 hover:bg-gray-50 text-gray-800';
+                  let spanClass = 'bg-white border border-gray-300 text-gray-600 group-hover:border-red-300';
 
-                if (isSelected) {
-                  if (showCorrectOnSelect && isCorrectOpt) {
-                    btnClass = 'bg-emerald-50 border-emerald-500 text-[#006837] font-bold shadow-sm';
-                    spanClass = 'bg-[#006837] text-white';
-                  } else {
-                    btnClass = 'bg-red-50 border-[#b22222] text-[#b22222] shadow-sm';
-                    spanClass = 'bg-[#b22222] text-white';
+                  if (isSelected) {
+                    if (showCorrectOnSelect && isCorrectOpt) {
+                      btnClass = 'bg-emerald-50 border-emerald-500 text-[#006837] font-bold shadow-sm';
+                      spanClass = 'bg-[#006837] text-white';
+                    } else {
+                      btnClass = 'bg-red-50 border-[#b22222] text-[#b22222] shadow-sm';
+                      spanClass = 'bg-[#b22222] text-white';
+                    }
                   }
-                }
 
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => handleSelectOption(currentQ.id, idx)}
-                    className={`w-full text-left p-4 rounded-xl border transition-all flex items-start space-x-3.5 group ${btnClass}`}
-                  >
-                    <span className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${spanClass}`}>
-                      {optLetter}
-                    </span>
-                    <span className="text-sm font-medium leading-relaxed pt-0.5">{option}</span>
-                  </button>
-                );
-              })}
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => handleSelectOption(currentQ.id, idx)}
+                      className={`w-full text-left p-4 rounded-xl border transition-all flex items-start space-x-3.5 group ${btnClass}`}
+                    >
+                      <span className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${spanClass}`}>
+                        {optLetter}
+                      </span>
+                      <span className="text-sm font-medium leading-relaxed pt-0.5">{option}</span>
+                    </button>
+                  );
+                })}
             </div>
           </div>
 

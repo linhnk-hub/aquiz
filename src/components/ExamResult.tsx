@@ -229,33 +229,36 @@ export const ExamResult: React.FC<ExamResultProps> = ({
 
               {/* Options */}
               <div className="space-y-3">
-                {q.options.map((opt, optIdx) => {
-                  const optLetter = ['A', 'B', 'C', 'D'][optIdx];
-                  const isUserSelection = userAns === optIdx;
-                  const isRightAnswer = optIdx === q.correctAnswer;
+                {q.options
+                  .map((opt, optIdx) => ({ opt, optIdx }))
+                  .filter((item) => item.opt && item.opt.trim() !== '')
+                  .map(({ opt, optIdx }, displayIdx) => {
+                    const optLetter = ['A', 'B', 'C', 'D'][displayIdx] || String(displayIdx + 1);
+                    const isUserSelection = userAns === optIdx;
+                    const isRightAnswer = optIdx === q.correctAnswer;
 
-                  let optClass = 'bg-gray-50/50 border-gray-200 text-gray-800';
-                  let badgeClass = 'bg-white border border-gray-300 text-gray-600';
-                  if (isRightAnswer) {
-                    optClass = 'bg-emerald-50 border-emerald-400 text-[#006837] font-bold';
-                    badgeClass = 'bg-[#006837] text-white';
-                  } else if (isUserSelection && !isCorrect) {
-                    optClass = 'bg-red-50 border-red-300 text-[#b22222] font-bold';
-                    badgeClass = 'bg-[#b22222] text-white';
-                  }
+                    let optClass = 'bg-gray-50/50 border-gray-200 text-gray-800';
+                    let badgeClass = 'bg-white border border-gray-300 text-gray-600';
+                    if (isRightAnswer) {
+                      optClass = 'bg-emerald-50 border-emerald-400 text-[#006837] font-bold';
+                      badgeClass = 'bg-[#006837] text-white';
+                    } else if (isUserSelection && !isCorrect) {
+                      optClass = 'bg-red-50 border-red-300 text-[#b22222] font-bold';
+                      badgeClass = 'bg-[#b22222] text-white';
+                    }
 
-                  return (
-                    <div
-                      key={optIdx}
-                      className={`w-full text-left p-4 rounded-xl border flex items-start space-x-3.5 ${optClass}`}
-                    >
-                      <span className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${badgeClass}`}>
-                        {optLetter}
-                      </span>
-                      <span className="text-sm font-medium leading-relaxed pt-0.5">{opt}</span>
-                    </div>
-                  );
-                })}
+                    return (
+                      <div
+                        key={optIdx}
+                        className={`w-full text-left p-4 rounded-xl border flex items-start space-x-3.5 ${optClass}`}
+                      >
+                        <span className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${badgeClass}`}>
+                          {optLetter}
+                        </span>
+                        <span className="text-sm font-medium leading-relaxed pt-0.5">{opt}</span>
+                      </div>
+                    );
+                  })}
               </div>
 
               {/* Explanation / Source */}
@@ -264,7 +267,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
                   <HelpCircle className="w-4 h-4 text-[#b22222]" />
                   <span>Trích dẫn nguồn:</span>
                 </div>
-                <p className="text-gray-600 leading-relaxed">{q.explanation}</p>
+                <p className="text-gray-600 leading-relaxed">{q.explanation || 'Chưa có trích dẫn.'}</p>
               </div>
             </div>
           );

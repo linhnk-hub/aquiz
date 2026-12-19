@@ -57,20 +57,27 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
       }
     }
 
-    // 2. Shuffle answers if requested
+    // 2. Shuffle answers if requested (keep empty options packed at the end)
     if (shuffleAnswers) {
       pool = pool.map((q: Question) => {
-        const optsWithIndex = q.options.map((opt, idx) => ({ opt, isCorrect: idx === q.correctAnswer }));
-        for (let i = optsWithIndex.length - 1; i > 0; i--) {
+        const nonEmpty = q.options
+          .map((opt, idx) => ({ opt, isCorrect: idx === q.correctAnswer }))
+          .filter((item) => item.opt && item.opt.trim() !== '');
+        for (let i = nonEmpty.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
-          [optsWithIndex[i], optsWithIndex[j]] = [optsWithIndex[j], optsWithIndex[i]];
+          [nonEmpty[i], nonEmpty[j]] = [nonEmpty[j], nonEmpty[i]];
         }
-        const newOptions = optsWithIndex.map((item) => item.opt) as [string, string, string, string];
-        const newCorrectAnswer = optsWithIndex.findIndex((item) => item.isCorrect);
+        const padded: [string, string, string, string] = [
+          nonEmpty[0]?.opt ?? '',
+          nonEmpty[1]?.opt ?? '',
+          nonEmpty[2]?.opt ?? '',
+          nonEmpty[3]?.opt ?? '',
+        ];
+        const newCorrectAnswer = nonEmpty.findIndex((item) => item.isCorrect);
         return {
           ...q,
-          options: newOptions,
-          correctAnswer: newCorrectAnswer >= 0 ? newCorrectAnswer : 0
+          options: padded,
+          correctAnswer: newCorrectAnswer >= 0 ? newCorrectAnswer : q.correctAnswer
         };
       });
     }

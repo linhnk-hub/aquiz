@@ -853,10 +853,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       ];
       await onUpdateQuestions(updated);
 
+      const partialCount = parsed.filter(
+        (q) => q.options.filter((opt) => opt && opt.trim() !== '').length < 4
+      ).length;
+      const partialNote = partialCount > 0 ? ` (${partialCount} câu có ít hơn 4 đáp án — đã giữ trống các ô không có nội dung)` : '';
+
       if (warningMsg) {
-        setImportMessage({ type: 'warning', text: `Đã nạp ${parsed.length} câu hỏi thành công nhưng có cảnh báo:${warningMsg}` });
+        setImportMessage({ type: 'warning', text: `Đã nạp ${parsed.length} câu hỏi thành công${partialNote} nhưng có cảnh báo:${warningMsg}` });
       } else {
-        setImportMessage({ type: 'success', text: `Nhập thành công ${parsed.length} câu hỏi từ file Excel vào kỳ thi!` });
+        setImportMessage({ type: 'success', text: `Nhập thành công ${parsed.length} câu hỏi từ file Excel vào kỳ thi${partialNote}!` });
       }
     } catch (err: any) {
       const msg = String(err?.message || '');
@@ -1406,48 +1411,60 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
             ) : (
               <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
-                {currentPeriodQuestions.map((q, idx) => (
-                  <div key={q.id} className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
-                    <div className="flex justify-between items-start">
-                      <span className="text-xs font-bold text-[#b22222]">Câu {idx + 1} (STT: {q.stt || idx + 1})</span>
-                      <button
-                        onClick={() => {
-                          const updated = questions.filter((item) => item.id !== q.id);
-                          Promise.resolve(onUpdateQuestions(updated)).catch((err: any) => {
-                            const msg = String(err?.message || '');
-                            setImportMessage({
-                              type: 'error',
-                              text: msg.toLowerCase().includes('permission-denied')
-                                ? 'Không thể xóa câu hỏi trên Firestore: Thiếu quyền ghi dữ liệu (permission-denied).'
-                                : `Lỗi xóa câu hỏi: ${msg || 'Không thể đồng bộ'}`,
-                            });
-                          });
-                        }}
-                        className="text-gray-400 hover:text-red-600 p-1"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                    <p className="text-sm font-bold text-gray-900">{q.question}</p>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
-                      {q.options.map((opt, oIdx) => (
-                        <div
-                          key={oIdx}
-                          className={`p-2 rounded-lg border ${
-                            oIdx === q.correctAnswer
-                              ? 'bg-emerald-50 border-emerald-300 text-[#006837] font-bold'
-                              : 'bg-gray-50 border-gray-200 text-gray-700'
-                          }`}
-                        >
-                          <span className="font-bold mr-1.5">{['A', 'B', 'C', 'D'][oIdx]}.</span> {opt}
+                {currentPeriodQuestions.map((q, idx) => {
+                  const nonEmptyOpts = q.options
+                    .map((opt, oIdx) => ({ opt, oIdx }))
+                    .filter((item) => item.opt && item.opt.trim() !== '');
+                  return (
+                    <div key={q.id} className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
+                      <div className="flex justify-between items-start gap-2">
+                        <div className="flex items-center flex-wrap gap-2">
+                          <span className="text-xs font-bold text-[#b22222]">Câu {idx + 1} (STT: {q.stt || idx + 1})</span>
+                          {nonEmptyOpts.length < 4 && (
+                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
+                              {nonEmptyOpts.length} đáp án
+                            </span>
+                          )}
                         </div>
-                      ))}
+                        <button
+                          onClick={() => {
+                            const updated = questions.filter((item) => item.id !== q.id);
+                            Promise.resolve(onUpdateQuestions(updated)).catch((err: any) => {
+                              const msg = String(err?.message || '');
+                              setImportMessage({
+                                type: 'error',
+                                text: msg.toLowerCase().includes('permission-denied')
+                                  ? 'Không thể xóa câu hỏi trên Firestore: Thiếu quyền ghi dữ liệu (permission-denied).'
+                                  : `Lỗi xóa câu hỏi: ${msg || 'Không thể đồng bộ'}`,
+                              });
+                            });
+                          }}
+                          className="text-gray-400 hover:text-red-600 p-1"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <p className="text-sm font-bold text-gray-900">{q.question}</p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                        {nonEmptyOpts.map(({ opt, oIdx }, displayIdx) => (
+                          <div
+                            key={oIdx}
+                            className={`p-2 rounded-lg border ${
+                              oIdx === q.correctAnswer
+                                ? 'bg-emerald-50 border-emerald-300 text-[#006837] font-bold'
+                                : 'bg-gray-50 border-gray-200 text-gray-700'
+                            }`}
+                          >
+                            <span className="font-bold mr-1.5">{['A', 'B', 'C', 'D'][displayIdx] || String(displayIdx + 1)}.</span> {opt}
+                          </div>
+                        ))}
+                      </div>
+                      <div className="text-xs text-gray-500 bg-gray-50 p-2.5 rounded-lg border border-gray-200">
+                        <b>Trích dẫn nguồn / Giải thích:</b> {q.explanation || 'Chưa có trích dẫn.'}
+                      </div>
                     </div>
-                    <div className="text-xs text-gray-500 bg-gray-50 p-2.5 rounded-lg border border-gray-200">
-                      <b>Trích dẫn nguồn / Giải thích:</b> {q.explanation}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

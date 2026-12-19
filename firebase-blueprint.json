@@ -15,6 +15,25 @@
       },
       "required": ["seededAt"]
     },
+    "VisitStats": {
+      "title": "VisitStats",
+      "description": "Global site visit counter synchronized across users in system_meta/visit_stats.",
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "number",
+          "description": "Cumulative visit count."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp of the most recent recorded visit.",
+          "minLength": 10,
+          "maxLength": 64
+        }
+      },
+      "required": ["count", "updatedAt"]
+    },
     "AudienceConfig": {
       "title": "AudienceConfig",
       "description": "Configurable list of exam target audience options synced across devices.",

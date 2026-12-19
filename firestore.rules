@@ -221,11 +221,36 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
-    // One-time seed metadata, audience, mock exam & general knowledge group configuration
+    function isValidVisitStats(data) {
+      return data.keys().hasAll(['count', 'updatedAt'])
+        && data.keys().hasOnly(['count', 'updatedAt'])
+        && data.count is int && data.count >= 0
+        && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+    }
+
+    // One-time seed metadata, audience, mock exam, general knowledge group & visit counter configuration
     match /system_meta/{docId} {
       allow get: if isValidId(docId);
-      allow create, update: if isValidId(docId)
-        && (docId == 'seed_v1' || docId == 'audiences' || docId == 'mock_exams' || docId == 'general_groups');
+      allow create: if isValidId(docId)
+        && (
+          docId == 'seed_v1'
+          || docId == 'audiences'
+          || docId == 'mock_exams'
+          || docId == 'general_groups'
+          || (docId == 'visit_stats' && isValidVisitStats(incoming()))
+        );
+      allow update: if isValidId(docId)
+        && (
+          docId == 'seed_v1'
+          || docId == 'audiences'
+          || docId == 'mock_exams'
+          || docId == 'general_groups'
+          || (
+            docId == 'visit_stats'
+            && isValidVisitStats(incoming())
+            && (!('count' in existing()) || incoming().count == existing().count + 1)
+          )
+        );
       allow list, delete: if false;
     }
 

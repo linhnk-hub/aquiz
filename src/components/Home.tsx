@@ -126,7 +126,7 @@ export const Home: React.FC<HomeProps> = ({
                     )}
                     <h3 className="text-base font-black text-gray-900">{cfg.title || `Thi thử: ${(cfg.targetAudience || '').replace(/^[+\-]\s*/, '')}`}</h3>
                     <div className="bg-gray-50 p-3.5 rounded-xl text-xs space-y-2 text-gray-700">
-                      <p>• Tổng số câu: <b>{totalQ} câu trắc nghiệm</b></p>
+                      <p>• Số lượng câu hỏi: <b>{totalQ}</b></p>
                       <p>• Thời gian làm bài: <b>{cfg.timeLimitMinutes || 45} phút</b></p>
                       <p>• Điểm đạt: <b>Từ {cfg.passingScore ?? 50}% trở lên</b></p>
                     </div>
@@ -199,10 +199,26 @@ export const Home: React.FC<HomeProps> = ({
             {filteredExams.map((exam) => {
               const qCount = getQuestionCountForExam(exam);
               const linkedPeriod = activePeriod || examPeriods.find((p) => p.id === exam.periodId);
+              const handleOpenExam = () => {
+                if (!currentUser) {
+                  onOpenAuth();
+                } else {
+                  onStartExam(exam, activePeriod?.id || selectedPeriodId || undefined);
+                }
+              };
               return (
                 <div
                   key={exam.id}
-                  className="bg-white hover:bg-red-50/50 rounded-2xl shadow-sm hover:shadow-md border border-red-100 overflow-hidden transition-all flex flex-col justify-between group"
+                  role="button"
+                  tabIndex={0}
+                  onClick={handleOpenExam}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleOpenExam();
+                    }
+                  }}
+                  className="bg-white hover:bg-red-50/50 active:scale-[0.99] rounded-2xl shadow-sm hover:shadow-md border border-red-100 hover:border-red-300 overflow-hidden transition-all flex flex-col justify-between group cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#b22222]"
                 >
                   <div className="p-6 flex-1 flex flex-col justify-between gap-4">
                     <div className="space-y-3">
@@ -226,24 +242,8 @@ export const Home: React.FC<HomeProps> = ({
                     </div>
 
                     <div className="bg-gray-50/80 group-hover:bg-white/60 rounded-xl p-3 text-xs text-gray-700 transition-colors mt-auto">
-                      <span className="font-bold text-[#b22222]">Số lượng câu: {qCount}</span>
+                      <span className="font-bold text-[#b22222]">Số lượng câu hỏi: {qCount}</span>
                     </div>
-                  </div>
-
-                  <div className="p-4 bg-gray-50/80 group-hover:bg-transparent border-t border-gray-100/80 flex transition-colors">
-                    <button
-                      onClick={() => {
-                        if (!currentUser) {
-                          onOpenAuth();
-                        } else {
-                          onStartExam(exam, activePeriod?.id || selectedPeriodId || undefined);
-                        }
-                      }}
-                      className="w-full bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-1.5"
-                    >
-                      <Play className="w-3.5 h-3.5 fill-current" />
-                      <span>Ôn tập</span>
-                    </button>
                   </div>
                 </div>
               );

@@ -1,6 +1,88 @@
 import * as XLSX from 'xlsx';
 import { Question } from '../types';
 
+function normalizeHeader(value: unknown): string {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'D')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, ' ')
+    .trim();
+}
+
+function matchOptionColumn(norm: string, index: 1 | 2 | 3 | 4): boolean {
+  const letters = ['A', 'B', 'C', 'D'];
+  const letter = letters[index - 1];
+  const num = String(index);
+
+  if (!norm || norm.includes('DUNG') || norm.includes('CORRECT') || norm.includes('KET QUA')) {
+    return false;
+  }
+
+  // Exact single letter or digit
+  if (norm === letter || norm === num) return true;
+
+  // Common Vietnamese and English header formats for option columns
+  const exactMatches = [
+    `DAP AN ${num}`,
+    `DAP AN ${letter}`,
+    `DAP AN SO ${num}`,
+    `CAU TRA LOI ${num}`,
+    `CAU TRA LOI ${letter}`,
+    `TRA LOI ${num}`,
+    `TRA LOI ${letter}`,
+    `PHUONG AN ${num}`,
+    `PHUONG AN ${letter}`,
+    `LUA CHON ${num}`,
+    `LUA CHON ${letter}`,
+    `OPT ${num}`,
+    `OPT${num}`,
+    `OPT ${letter}`,
+    `OPT${letter}`,
+    `OPTION ${num}`,
+    `OPTION ${letter}`,
+    `ANSWER ${num}`,
+    `ANSWER ${letter}`,
+    `CHOICE ${num}`,
+    `CHOICE ${letter}`,
+  ];
+  if (exactMatches.includes(norm)) return true;
+
+  // Starts with exact pattern like "DAP AN 1 ..." or "PHUONG AN A ..."
+  const prefixRegex = new RegExp(
+    `^(DAP AN|CAU TRA LOI|TRA LOI|PHUONG AN|LUA CHON|OPT|OPTION|ANSWER|CHOICE)\\s*(SO\\s*)?(${num}|${letter})(\\b|$)`
+  );
+  return prefixRegex.test(norm);
+}
+
+function parseCorrectAnswer(raw: unknown): number {
+  const norm = normalizeHeader(raw);
+  if (!norm) return 0;
+
+  if (norm === 'A' || norm === '1') return 0;
+  if (norm === 'B' || norm === '2') return 1;
+  if (norm === 'C' || norm === '3') return 2;
+  if (norm === 'D' || norm === '4') return 3;
+
+  const stripped = norm
+    .replace(/^(DAP AN|LUA CHON|PHUONG AN|CAU TRA LOI|TRA LOI|OPTION|ANSWER|CAU)\s*(SO\s*)?/, '')
+    .trim();
+
+  if (stripped === 'A' || stripped === '1') return 0;
+  if (stripped === 'B' || stripped === '2') return 1;
+  if (stripped === 'C' || stripped === '3') return 2;
+  if (stripped === 'D' || stripped === '4') return 3;
+
+  const firstToken = stripped.split(' ')[0];
+  if (firstToken === 'A' || firstToken === '1') return 0;
+  if (firstToken === 'B' || firstToken === '2') return 1;
+  if (firstToken === 'C' || firstToken === '3') return 2;
+  if (firstToken === 'D' || firstToken === '4') return 3;
+
+  return 0;
+}
+
 export function exportQuestionsToExcel(questions: Question[], examTitle: string) {
   const data = questions.map((q, index) => ({
     'STT': q.stt || index + 1,
@@ -86,62 +168,104 @@ export function parseExcelToQuestions(file: File, examId: string, examPeriodId?:
           extractedTitle = cellA2;
         }
 
-        const json: any[] = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-        
-        // Find header row index
+        // Always read as 2D array with defval: '' so empty cells never shift or vanish
+        const rows: any[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+
+        // Find header row index within the first 10 rows
         let headerRowIdx = 0;
-        for (let i = 0; i < Math.min(json.length, 5); i++) {
-          const rowStr = JSON.stringify(json[i]).toUpperCase();
-          if (rowStr.includes('CÂU HỎI') || rowStr.includes('CAU HOI') || rowStr.includes('QUESTION')) {
+        for (let i = 0; i < Math.min(rows.length, 10); i++) {
+          const joined = (rows[i] || []).map(normalizeHeader).join(' | ');
+          if (joined.includes('CAU HOI') || joined.includes('QUESTION')) {
             headerRowIdx = i;
             break;
           }
         }
 
-        const rowsObj: any[] = XLSX.utils.sheet_to_json(worksheet, { range: headerRowIdx });
+        const headerRow = (rows[headerRowIdx] || []).map(normalizeHeader);
+        const claimed = new Set<number>();
 
-        const questions: Question[] = rowsObj.map((row, index) => {
-          const keys = Object.keys(row);
-          const findVal = (possibleNames: string[]) => {
-            for (const key of keys) {
-              const cleaned = key.trim().toUpperCase();
-              if (possibleNames.some(p => cleaned.includes(p))) {
-                return row[key];
-              }
-            }
-            return '';
-          };
+        const claimFirst = (predicate: (norm: string) => boolean): number => {
+          const idx = headerRow.findIndex((norm, colIdx) => !claimed.has(colIdx) && norm && predicate(norm));
+          if (idx !== -1) claimed.add(idx);
+          return idx;
+        };
 
-          const qText = String(findVal(['CÂU HỎI', 'CAU HOI', 'QUESTION']) || `Câu hỏi ${index + 1}`).trim().slice(0, 4000);
-          const opt1 = String(findVal(['ĐÁP ÁN 1', 'DAP AN 1', 'OPT1', 'A']) || '').trim().slice(0, 1000);
-          const opt2 = String(findVal(['ĐÁP ÁN 2', 'DAP AN 2', 'OPT2', 'B']) || '').trim().slice(0, 1000);
-          const opt3 = String(findVal(['ĐÁP ÁN 3', 'DAP AN 3', 'OPT3', 'C']) || '').trim().slice(0, 1000);
-          const opt4 = String(findVal(['ĐÁP ÁN 4', 'DAP AN 4', 'OPT4', 'D']) || '').trim().slice(0, 1000);
-          const rawCorrect = String(findVal(['ĐÁP ÁN ĐÚNG', 'DAP AN DUNG', 'CORRECT']) || 'A').trim().toUpperCase();
-          const explanation = String(findVal(['TRÍCH DẪN', 'NGUỒN', 'GIẢI THÍCH', 'EXPLANATION']) || 'Theo quy định nghiệp vụ').trim().slice(0, 4000);
-          const valStt = findVal(['STT']);
-          const rawStt = valStt !== '' && valStt !== undefined && !isNaN(Number(valStt)) ? Number(valStt) : (index + 1);
-          const stt = Number.isInteger(rawStt) && rawStt > 0 && rawStt <= 20000 ? rawStt : (index + 1);
+        // 1. Identify non-option columns first so they can never be confused with option columns
+        const sttCol = claimFirst((n) => n === 'STT' || n === 'SO THU TU' || n === 'NO');
+        const questionCol = claimFirst(
+          (n) => n === 'CAU HOI' || n === 'NOI DUNG CAU HOI' || n.includes('CAU HOI') || n.includes('QUESTION')
+        );
+        const correctCol = claimFirst(
+          (n) =>
+            n.includes('DAP AN DUNG') ||
+            n.includes('CORRECT') ||
+            n.includes('KET QUA') ||
+            n === 'DAP AN' ||
+            n === 'ANSWER KEY'
+        );
+        const explanationCol = claimFirst(
+          (n) =>
+            n.includes('TRICH DAN') ||
+            n.includes('NGUON') ||
+            n.includes('GIAI THICH') ||
+            n.includes('EXPLANATION') ||
+            n.includes('CAN CU') ||
+            n === 'GHI CHU'
+        );
 
-          let correctIndex = 0;
-          if (rawCorrect.includes('B') || rawCorrect === '2') correctIndex = 1;
-          else if (rawCorrect.includes('C') || rawCorrect === '3') correctIndex = 2;
-          else if (rawCorrect.includes('D') || rawCorrect === '4') correctIndex = 3;
+        // 2. Identify each answer option column strictly without loose single-letter substring fallback
+        const optCols: [number, number, number, number] = [
+          claimFirst((n) => matchOptionColumn(n, 1)),
+          claimFirst((n) => matchOptionColumn(n, 2)),
+          claimFirst((n) => matchOptionColumn(n, 3)),
+          claimFirst((n) => matchOptionColumn(n, 4)),
+        ];
 
-          return {
-            id: `q_import_${Date.now()}_${index}`,
+        const cellStr = (row: any[], colIdx: number, maxLen = 4000): string => {
+          if (colIdx < 0 || colIdx >= row.length) return '';
+          const val = row[colIdx];
+          if (val === null || val === undefined) return '';
+          return String(val).trim().slice(0, maxLen);
+        };
+
+        const timestamp = Date.now();
+        const questions: Question[] = [];
+
+        for (let r = headerRowIdx + 1; r < rows.length; r++) {
+          const row = rows[r] || [];
+          const qText = cellStr(row, questionCol, 4000);
+          // Skip completely empty rows or rows without question text
+          if (!qText) continue;
+
+          const opt1 = cellStr(row, optCols[0], 1000);
+          const opt2 = cellStr(row, optCols[1], 1000);
+          const opt3 = cellStr(row, optCols[2], 1000);
+          const opt4 = cellStr(row, optCols[3], 1000);
+
+          const rawCorrectVal = correctCol >= 0 ? row[correctCol] : '';
+          const correctIndex = parseCorrectAnswer(rawCorrectVal);
+          const explanation = cellStr(row, explanationCol, 4000);
+
+          const valStt = sttCol >= 0 ? row[sttCol] : '';
+          const fallbackStt = questions.length + 1;
+          const parsedStt = valStt !== '' && valStt !== undefined && !isNaN(Number(valStt)) ? Number(valStt) : fallbackStt;
+          const stt = Number.isInteger(parsedStt) && parsedStt > 0 && parsedStt <= 20000 ? parsedStt : fallbackStt;
+
+          questions.push({
+            id: `q_import_${timestamp}_${questions.length}`,
             examId,
             examPeriodId,
             stt,
-            question: qText || `Câu hỏi ${index + 1}`,
+            question: qText,
             options: [opt1, opt2, opt3, opt4] as [string, string, string, string],
             correctAnswer: correctIndex,
             explanation,
             category: 'Nghiệp vụ chung',
             difficulty: 'Trung bình' as 'Dễ' | 'Trung bình' | 'Khó'
-          };
-        }).filter(q => q.question && q.question !== 'Câu hỏi').sort((a, b) => a.stt - b.stt);
+          });
+        }
 
+        questions.sort((a, b) => (a.stt ?? 0) - (b.stt ?? 0));
         resolve({ questions, extractedTitle });
       } catch (err) {
         reject(err);
