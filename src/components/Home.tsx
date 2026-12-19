@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Exam, User, Question, MockExamConfig, ExamPeriod, GeneralKnowledgeGroup } from '../types';
-import { Search, Play, FileText } from 'lucide-react';
+import { Search, Play, FileText, X } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 import {
   sortExamPeriodsByLatest,
@@ -280,65 +280,83 @@ export const Home: React.FC<HomeProps> = ({
         const modalPeriodLabel =
           selectedMockConfigForTest.periodTitle ||
           examPeriods.find((p) => p.id === selectedMockConfigForTest.periodId)?.title ||
-          '';
+          'Thi thử nghiệp vụ';
+        const mockTitle =
+          selectedMockConfigForTest.title ||
+          (selectedMockConfigForTest.targetAudience || '').replace(/^[+\-]\s*/, '');
+        const selectedEx = exams.find((e) => e.id === selectedSpecializedExamId);
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-red-100 p-6 space-y-5">
-              <div className="space-y-2">
-                <div className="text-xs font-bold text-gray-700 space-y-1">
-                  {modalPeriodLabel && (
-                    <p>• Kỳ thi: <b>{modalPeriodLabel}</b></p>
+            <div className="bg-white rounded-2xl shadow-2xl border border-red-100 max-w-lg w-full overflow-hidden max-h-[92vh] overflow-y-auto">
+              <div className="bg-gradient-to-r from-[#8b0000] via-[#b22222] to-[#991b1b] p-6 text-white flex justify-between items-center relative">
+                <div className="space-y-1">
+                  <span className="bg-white/20 px-2.5 py-0.5 rounded text-xs font-bold tracking-wider">
+                    {modalPeriodLabel}
+                  </span>
+                  <h2 className="text-lg font-black">
+                    {selectedEx?.title ? `Nghiệp vụ: ${selectedEx.title}` : mockTitle}
+                  </h2>
+                  {mockTitle && selectedEx?.title && mockTitle !== selectedEx.title && (
+                    <p className="text-xs text-white/90 font-medium">Đối tượng: {mockTitle}</p>
                   )}
-                  <p>• Đối tượng: <b>{selectedMockConfigForTest.title || (selectedMockConfigForTest.targetAudience || '').replace(/^[+\-]\s*/, '')}</b></p>
                 </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-gray-700">Chọn nghiệp vụ</label>
-                <select
-                  value={selectedSpecializedExamId}
-                  onChange={(e) => setSelectedSpecializedExamId(e.target.value)}
-                  className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-xl px-4 py-2.5 outline-none font-semibold focus:ring-2 focus:ring-[#b22222]"
-                >
-                  {selectableIds.length === 0 ? (
-                    <option value="">Chưa có môn nghiệp vụ trong thiết lập này</option>
-                  ) : (
-                    selectableIds.map((exId) => {
-                      const ex = exams.find((e) => e.id === exId);
-                      return (
-                        <option key={exId} value={exId}>
-                          {ex ? ex.title : exId}
-                        </option>
-                      );
-                    })
-                  )}
-                </select>
-              </div>
-
-              <div className="flex space-x-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setSelectedMockConfigForTest(null)}
-                  className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs"
+                  className="text-white/80 hover:text-white bg-black/10 hover:bg-black/20 p-1.5 rounded-full transition-colors"
                 >
-                  Hủy
+                  <X className="w-5 h-5" />
                 </button>
-                <button
-                  type="button"
-                  disabled={!selectedSpecializedExamId}
-                  onClick={() => {
-                    const cfg = selectedMockConfigForTest;
-                    const specId = selectedSpecializedExamId;
-                    setSelectedMockConfigForTest(null);
-                    if (onStartMockConfig) {
-                      onStartMockConfig(cfg, specId);
-                    }
-                  }}
-                  className="flex-1 bg-[#b22222] hover:bg-[#991b1b] disabled:opacity-50 text-white font-bold py-2.5 rounded-xl text-xs shadow-md flex items-center justify-center space-x-1.5"
-                >
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>Bắt đầu thi</span>
-                </button>
+              </div>
+
+              <div className="p-5 space-y-4">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-black text-gray-800 uppercase tracking-wider">Chọn nghiệp vụ</label>
+                  <select
+                    value={selectedSpecializedExamId}
+                    onChange={(e) => setSelectedSpecializedExamId(e.target.value)}
+                    className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-xl px-4 py-2.5 outline-none font-semibold focus:ring-2 focus:ring-[#b22222]"
+                  >
+                    {selectableIds.length === 0 ? (
+                      <option value="">Chưa có môn nghiệp vụ trong thiết lập này</option>
+                    ) : (
+                      selectableIds.map((exId) => {
+                        const ex = exams.find((e) => e.id === exId);
+                        return (
+                          <option key={exId} value={exId}>
+                            {ex ? ex.title : exId}
+                          </option>
+                        );
+                      })
+                    )}
+                  </select>
+                </div>
+
+                <div className="flex space-x-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMockConfigForTest(null)}
+                    className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs transition-colors"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!selectedSpecializedExamId}
+                    onClick={() => {
+                      const cfg = selectedMockConfigForTest;
+                      const specId = selectedSpecializedExamId;
+                      setSelectedMockConfigForTest(null);
+                      if (onStartMockConfig) {
+                        onStartMockConfig(cfg, specId);
+                      }
+                    }}
+                    className="flex-1 bg-[#b22222] hover:bg-[#991b1b] disabled:opacity-50 text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-1.5"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <span>Bắt đầu thi</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>

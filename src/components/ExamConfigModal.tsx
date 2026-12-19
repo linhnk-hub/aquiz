@@ -103,7 +103,7 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
         <div className="bg-gradient-to-r from-[#8b0000] via-[#b22222] to-[#991b1b] p-6 text-white flex justify-between items-center relative">
           <div className="space-y-1">
             <span className="bg-white/20 px-2.5 py-0.5 rounded text-xs font-bold tracking-wider">{periodLabel}</span>
-            <h2 className="text-lg font-black">{exam.title}</h2>
+            <h2 className="text-lg font-black">Nghiệp vụ: {exam.title}</h2>
           </div>
           <button
             onClick={onClose}
@@ -113,11 +113,11 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
           </button>
         </div>
 
-        <div className="p-6 space-y-6">
+        <div className="p-5 space-y-3">
           {/* Section 1: Question & Answer Shuffling */}
-          <div className="space-y-3">
+          <div className="space-y-1.5">
             <label className="block text-xs font-black text-gray-800 tracking-wider">TÙY CHỌN HIỂN THỊ</label>
-            <div className="space-y-2.5 bg-gray-50 p-4 rounded-xl border border-gray-200">
+            <div className="space-y-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
               <label className="flex items-center space-x-3 text-xs font-bold text-gray-700 cursor-pointer">
                 <input
                   type="checkbox"
@@ -166,9 +166,9 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
           </div>
 
           {/* Section 2: Question Count */}
-          <div className="space-y-3">
+          <div className="space-y-1.5">
             <label className="block text-xs font-black text-gray-800 uppercase tracking-wider">Số lượng câu hỏi</label>
-            <div className="space-y-3 bg-gray-50 p-4 rounded-xl border border-gray-200">
+            <div className="space-y-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
               <label className="flex items-center space-x-3 text-xs font-bold text-gray-700 cursor-pointer">
                 <input
                   type="radio"
@@ -192,7 +192,7 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
               </label>
 
               {questionCountMode === 'custom' && (
-                <div className="pl-7 pt-1 flex items-center space-x-2">
+                <div className="pl-7 pt-0.5 flex items-center space-x-2">
                   <input
                     type="number"
                     min={1}
@@ -208,9 +208,9 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
           </div>
 
           {/* Section 3: Time Limit */}
-          <div className="space-y-3">
+          <div className="space-y-1.5">
             <label className="block text-xs font-black text-gray-800 uppercase tracking-wider">THỜI GIAN LÀM BÀI</label>
-            <div className="space-y-3 bg-gray-50 p-4 rounded-xl border border-gray-200">
+            <div className="space-y-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
               <label className="flex items-center space-x-3 text-xs font-bold text-gray-700 cursor-pointer">
                 <input
                   type="radio"
@@ -234,7 +234,7 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
               </label>
 
               {timeMode === 'custom' && (
-                <div className="pl-7 pt-1 flex items-center space-x-2">
+                <div className="pl-7 pt-0.5 flex items-center space-x-2">
                   <input
                     type="number"
                     min={1}
@@ -250,18 +250,18 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
           </div>
 
           {/* Actions */}
-          <div className="flex space-x-3 pt-2">
+          <div className="flex space-x-3 pt-1">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-3 rounded-xl text-xs transition-colors"
+              className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs transition-colors"
             >
               Hủy
             </button>
             <button
               type="button"
               onClick={handleConfirm}
-              className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-3 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-2"
+              className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-2"
             >
               <Play className="w-4 h-4 fill-current" />
               <span>Bắt đầu ôn tập</span>
