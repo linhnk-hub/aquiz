@@ -1313,7 +1313,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <MessageSquare className="w-4 h-4" />
-          <span>Báo lỗi / Góp ý ({feedbacks.length})</span>
+          <span>Liên hệ ({feedbacks.length})</span>
         </button>
         <button
           onClick={() => setActiveTab('users')}

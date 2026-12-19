@@ -185,7 +185,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <div className="flex space-x-0.5 sm:space-x-1">
                   <button
                     onClick={onOpenFeedback}
-                    title="Báo lỗi / Góp ý"
+                    title="Liên hệ"
                     className="p-1.5 sm:p-2 text-gray-500 hover:text-[#006837] hover:bg-emerald-50 rounded-lg transition-colors"
                   >
                     <MessageSquare className="w-4 h-4" />
