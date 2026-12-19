@@ -1398,7 +1398,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   title="Xóa toàn bộ câu hỏi"
                 >
                   <Trash2 className="w-4 h-4" />
-                  <span className="hidden md:inline">Xóa toàn bộ câu hỏi</span>
+                  <span className="hidden md:inline">Xóa hết</span>
                 </button>
               )}
             </div>
