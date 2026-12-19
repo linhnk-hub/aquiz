@@ -71,14 +71,30 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-export async function testFirestoreConnection(): Promise<{ permissionDenied: boolean }> {
+export function isOfflineError(error: unknown): boolean {
+  const message = (error instanceof Error ? error.message : String(error)).toLowerCase();
+  const code = ((error as { code?: string } | null)?.code || '').toLowerCase();
+  return (
+    code === 'unavailable' ||
+    message.includes('the client is offline') ||
+    message.includes('client is offline') ||
+    message.includes("backend didn't respond") ||
+    message.includes('network-request-failed')
+  );
+}
+
+export async function testFirestoreConnection(): Promise<{ permissionDenied: boolean; offline: boolean }> {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
-    return { permissionDenied: false };
+    return { permissionDenied: false, offline: false };
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+    const offline = isOfflineError(error);
+    if (offline) {
+      console.warn('Firestore backend unreachable or client is offline; operating with local cache until reconnected.');
     }
-    return { permissionDenied: isPermissionDeniedError(error) };
+    return {
+      permissionDenied: isPermissionDeniedError(error),
+      offline,
+    };
   }
 }

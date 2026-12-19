@@ -1,7 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Exam, User, Question, MockExamConfig, ExamPeriod, GeneralKnowledgeGroup } from '../types';
 import { Search, Play, FileText } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
+import {
+  getDefaultActivePeriodId,
+  isExamVisibleInPeriod,
+  getQuestionsForPeriodExam,
+} from '../utils/examPeriodHelper';
 
 interface HomeProps {
   exams: Exam[];
@@ -11,7 +16,7 @@ interface HomeProps {
   mockExamConfigs?: MockExamConfig[];
   examPeriods?: ExamPeriod[];
   generalGroups?: GeneralKnowledgeGroup[];
-  onStartExam: (exam: Exam) => void;
+  onStartExam: (exam: Exam, periodId?: string) => void;
   onStartMockConfig?: (config: MockExamConfig, specializedExamId: string) => void;
   onOpenAuth: () => void;
 }
@@ -28,9 +33,20 @@ export const Home: React.FC<HomeProps> = ({
   onOpenAuth,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedPeriodId, setSelectedPeriodId] = useState<string>(() => getDefaultActivePeriodId(examPeriods));
   const [selectedMockConfigForTest, setSelectedMockConfigForTest] = useState<MockExamConfig | null>(null);
   const [selectedSpecializedExamId, setSelectedSpecializedExamId] = useState<string>('');
   const [showStructureModal, setShowStructureModal] = useState<MockExamConfig | null>(null);
+
+  useEffect(() => {
+    if (examPeriods.length === 0) {
+      if (selectedPeriodId) setSelectedPeriodId('');
+      return;
+    }
+    if (!selectedPeriodId || !examPeriods.some((p) => p.id === selectedPeriodId)) {
+      setSelectedPeriodId(getDefaultActivePeriodId(examPeriods));
+    }
+  }, [examPeriods, selectedPeriodId]);
 
   const specializedExams = exams.filter((e) => !e.isGeneral && !e.isHiddenInMock && (!e.isHidden || currentUser?.role === 'admin'));
 
@@ -46,8 +62,11 @@ export const Home: React.FC<HomeProps> = ({
     });
   };
 
+  const activePeriod = examPeriods.find((p) => p.id === selectedPeriodId);
+
   const filteredExams = exams.filter((exam) => {
     if (exam.isHidden && currentUser?.role !== 'admin') return false;
+    if (selectedPeriodId && !isExamVisibleInPeriod(exam, selectedPeriodId)) return false;
     const term = searchTerm.toLowerCase();
     const matchesSearch =
       (exam.title || '').toLowerCase().includes(term) ||
@@ -55,8 +74,8 @@ export const Home: React.FC<HomeProps> = ({
     return matchesSearch;
   });
 
-  const getQuestionCountForExam = (examId: string) => {
-    return questions.filter((q) => q.examId === examId).length;
+  const getQuestionCountForExam = (exam: Exam) => {
+    return getQuestionsForPeriodExam(questions, exam, selectedPeriodId || undefined, examPeriods).length;
   };
 
   return (
@@ -144,23 +163,42 @@ export const Home: React.FC<HomeProps> = ({
 
       {/* Exam Grid */}
       <div>
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
           <h2 className="text-xl font-black text-gray-800">
             Danh sách nghiệp vụ ({filteredExams.length})
           </h2>
+          {examPeriods.length > 0 && (
+            <div className="flex items-center gap-2">
+              <label htmlFor="home-period-select" className="text-xs font-bold text-gray-500 whitespace-nowrap">
+                Đợt ôn thi:
+              </label>
+              <select
+                id="home-period-select"
+                value={selectedPeriodId}
+                onChange={(e) => setSelectedPeriodId(e.target.value)}
+                className="bg-white border border-gray-300 text-gray-800 text-xs sm:text-sm rounded-xl px-3.5 py-2 outline-none font-bold focus:ring-2 focus:ring-[#b22222] shadow-xs"
+              >
+                {examPeriods.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title} ({p.year})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
         {filteredExams.length === 0 ? (
           <div className="bg-white rounded-xl p-12 text-center border border-gray-200">
             <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
             <h3 className="text-base font-bold text-gray-700">Không tìm thấy đề thi phù hợp</h3>
-            <p className="text-xs text-gray-500 mt-1">Vui lòng thử lại với từ khóa khác.</p>
+            <p className="text-xs text-gray-500 mt-1">Vui lòng thử lại với từ khóa hoặc đợt ôn thi khác.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredExams.map((exam) => {
-              const qCount = getQuestionCountForExam(exam.id);
-              const linkedPeriod = examPeriods.find((p) => p.id === exam.periodId);
+              const qCount = getQuestionCountForExam(exam);
+              const linkedPeriod = activePeriod || examPeriods.find((p) => p.id === exam.periodId);
               return (
                 <div
                   key={exam.id}
@@ -198,7 +236,7 @@ export const Home: React.FC<HomeProps> = ({
                         if (!currentUser) {
                           onOpenAuth();
                         } else {
-                          onStartExam(exam);
+                          onStartExam(exam, activePeriod?.id || selectedPeriodId || undefined);
                         }
                       }}
                       className="w-full bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-1.5"

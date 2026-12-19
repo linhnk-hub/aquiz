@@ -104,6 +104,10 @@ service cloud.firestore {
         && isValidExamStructure(data.structure)
         && data.createdAt is string && data.createdAt.size() >= 4 && data.createdAt.size() <= 64
         && (!('periodId' in data) || data.periodId == '' || isValidId(data.periodId))
+        && (!('periodTitle' in data) || (data.periodTitle is string && data.periodTitle.size() <= 300))
+        && (!('applyToAllPeriods' in data) || data.applyToAllPeriods is bool)
+        && (!('periodIds' in data) || (data.periodIds is list && data.periodIds.size() <= 100))
+        && (!('hiddenPeriodIds' in data) || (data.hiddenPeriodIds is list && data.hiddenPeriodIds.size() <= 100))
         && (!('questionsCount' in data) || (data.questionsCount is number && data.questionsCount >= 0 && data.questionsCount <= 10000))
         && (!('order' in data) || (data.order is number && data.order >= 0 && data.order <= 10000))
         && (!('isHidden' in data) || data.isHidden is bool)
@@ -149,7 +153,7 @@ service cloud.firestore {
 
     function isValidAttempt(data, attemptId) {
       return data.keys().hasAll(['id', 'userId', 'userEmail', 'userName', 'examId', 'examTitle', 'score', 'totalQuestions', 'correctCount', 'incorrectCount', 'unansweredCount', 'passed', 'timeSpentSeconds', 'answers', 'submittedAt'])
-        && data.keys().hasOnly(['id', 'userId', 'userEmail', 'userName', 'examId', 'examTitle', 'score', 'totalQuestions', 'correctCount', 'incorrectCount', 'unansweredCount', 'passed', 'timeSpentSeconds', 'answers', 'submittedAt', 'startedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'userEmail', 'userName', 'examId', 'examTitle', 'examPeriodId', 'periodTitle', 'score', 'totalQuestions', 'correctCount', 'incorrectCount', 'unansweredCount', 'passed', 'timeSpentSeconds', 'answers', 'submittedAt', 'startedAt'])
         && data.id == attemptId
         && isValidId(data.id)
         && isValidId(data.userId)
@@ -157,6 +161,8 @@ service cloud.firestore {
         && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
         && isValidId(data.examId)
         && data.examTitle is string && data.examTitle.size() >= 1 && data.examTitle.size() <= 300
+        && (!('examPeriodId' in data) || data.examPeriodId == '' || isValidId(data.examPeriodId))
+        && (!('periodTitle' in data) || (data.periodTitle is string && data.periodTitle.size() <= 300))
         && data.score is number && data.score >= 0 && data.score <= 100
         && data.totalQuestions is int && data.totalQuestions >= 0 && data.totalQuestions <= 2000
         && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 2000
@@ -181,6 +187,28 @@ service cloud.firestore {
         && data.type in ['bug', 'suggestion', 'other']
         && data.createdAt is string && data.createdAt.size() >= 4 && data.createdAt.size() <= 64
         && data.status in ['pending', 'resolved'];
+    }
+
+    function isValidExamDraft(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'mode', 'exam', 'questions', 'answers', 'flagged', 'currentIndex', 'elapsedSeconds', 'timeLeftSeconds', 'startedAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'mode', 'exam', 'selectedPeriodId', 'periodTitle', 'questions', 'customTimeLimit', 'showCorrectOnSelect', 'answers', 'flagged', 'currentIndex', 'elapsedSeconds', 'timeLeftSeconds', 'startedAt', 'updatedAt'])
+        && data.id == userId
+        && data.userId == userId
+        && isValidId(data.userId)
+        && data.mode in ['practice', 'mock']
+        && data.exam is map
+        && (!('selectedPeriodId' in data) || data.selectedPeriodId == '' || isValidId(data.selectedPeriodId))
+        && (!('periodTitle' in data) || (data.periodTitle is string && data.periodTitle.size() <= 300))
+        && data.questions is list && data.questions.size() >= 1 && data.questions.size() <= 2000
+        && (!('customTimeLimit' in data) || (data.customTimeLimit is number && data.customTimeLimit >= 0 && data.customTimeLimit <= 1000))
+        && (!('showCorrectOnSelect' in data) || data.showCorrectOnSelect is bool)
+        && data.answers is map && data.answers.size() <= 2000
+        && data.flagged is map && data.flagged.size() <= 2000
+        && data.currentIndex is int && data.currentIndex >= 0 && data.currentIndex <= 2000
+        && data.elapsedSeconds is int && data.elapsedSeconds >= 0 && data.elapsedSeconds <= 86400
+        && data.timeLeftSeconds is int && data.timeLeftSeconds >= 0 && data.timeLeftSeconds <= 86400
+        && data.startedAt is string && data.startedAt.size() >= 10 && data.startedAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
     }
 
 
@@ -273,6 +301,14 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
       allow delete: if isValidId(feedbackId);
+    }
+
+    // In-progress Exam / Practice Drafts (1 document per userId)
+    match /exam_drafts/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if false;
+      allow create, update: if isValidId(userId) && isValidExamDraft(incoming(), userId);
+      allow delete: if isValidId(userId);
     }
   }
 }

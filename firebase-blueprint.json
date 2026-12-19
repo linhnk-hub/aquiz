@@ -162,6 +162,24 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "periodTitle": {
+          "type": "string",
+          "description": "Optional display title of linked exam period.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "applyToAllPeriods": {
+          "type": "boolean",
+          "description": "Whether subject applies across all exam periods."
+        },
+        "periodIds": {
+          "type": "array",
+          "description": "Explicit list of exam period IDs when restricted."
+        },
+        "hiddenPeriodIds": {
+          "type": "array",
+          "description": "Optional list of exam period IDs where subject is excluded."
+        },
         "questionsCount": {
           "type": "number",
           "description": "Optional cached question count."
@@ -384,6 +402,18 @@
           "minLength": 1,
           "maxLength": 300
         },
+        "examPeriodId": {
+          "type": "string",
+          "description": "Optional exam period ID snapshot.",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "periodTitle": {
+          "type": "string",
+          "description": "Optional exam period title snapshot.",
+          "minLength": 0,
+          "maxLength": 300
+        },
         "score": {
           "type": "number",
           "description": "Percentage score (0..100)."
@@ -507,6 +537,100 @@
         "createdAt",
         "status"
       ]
+    },
+    "ExamDraft": {
+      "title": "ExamDraft",
+      "description": "Auto-saved in-progress practice or mock exam session for recovery after disconnect or crash.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "User identifier matching document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "description": "User identifier owning the draft.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mode": {
+          "type": "string",
+          "description": "Session mode.",
+          "enum": ["practice", "mock"]
+        },
+        "exam": {
+          "type": "object",
+          "description": "Exam snapshot for the in-progress session."
+        },
+        "selectedPeriodId": {
+          "type": "string",
+          "description": "Optional active practice period ID."
+        },
+        "periodTitle": {
+          "type": "string",
+          "description": "Optional active period title."
+        },
+        "questions": {
+          "type": "array",
+          "description": "Ordered list of session questions."
+        },
+        "customTimeLimit": {
+          "type": "number",
+          "description": "Optional configured time limit in minutes."
+        },
+        "showCorrectOnSelect": {
+          "type": "boolean",
+          "description": "Whether answers are revealed immediately upon selection."
+        },
+        "answers": {
+          "type": "object",
+          "description": "Map of question ID to selected answer index."
+        },
+        "flagged": {
+          "type": "object",
+          "description": "Map of question ID to flag status."
+        },
+        "currentIndex": {
+          "type": "number",
+          "description": "Zero-based index of the active question."
+        },
+        "elapsedSeconds": {
+          "type": "number",
+          "description": "Elapsed seconds spent so far."
+        },
+        "timeLeftSeconds": {
+          "type": "number",
+          "description": "Remaining countdown seconds."
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO start timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO last auto-save timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "mode",
+        "exam",
+        "questions",
+        "answers",
+        "flagged",
+        "currentIndex",
+        "elapsedSeconds",
+        "timeLeftSeconds",
+        "startedAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -537,6 +661,10 @@
     "/feedbacks/{feedbackId}": {
       "schema": { "$ref": "#/entities/Feedback" },
       "description": "User feedback and bug reports."
+    },
+    "/exam_drafts/{userId}": {
+      "schema": { "$ref": "#/entities/ExamDraft" },
+      "description": "Auto-saved unfinished practice or mock exam sessions."
     }
   }
 }

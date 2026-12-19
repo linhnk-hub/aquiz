@@ -107,11 +107,16 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     const exam = exams.find((e) => e.id === att.examId);
     const isMockById = att.examId.startsWith('mock_');
 
+    const savedPeriodTitle =
+      att.periodTitle ||
+      (att.examPeriodId ? examPeriods.find((p) => p.id === att.examPeriodId)?.title : '') ||
+      '';
+
     if (!isMockById && exam) {
-      const period = examPeriods.find((p) => p.id === exam.periodId);
+      const period = examPeriods.find((p) => p.id === (att.examPeriodId || exam.periodId));
       return {
         isMock: false,
-        periodTitle: period?.title || '',
+        periodTitle: savedPeriodTitle || period?.title || '',
         subjectTitle: exam.title || att.examTitle,
         audienceLabel: '',
       };
@@ -150,13 +155,14 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     }
 
     const periodTitle =
-      matchedMockConfig?.periodTitle !== undefined
+      savedPeriodTitle ||
+      (matchedMockConfig?.periodTitle !== undefined
         ? matchedMockConfig.periodTitle || examPeriods.find((p) => p.id === matchedMockConfig.periodId)?.title || ''
         : (
             examPeriods.find((p) => p.id === matchedMockConfig?.periodId) ||
             examPeriods.find((p) => p.type === 'periodic' && !p.title.toLowerCase().includes('ôn tập')) ||
             examPeriods.find((p) => p.id === matchedSubjectExam?.periodId)
-          )?.title || '';
+          )?.title || '');
 
     const audienceLabel =
       matchedMockConfig?.title ||

@@ -1,12 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { Exam, Question, TestAttempt, User, ExamPeriod } from '../types';
+import React, { useState, useEffect, useRef } from 'react';
+import { Exam, Question, TestAttempt, User, ExamPeriod, ExamDraft } from '../types';
 import { Clock, AlertTriangle, Flag, CheckCircle, ChevronLeft, ChevronRight, Send } from 'lucide-react';
+import { getQuestionsForPeriodExam } from '../utils/examPeriodHelper';
 
 interface ExamRoomProps {
   exam: Exam;
   questions: Question[];
   currentUser: User;
   examPeriods?: ExamPeriod[];
+  selectedPeriodId?: string;
+  initialDraft?: ExamDraft | null;
+  onSaveDraft?: (draft: ExamDraft, flushImmediate?: boolean) => void;
   onFinishExam: (attempt: TestAttempt) => void;
   onCancel: () => void;
   customQuestions?: Question[];
@@ -19,25 +23,125 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
   questions,
   currentUser,
   examPeriods = [],
+  selectedPeriodId,
+  initialDraft = null,
+  onSaveDraft,
   onFinishExam,
   onCancel,
   customQuestions,
   customTimeLimit,
   showCorrectOnSelect = false,
 }) => {
+  const effectivePeriodId = selectedPeriodId || exam.periodId;
+  const selectedPeriodObj = selectedPeriodId
+    ? examPeriods.find((p) => p.id === selectedPeriodId)
+    : undefined;
+  const linkedPeriodTitle =
+    selectedPeriodObj?.title ||
+    exam.periodTitle ||
+    examPeriods.find((p) => p.id === exam.periodId)?.title ||
+    '';
+
   const examQuestions = customQuestions && customQuestions.length > 0 
     ? customQuestions 
-    : questions.filter((q) => q.examId === exam.id).sort((a, b) => (a.stt ?? 0) - (b.stt ?? 0));
-  const totalQ = examQuestions.length > 0 ? examQuestions.length : 10; // fallback if fewer
+    : getQuestionsForPeriodExam(questions, exam, effectivePeriodId, examPeriods).sort((a, b) => (a.stt ?? 0) - (b.stt ?? 0));
 
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, number>>({});
-  const [flagged, setFlagged] = useState<Record<string, boolean>>({});
+  const initialIdx =
+    initialDraft && initialDraft.currentIndex >= 0 && initialDraft.currentIndex < examQuestions.length
+      ? initialDraft.currentIndex
+      : 0;
+
+  const [currentIndex, setCurrentIndex] = useState(initialIdx);
+  const [answers, setAnswers] = useState<Record<string, number>>(() => initialDraft?.answers || {});
+  const [flagged, setFlagged] = useState<Record<string, boolean>>(() => initialDraft?.flagged || {});
   const hasTimeLimit = (customTimeLimit ?? exam.timeLimitMinutes) && (customTimeLimit ?? exam.timeLimitMinutes!) > 0;
-  const [timeLeft, setTimeLeft] = useState(hasTimeLimit ? (customTimeLimit ?? exam.timeLimitMinutes!) * 60 : 0);
+  const [timeLeft, setTimeLeft] = useState(() =>
+    hasTimeLimit
+      ? initialDraft
+        ? Math.max(1, initialDraft.timeLeftSeconds || 1)
+        : (customTimeLimit ?? exam.timeLimitMinutes!) * 60
+      : 0
+  );
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
-  const [startTime] = useState(Date.now());
-  const [startedAt] = useState(new Date().toISOString());
+
+  const startTimeRef = useRef<number>(Date.now() - ((initialDraft?.elapsedSeconds || 0) * 1000));
+  const startedAtRef = useRef<string>(initialDraft?.startedAt || new Date().toISOString());
+  const answersRef = useRef<Record<string, number>>(answers);
+  const flaggedRef = useRef<Record<string, boolean>>(flagged);
+  const currentIndexRef = useRef<number>(currentIndex);
+  const timeLeftRef = useRef<number>(timeLeft);
+  const submittedRef = useRef<boolean>(false);
+  const onSaveDraftRef = useRef(onSaveDraft);
+
+  answersRef.current = answers;
+  flaggedRef.current = flagged;
+  currentIndexRef.current = currentIndex;
+  timeLeftRef.current = timeLeft;
+  onSaveDraftRef.current = onSaveDraft;
+
+  const isMockExam = exam.id.startsWith('mock_');
+
+  const buildDraftPayload = (): ExamDraft => {
+    const elapsedSeconds = Math.max(0, Math.floor((Date.now() - startTimeRef.current) / 1000));
+    return {
+      id: currentUser.id,
+      userId: currentUser.id,
+      mode: isMockExam ? 'mock' : 'practice',
+      exam,
+      ...(selectedPeriodId ? { selectedPeriodId } : {}),
+      ...(linkedPeriodTitle ? { periodTitle: linkedPeriodTitle } : {}),
+      questions: examQuestions,
+      ...(customTimeLimit !== undefined ? { customTimeLimit } : {}),
+      showCorrectOnSelect,
+      answers: answersRef.current,
+      flagged: flaggedRef.current,
+      currentIndex: currentIndexRef.current,
+      elapsedSeconds,
+      timeLeftSeconds: timeLeftRef.current,
+      startedAt: startedAtRef.current,
+      updatedAt: new Date().toISOString(),
+    };
+  };
+
+  // Auto-save whenever answers, flags, or current question change
+  useEffect(() => {
+    if (submittedRef.current || examQuestions.length === 0) return;
+    onSaveDraftRef.current?.(buildDraftPayload(), false);
+  }, [answers, flagged, currentIndex, exam.id]);
+
+  // Periodic time-progress save (every 10s) & flush on tab hide / window close / crash protection
+  useEffect(() => {
+    if (examQuestions.length === 0) return;
+
+    const periodicTimer = setInterval(() => {
+      if (!submittedRef.current) {
+        onSaveDraftRef.current?.(buildDraftPayload(), false);
+      }
+    }, 10000);
+
+    const flushDraft = () => {
+      if (!submittedRef.current) {
+        onSaveDraftRef.current?.(buildDraftPayload(), true);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushDraft();
+      }
+    };
+
+    window.addEventListener('pagehide', flushDraft);
+    window.addEventListener('beforeunload', flushDraft);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(periodicTimer);
+      window.removeEventListener('pagehide', flushDraft);
+      window.removeEventListener('beforeunload', flushDraft);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [exam.id, examQuestions.length]);
 
   // Timer countdown
   useEffect(() => {
@@ -70,14 +174,17 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
     setFlagged((prev) => ({ ...prev, [questionId]: !prev[questionId] }));
   };
 
-  const handleSubmitExam = (isTimeOut = false) => {
-    const timeSpentSeconds = Math.floor((Date.now() - startTime) / 1000);
+  const handleSubmitExam = (_isTimeOut = false) => {
+    if (submittedRef.current) return;
+    submittedRef.current = true;
+    const latestAnswers = answersRef.current;
+    const timeSpentSeconds = Math.max(0, Math.floor((Date.now() - startTimeRef.current) / 1000));
     let correctCount = 0;
     let incorrectCount = 0;
     let unansweredCount = 0;
 
     examQuestions.forEach((q) => {
-      const selected = answers[q.id];
+      const selected = latestAnswers[q.id];
       if (selected === undefined || selected === null) {
         unansweredCount++;
       } else if (selected === q.correctAnswer) {
@@ -91,6 +198,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
     const score = total > 0 ? Math.round((correctCount / total) * 100) : 0;
     const passed = score >= exam.passingScore;
 
+    const resolvedAttemptPeriodId = selectedPeriodId || exam.periodId || '';
     const attempt: TestAttempt = {
       id: `attempt_${Date.now()}`,
       userId: currentUser.id,
@@ -98,6 +206,8 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
       userName: currentUser.fullName,
       examId: exam.id,
       examTitle: exam.title,
+      ...(resolvedAttemptPeriodId ? { examPeriodId: resolvedAttemptPeriodId } : {}),
+      ...(linkedPeriodTitle ? { periodTitle: linkedPeriodTitle } : {}),
       score,
       totalQuestions: total,
       correctCount,
@@ -105,8 +215,8 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
       unansweredCount,
       passed,
       timeSpentSeconds,
-      answers,
-      startedAt,
+      answers: latestAnswers,
+      startedAt: startedAtRef.current,
       submittedAt: new Date().toISOString(),
     };
 
@@ -133,8 +243,6 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
   const currentQ = examQuestions[currentIndex];
   const isAnswered = (qId: string) => answers[qId] !== undefined && answers[qId] !== null;
   const answeredCount = examQuestions.filter((q) => isAnswered(q.id)).length;
-  const linkedPeriodTitle = exam.periodTitle || examPeriods.find((p) => p.id === exam.periodId)?.title || '';
-  const isMockExam = exam.id.startsWith('mock_');
   const audienceDisplay = exam.audienceLabel || (exam.targetAudience || '').replace(/^[+\-]\s*/, '');
   const subjectDisplay = exam.subjectTitle || exam.title;
 
@@ -158,19 +266,20 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
           </h1>
         </div>
 
-        <div className="flex items-center space-x-4">
-          <div className={`flex items-center space-x-2 px-4 py-2 rounded-xl font-mono font-bold text-base shadow-inner ${
+        <div className="flex items-center justify-center md:justify-end gap-3 w-full md:w-auto shrink-0">
+          <div className={`w-[134px] h-11 px-3 rounded-xl font-mono font-bold text-sm shadow-inner flex items-center justify-center gap-2 shrink-0 ${
             hasTimeLimit && timeLeft < 300 ? 'bg-red-100 text-red-700 animate-pulse border border-red-300' : 'bg-gray-100 text-gray-800'
           }`}>
-            <Clock className="w-5 h-5 text-[#b22222]" />
+            <Clock className="w-4 h-4 text-[#b22222] shrink-0" />
             <span>{hasTimeLimit ? formatTime(timeLeft) : '-/-'}</span>
           </div>
 
           <button
+            type="button"
             onClick={() => setShowSubmitConfirm(true)}
-            className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow-md transition-all flex items-center space-x-2"
+            className="w-[134px] h-11 px-3 bg-[#006837] hover:bg-[#00522b] text-white font-bold rounded-xl text-sm shadow-md transition-all flex items-center justify-center gap-2 shrink-0"
           >
-            <Send className="w-4 h-4" />
+            <Send className="w-4 h-4 shrink-0" />
             <span>Nộp bài</span>
           </button>
         </div>
@@ -282,7 +391,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
         </div>
 
         {/* Question Navigator Sidebar */}
-        <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 flex flex-col justify-between">
+        <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 flex flex-col">
           <div>
             <h4 className="font-bold text-gray-800 text-sm mb-4 flex items-center justify-between">
               <span>Bảng câu hỏi</span>
@@ -339,16 +448,6 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
                 <span>Đánh dấu xem lại</span>
               </div>
             </div>
-          </div>
-
-          <div className="pt-6 mt-6 border-t border-gray-100">
-            <button
-              onClick={() => setShowSubmitConfirm(true)}
-              className="w-full bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-3 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-2"
-            >
-              <Send className="w-4 h-4" />
-              <span>Nộp bài</span>
-            </button>
           </div>
         </div>
       </div>

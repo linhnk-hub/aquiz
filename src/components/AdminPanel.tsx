@@ -13,10 +13,15 @@ import {
 import { parseExcelToQuestions } from '../utils/excelHelper';
 import { checkGeneralTopicLink, normalizeGeneralTopicLabel } from '../utils/generalTopicMatcher';
 import {
+  getDefaultActivePeriodId,
+  isExamVisibleInPeriod,
+  getQuestionsForPeriodExam,
+} from '../utils/examPeriodHelper';
+import {
   TARGET_AUDIENCE_SINGLE,
   TARGET_AUDIENCE_GROUP_LABEL,
 } from '../data/initialData';
-import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil, GripVertical, Layers, Search, X, ArrowUpDown } from 'lucide-react';
+import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil, GripVertical, Layers, Search, X, ArrowUpDown, Copy } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 
 interface AdminPanelProps {
@@ -69,10 +74,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onDeleteAttempt,
 }) => {
   const [activeTab, setActiveTab] = useState<'questions' | 'periods' | 'subjects' | 'mock' | 'attempts' | 'feedbacks' | 'users'>('questions');
-  const [selectedPeriodId, setSelectedPeriodId] = useState<string>(examPeriods[0]?.id || '');
+  const [selectedPeriodId, setSelectedPeriodId] = useState<string>(() => getDefaultActivePeriodId(examPeriods) || examPeriods[0]?.id || '');
   const [selectedExamId, setSelectedExamId] = useState<string>(exams[0]?.id || '');
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState<{ type: 'success' | 'error' | 'warning'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (examPeriods.length === 0) return;
+    if (!selectedPeriodId || !examPeriods.some((p) => p.id === selectedPeriodId)) {
+      setSelectedPeriodId(getDefaultActivePeriodId(examPeriods) || examPeriods[0]?.id || '');
+    }
+  }, [examPeriods, selectedPeriodId]);
 
   const [showGeneralGroupModal, setShowGeneralGroupModal] = useState(false);
   const [newTopicNames, setNewTopicNames] = useState<Record<string, string>>({});
@@ -132,6 +144,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [showMockModal, setShowMockModal] = useState(false);
   const [editingMockConfig, setEditingMockConfig] = useState<MockExamConfig | null>(null);
   const [mockPeriodTitle, setMockPeriodTitle] = useState('');
+  const [mockSourcePeriodId, setMockSourcePeriodId] = useState('');
   const [mockTitle, setMockTitle] = useState('');
   const [mockAudience, setMockAudience] = useState(audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
   const [mockGeneralExamIds, setMockGeneralExamIds] = useState<string[]>([]);
@@ -160,6 +173,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const openCreateMockModal = () => {
     setEditingMockConfig(null);
     setMockPeriodTitle('');
+    setMockSourcePeriodId('');
     setMockTitle('Lao động giữ chức danh chức vụ');
     setMockAudience(TARGET_AUDIENCE_SINGLE);
     setMockGeneralExamIds(exams.filter((e) => e.isGeneral).map((e) => e.id));
@@ -176,6 +190,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setEditingMockConfig(cfg);
     const legacyPeriodTitle = examPeriods.find((p) => p.id === cfg.periodId)?.title || '';
     setMockPeriodTitle(cfg.periodTitle ?? legacyPeriodTitle);
+    setMockSourcePeriodId(cfg.sourcePeriodId || '');
     setMockTitle(cfg.title || cfg.targetAudience.replace(/^[+\-]\s*/, ''));
     setMockAudience(cfg.targetAudience);
     setMockGeneralExamIds(cfg.generalExamIds || exams.filter((e) => e.isGeneral).map((e) => e.id));
@@ -391,6 +406,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       id: editingMockConfig ? editingMockConfig.id : `mock_cfg_${Date.now()}`,
       periodId: editingMockConfig?.periodId || '',
       periodTitle: mockPeriodTitle.trim(),
+      ...(mockSourcePeriodId ? { sourcePeriodId: mockSourcePeriodId } : {}),
       title: mockTitle.trim() || cleanAudience,
       targetAudience: mockAudience,
       examIds: combinedExamIds,
@@ -430,10 +446,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [newTitle, setNewTitle] = useState('');
   const [newCode, setNewCode] = useState('');
   const [newDesc, setNewDesc] = useState('');
-  const [newPeriodId, setNewPeriodId] = useState(examPeriods[0]?.id || '');
+  const [newApplyToAllPeriods, setNewApplyToAllPeriods] = useState(true);
+  const [newSelectedPeriodIds, setNewSelectedPeriodIds] = useState<string[]>([]);
   const [newIsHidden, setNewIsHidden] = useState(false);
   const [newIsGeneral, setNewIsGeneral] = useState(false);
   const [newIsHiddenInMock, setNewIsHiddenInMock] = useState(false);
+
+  // Copy questions between exam periods state
+  const [showCopyQuestionsModal, setShowCopyQuestionsModal] = useState(false);
+  const [copySourcePeriodId, setCopySourcePeriodId] = useState('');
+  const [copyScope, setCopyScope] = useState<'current_exam' | 'all_exams'>('current_exam');
+  const [copyOverwriteExisting, setCopyOverwriteExisting] = useState(false);
+  const [copyingQuestions, setCopyingQuestions] = useState(false);
 
   // Target Audience Manager Modal (inside Mock Exams tab)
   const [showAudienceManager, setShowAudienceManager] = useState(false);
@@ -604,12 +628,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
   };
 
-  const openCreateExamModal = (defaultPeriodId?: string) => {
+  const openCreateExamModal = (_defaultPeriodId?: string) => {
     setEditingExam(null);
     setNewTitle('');
     setNewCode('');
     setNewDesc('');
-    setNewPeriodId(defaultPeriodId ?? (selectedPeriodId || examPeriods[0]?.id || ''));
+    setNewApplyToAllPeriods(true);
+    setNewSelectedPeriodIds(examPeriods.map((p) => p.id));
     setNewIsHidden(false);
     setNewIsGeneral(false);
     setNewIsHiddenInMock(false);
@@ -621,7 +646,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setNewTitle(exam.title);
     setNewCode(exam.code);
     setNewDesc(exam.description);
-    setNewPeriodId(exam.periodId || '');
+    if (exam.applyToAllPeriods === false) {
+      setNewApplyToAllPeriods(false);
+      setNewSelectedPeriodIds(
+        exam.periodIds && exam.periodIds.length > 0
+          ? [...exam.periodIds]
+          : exam.periodId
+          ? [exam.periodId]
+          : []
+      );
+    } else {
+      setNewApplyToAllPeriods(true);
+      setNewSelectedPeriodIds(examPeriods.map((p) => p.id));
+    }
     setNewIsHidden(Boolean(exam.isHidden));
     setNewIsGeneral(Boolean(exam.isGeneral));
     setNewIsHiddenInMock(Boolean(exam.isHiddenInMock));
@@ -650,12 +687,115 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setShowNewPeriodModal(true);
   };
 
-  const examsForSelectedPeriod = exams.filter((ex) => !ex.periodId || ex.periodId === selectedPeriodId);
+  const examsForSelectedPeriod = exams.filter((ex) => isExamVisibleInPeriod(ex, selectedPeriodId));
   const effectiveExamId =
     examsForSelectedPeriod.find((ex) => ex.id === selectedExamId)?.id ||
     examsForSelectedPeriod[0]?.id ||
-    exams[0]?.id ||
     '';
+
+  const openCopyQuestionsModal = () => {
+    if (!selectedPeriodId) {
+      alert('Vui lòng chọn đợt ôn thi đích trước khi sao chép.');
+      return;
+    }
+    const otherPeriods = examPeriods.filter((p) => p.id !== selectedPeriodId);
+    if (otherPeriods.length === 0) {
+      alert('Cần ít nhất 2 đợt ôn thi để sao chép câu hỏi từ đợt khác sang.');
+      return;
+    }
+    const preferredSource =
+      otherPeriods.find((p) =>
+        exams.some((ex) => getQuestionsForPeriodExam(questions, ex, p.id, examPeriods).length > 0)
+      ) || otherPeriods[0];
+    setCopySourcePeriodId(preferredSource.id);
+    setCopyScope(effectiveExamId ? 'current_exam' : 'all_exams');
+    setCopyOverwriteExisting(false);
+    setShowCopyQuestionsModal(true);
+  };
+
+  const handleConfirmCopyQuestions = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedPeriodId || !copySourcePeriodId || copySourcePeriodId === selectedPeriodId) {
+      alert('Vui lòng chọn đợt ôn thi nguồn hợp lệ.');
+      return;
+    }
+
+    const targetSubjects =
+      copyScope === 'current_exam'
+        ? examsForSelectedPeriod.filter((ex) => ex.id === effectiveExamId)
+        : examsForSelectedPeriod;
+
+    if (targetSubjects.length === 0) {
+      alert('Không có nghiệp vụ nào áp dụng trong đợt ôn thi đích.');
+      return;
+    }
+
+    const idsToRemove = new Set<string>();
+    const clonedQuestions: Question[] = [];
+    let copiedSubjectCount = 0;
+    let skippedSubjectCount = 0;
+    const baseStamp = Date.now();
+
+    targetSubjects.forEach((subject) => {
+      const sourceQs = getQuestionsForPeriodExam(questions, subject, copySourcePeriodId, examPeriods);
+      if (sourceQs.length === 0) return;
+
+      const existingTargetQs = getQuestionsForPeriodExam(questions, subject, selectedPeriodId, examPeriods);
+      if (existingTargetQs.length > 0 && !copyOverwriteExisting) {
+        skippedSubjectCount++;
+        return;
+      }
+
+      if (existingTargetQs.length > 0 && copyOverwriteExisting) {
+        existingTargetQs.forEach((eq) => idsToRemove.add(eq.id));
+      }
+
+      copiedSubjectCount++;
+      sourceQs.forEach((sq, idx) => {
+        const rawClone: Question = {
+          ...sq,
+          id: `q_${baseStamp}_${copiedSubjectCount}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+          examId: subject.id,
+          examPeriodId: selectedPeriodId,
+          options: [...sq.options] as [string, string, string, string],
+        };
+        const cleanClone = Object.fromEntries(
+          Object.entries(rawClone).filter(([, v]) => v !== undefined)
+        ) as Question;
+        clonedQuestions.push(cleanClone);
+      });
+    });
+
+    if (clonedQuestions.length === 0) {
+      alert(
+        skippedSubjectCount > 0
+          ? 'Các nghiệp vụ được chọn đã có câu hỏi ở đợt ôn thi đích. Hãy tick "Ghi đè môn đã có câu hỏi" nếu muốn thay thế.'
+          : 'Đợt ôn thi nguồn chưa có câu hỏi nào cho nghiệp vụ đã chọn.'
+      );
+      return;
+    }
+
+    setCopyingQuestions(true);
+    try {
+      const nextQuestions = [
+        ...questions.filter((q) => !idsToRemove.has(q.id)),
+        ...clonedQuestions,
+      ];
+      await onUpdateQuestions(nextQuestions);
+      setShowCopyQuestionsModal(false);
+      setImportMessage({
+        type: 'success',
+        text: `Đã sao chép thành công ${clonedQuestions.length} câu hỏi (${copiedSubjectCount} nghiệp vụ) sang đợt "${currentPeriod?.title || ''}"${skippedSubjectCount > 0 ? `, giữ nguyên ${skippedSubjectCount} nghiệp vụ đã có dữ liệu` : ''}.`,
+      });
+    } catch (err: any) {
+      setImportMessage({
+        type: 'error',
+        text: `Lỗi sao chép câu hỏi: ${err?.message || 'Không thể đồng bộ lên hệ thống'}`,
+      });
+    } finally {
+      setCopyingQuestions(false);
+    }
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -674,6 +814,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
 
     const targetExamId = effectiveExamId;
+    const targetExamObj = exams.find((ex) => ex.id === targetExamId);
 
     setImporting(true);
     setImportMessage(null);
@@ -684,16 +825,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       // Cross check file name with extracted title or exam title
       const fileNameNorm = file.name.toLowerCase().replace(/[^a-z0-9]/g, '');
       const titleNorm = extractedTitle.toLowerCase().replace(/[^a-z0-9]/g, '');
-      const examTitleNorm = (exams.find(e => e.id === targetExamId)?.title || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const examTitleNorm = (targetExamObj?.title || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
       let warningMsg = '';
       if (!fileNameNorm.includes(titleNorm.substring(0, 5)) && !fileNameNorm.includes(examTitleNorm.substring(0, 5))) {
         warningMsg = ` ⚠️ Cảnh báo: Tiêu đề môn thi trong file ("${extractedTitle}") có vẻ không khớp hoàn toàn với tên file upload ("${file.name}"). Vui lòng kiểm tra lại tránh nhầm lẫn!`;
       }
 
-      // Replace only questions matching both this period and target subject
+      // Replace only questions matching both this period and target subject (including legacy questions mapped to this period)
+      const idsToReplace = new Set(
+        getQuestionsForPeriodExam(questions, targetExamObj, selectedPeriodId, examPeriods).map((q) => q.id)
+      );
       const updated = [
-        ...questions.filter((q) => !(q.examPeriodId === selectedPeriodId && q.examId === targetExamId)),
+        ...questions.filter((q) => !idsToReplace.has(q.id) && !(q.examPeriodId === selectedPeriodId && q.examId === targetExamId)),
         ...parsed,
       ];
       await onUpdateQuestions(updated);
@@ -726,6 +870,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       return;
     }
 
+    if (!newApplyToAllPeriods && newSelectedPeriodIds.length === 0) {
+      alert('Vui lòng chọn ít nhất 1 đợt ôn thi áp dụng (hoặc chọn Áp dụng cho tất cả các đợt ôn thi).');
+      return;
+    }
+
     const cleanTitle = newTitle.trim();
     const cleanCode = newCode.trim().toUpperCase();
     const cleanDesc = editingExam ? newDesc.trim() : (newDesc.trim() || 'Môn thi kiểm tra nghiệp vụ ngân hàng.');
@@ -734,6 +883,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const timeVal = editingExam ? editingExam.timeLimitMinutes : 0;
     const passVal = editingExam ? editingExam.passingScore : 50;
     const timeLabel = timeVal > 0 ? `${timeVal} phút` : 'Không giới hạn';
+    const resolvedPeriodIds = newApplyToAllPeriods ? [] : newSelectedPeriodIds;
+    const resolvedPrimaryPeriodId = newApplyToAllPeriods
+      ? (editingExam?.periodId || selectedPeriodId || examPeriods[0]?.id || '')
+      : (newSelectedPeriodIds[0] || '');
 
     if (editingExam) {
       const totalQ = editingExam.structure?.totalQuestions || editingExam.totalQuestions || 100;
@@ -749,7 +902,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         isHiddenInMock: newIsHiddenInMock,
         isGeneral: newIsGeneral,
         category: newIsGeneral ? 'Kiến thức chung' : 'Nghiệp vụ',
-        ...(newPeriodId ? { periodId: newPeriodId } : {}),
+        applyToAllPeriods: newApplyToAllPeriods,
+        periodIds: resolvedPeriodIds,
+        ...(resolvedPrimaryPeriodId ? { periodId: resolvedPrimaryPeriodId } : {}),
         structure: {
           ...editingExam.structure,
           targetAudience: targetAud,
@@ -759,12 +914,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           passingScore: passVal,
         },
       };
-      if (!newPeriodId) {
+      if (!resolvedPrimaryPeriodId) {
         delete updatedExam.periodId;
       }
       onUpdateExam(updatedExam);
-      if (newPeriodId) {
-        setSelectedPeriodId(newPeriodId);
+      if (resolvedPrimaryPeriodId && newApplyToAllPeriods === false && !resolvedPeriodIds.includes(selectedPeriodId)) {
+        setSelectedPeriodId(resolvedPrimaryPeriodId);
       }
       setSelectedExamId(updatedExam.id);
     } else {
@@ -781,8 +936,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         isHidden: newIsHidden,
         isHiddenInMock: newIsHiddenInMock,
         isGeneral: newIsGeneral,
+        applyToAllPeriods: newApplyToAllPeriods,
+        periodIds: resolvedPeriodIds,
         createdAt: new Date().toISOString().split('T')[0],
-        ...(newPeriodId ? { periodId: newPeriodId } : {}),
+        ...(resolvedPrimaryPeriodId ? { periodId: resolvedPrimaryPeriodId } : {}),
         structure: {
           targetAudience: targetAud,
           format: `Trắc nghiệm trực tuyến trên hệ thống AQuiz (${timeLabel} / 100 câu hỏi)`,
@@ -798,8 +955,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       };
 
       onAddExam(exam);
-      if (newPeriodId) {
-        setSelectedPeriodId(newPeriodId);
+      if (resolvedPrimaryPeriodId && newApplyToAllPeriods === false && !resolvedPeriodIds.includes(selectedPeriodId)) {
+        setSelectedPeriodId(resolvedPrimaryPeriodId);
       }
       setSelectedExamId(exam.id);
     }
@@ -839,13 +996,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         year: Number(pYear),
         startDate: pStartDate || '',
         endDate: pEndDate || '',
-        status: 'upcoming',
+        status: pStatus || 'upcoming',
         notes: pNotes.trim(),
       };
 
       onUpdateExamPeriods([...examPeriods, newPeriod]);
       setSelectedPeriodId(newPeriod.id);
-      setNewPeriodId(newPeriod.id);
     }
 
     setShowNewPeriodModal(false);
@@ -886,11 +1042,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   };
 
   const currentPeriod = examPeriods.find(p => p.id === selectedPeriodId);
-  const currentPeriodQuestions = questions.filter(
-    (q) =>
-      (q.examPeriodId === selectedPeriodId || (!q.examPeriodId && currentPeriod?.examId === q.examId)) &&
-      (!effectiveExamId || q.examId === effectiveExamId)
-  ).sort((a, b) => (a.stt ?? 0) - (b.stt ?? 0));
+  const currentExamObj = exams.find((e) => e.id === effectiveExamId);
+  const currentPeriodQuestions = currentExamObj
+    ? getQuestionsForPeriodExam(questions, currentExamObj, selectedPeriodId, examPeriods).sort(
+        (a, b) => (a.stt ?? 0) - (b.stt ?? 0)
+      )
+    : [];
 
   const filteredSubjects = exams.filter((ex) => {
     const q = subjectSearch.trim().toLowerCase();
@@ -918,6 +1075,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   });
 
   const resolveAttemptPeriodTitle = (att: TestAttempt): string => {
+    if (att.periodTitle) return att.periodTitle;
+    if (att.examPeriodId) {
+      const explicitPeriod = examPeriods.find((p) => p.id === att.examPeriodId);
+      if (explicitPeriod) return explicitPeriod.title;
+    }
     const exam = exams.find((e) => e.id === att.examId);
     const linkedPeriod = examPeriods.find((p) => p.id === exam?.periodId);
     if (linkedPeriod) return linkedPeriod.title;
@@ -1134,11 +1296,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 {examsForSelectedPeriod.length === 0 ? (
                   <option value="">Chưa có kiến thức nghiệp vụ</option>
                 ) : (
-                  examsForSelectedPeriod.map((ex) => (
-                    <option key={ex.id} value={ex.id}>
-                      {ex.title}
-                    </option>
-                  ))
+                  examsForSelectedPeriod.map((ex) => {
+                    const qCount = getQuestionsForPeriodExam(questions, ex, selectedPeriodId, examPeriods).length;
+                    return (
+                      <option key={ex.id} value={ex.id}>
+                        {ex.title} ({qCount} câu)
+                      </option>
+                    );
+                  })
                 )}
               </select>
             </div>
@@ -1147,10 +1312,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="space-y-1 text-center md:text-left">
               <div className="text-sm font-bold text-gray-800">Upload file Excel ngân hàng câu hỏi</div>
-              <p className="text-xs text-gray-500">Hệ thống sẽ tự động trích xuất tiêu đề môn thi và đối chiếu với tên file.</p>
+              <p className="text-xs text-gray-500">Hệ thống sẽ tự động trích xuất tiêu đề môn thi, đối chiếu tên file hoặc cho phép sao chép bộ câu hỏi từ đợt trước.</p>
             </div>
 
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                onClick={openCopyQuestionsModal}
+                className="bg-white hover:bg-emerald-50 text-[#006837] border border-emerald-300 font-bold px-4 py-2.5 rounded-xl text-xs shadow-xs flex items-center space-x-2 transition-all"
+              >
+                <Copy className="w-4 h-4" />
+                <span>Sao chép từ đợt khác</span>
+              </button>
               <label className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-5 py-2.5 rounded-xl text-xs cursor-pointer shadow-md flex items-center space-x-2 transition-all">
                 <Upload className="w-4 h-4" />
                 <span>{importing ? 'Đang phân tích file...' : 'Upload file'}</span>
@@ -1283,7 +1456,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {examPeriods.map((period) => {
               const linkedExams = exams.filter(
-                (e) => e.periodId === period.id || (period.examId && e.id === period.examId)
+                (e) => !e.isHidden && isExamVisibleInPeriod(e, period.id)
+              );
+              const periodQuestionTotal = linkedExams.reduce(
+                (acc, ex) => acc + getQuestionsForPeriodExam(questions, ex, period.id, examPeriods).length,
+                0
               );
               return (
                 <div key={period.id} className="bg-gray-50 border border-gray-200 rounded-2xl p-6 space-y-4 flex flex-col justify-between">
@@ -1318,8 +1495,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                     <h3 className="text-base font-black text-gray-900">{period.title}</h3>
                     <p className="text-xs text-gray-600">
-                      Nghiệp vụ:{' '}
-                      <b>{linkedExams.length > 0 ? linkedExams.map((e) => e.title).join(', ') : 'Chưa tạo môn thi'}</b>
+                      Nghiệp vụ áp dụng: <b>{linkedExams.length} môn</b> • Câu hỏi đã nạp:{' '}
+                      <b className="text-[#006837]">{periodQuestionTotal} câu</b>
                     </p>
 
                     <div className="bg-white p-3 rounded-xl border border-gray-200 text-xs space-y-1 text-gray-700">
@@ -1631,6 +1808,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </select>
                 </div>
               </div>
+
+              {examPeriods.length > 0 && (
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Nguồn ngân hàng câu hỏi (Đợt ôn thi)
+                  </label>
+                  <select
+                    value={mockSourcePeriodId}
+                    onChange={(e) => setMockSourcePeriodId(e.target.value)}
+                    className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
+                  >
+                    <option value="">Tự động lấy theo đợt ôn thi mới nhất có câu hỏi</option>
+                    {examPeriods.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title} ({p.year})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               {/* Multi-group configuration: each specialized group paired with its general knowledge group */}
               <div className="space-y-3">
@@ -2176,20 +2373,50 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               {editingExam ? 'Chỉnh sửa nghiệp vụ' : 'Thêm nghiệp vụ'}
             </h3>
             <form onSubmit={handleSaveExam} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Kỳ ôn tập</label>
-                <select
-                  value={newPeriodId}
-                  onChange={(e) => setNewPeriodId(e.target.value)}
-                  className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
-                >
-                  <option value="">-- Chọn kỳ ôn tập --</option>
-                  {examPeriods.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title}
-                    </option>
-                  ))}
-                </select>
+              <div className="space-y-2">
+                <label className="block text-xs font-bold text-gray-700">Phạm vi đợt ôn thi áp dụng</label>
+                <label className="flex items-center space-x-2.5 text-xs font-bold text-gray-800 cursor-pointer bg-gray-50 p-2.5 rounded-lg border border-gray-200">
+                  <input
+                    type="checkbox"
+                    checked={newApplyToAllPeriods}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setNewApplyToAllPeriods(checked);
+                      if (checked) {
+                        setNewSelectedPeriodIds(examPeriods.map((p) => p.id));
+                      } else if (newSelectedPeriodIds.length === 0 && examPeriods.length > 0) {
+                        setNewSelectedPeriodIds([selectedPeriodId || examPeriods[0].id]);
+                      }
+                    }}
+                    className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
+                  />
+                  <span>Áp dụng cho tất cả các đợt ôn thi (kể cả các năm sau)</span>
+                </label>
+
+                {!newApplyToAllPeriods && examPeriods.length > 0 && (
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 space-y-1.5 max-h-36 overflow-y-auto">
+                    {examPeriods.map((p) => {
+                      const isChecked = newSelectedPeriodIds.includes(p.id);
+                      return (
+                        <label key={p.id} className="flex items-center space-x-2.5 text-xs font-semibold text-gray-700 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setNewSelectedPeriodIds((prev) => Array.from(new Set([...prev, p.id])));
+                              } else {
+                                setNewSelectedPeriodIds((prev) => prev.filter((id) => id !== p.id));
+                              }
+                            }}
+                            className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
+                          />
+                          <span>{p.title} ({p.year})</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div>
@@ -2910,6 +3137,136 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+        );
+      })()}
+      {/* Copy Questions Between Exam Periods Modal */}
+      {showCopyQuestionsModal && (() => {
+        const otherPeriods = examPeriods.filter((p) => p.id !== selectedPeriodId);
+        const previewTargets =
+          copyScope === 'current_exam'
+            ? examsForSelectedPeriod.filter((ex) => ex.id === effectiveExamId)
+            : examsForSelectedPeriod;
+        let previewCopyCount = 0;
+        let previewSubjectCount = 0;
+        let previewSkipCount = 0;
+
+        previewTargets.forEach((subject) => {
+          const srcQs = getQuestionsForPeriodExam(questions, subject, copySourcePeriodId, examPeriods);
+          if (srcQs.length === 0) return;
+          const targetQs = getQuestionsForPeriodExam(questions, subject, selectedPeriodId, examPeriods);
+          if (targetQs.length > 0 && !copyOverwriteExisting) {
+            previewSkipCount++;
+            return;
+          }
+          previewSubjectCount++;
+          previewCopyCount += srcQs.length;
+        });
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-red-100 p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+              <div className="flex justify-between items-center pb-3 border-b border-gray-100">
+                <h3 className="text-lg font-black text-gray-900 flex items-center space-x-2">
+                  <Copy className="w-5 h-5 text-[#006837]" />
+                  <span>Sao chép câu hỏi từ đợt khác</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowCopyQuestionsModal(false)}
+                  className="text-gray-400 hover:text-gray-600 font-bold text-lg"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleConfirmCopyQuestions} className="space-y-4">
+                <div className="bg-red-50/70 border border-red-100 rounded-xl p-3 text-xs text-gray-700">
+                  Đợt ôn thi đích: <b className="text-[#b22222]">{currentPeriod?.title || 'Chưa chọn'}</b>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Chọn đợt ôn thi nguồn *</label>
+                  <select
+                    value={copySourcePeriodId}
+                    onChange={(e) => setCopySourcePeriodId(e.target.value)}
+                    className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
+                  >
+                    {otherPeriods.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title} ({p.year})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="block text-xs font-bold text-gray-700">Phạm vi sao chép</label>
+                  <div className="bg-gray-50 p-3 rounded-xl border border-gray-200 space-y-2">
+                    {currentExamObj && (
+                      <label className="flex items-center space-x-2.5 text-xs font-bold text-gray-700 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="copyScope"
+                          checked={copyScope === 'current_exam'}
+                          onChange={() => setCopyScope('current_exam')}
+                          className="text-[#b22222] focus:ring-[#b22222] w-4 h-4"
+                        />
+                        <span>Chỉ nghiệp vụ đang chọn ({currentExamObj.title})</span>
+                      </label>
+                    )}
+                    <label className="flex items-center space-x-2.5 text-xs font-bold text-gray-700 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="copyScope"
+                        checked={copyScope === 'all_exams'}
+                        onChange={() => setCopyScope('all_exams')}
+                        className="text-[#b22222] focus:ring-[#b22222] w-4 h-4"
+                      />
+                      <span>Toàn bộ các nghiệp vụ áp dụng trong đợt đích ({examsForSelectedPeriod.length} môn)</span>
+                    </label>
+                  </div>
+                </div>
+
+                <label className="flex items-center space-x-2.5 text-xs font-bold text-gray-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={copyOverwriteExisting}
+                    onChange={(e) => setCopyOverwriteExisting(e.target.checked)}
+                    className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
+                  />
+                  <span>Ghi đè câu hỏi nếu nghiệp vụ ở đợt đích đã có dữ liệu</span>
+                </label>
+
+                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-gray-700 space-y-1">
+                  <p>
+                    Dự kiến sao chép: <b className="text-[#006837]">{previewCopyCount} câu hỏi</b> ({previewSubjectCount} nghiệp vụ).
+                  </p>
+                  {previewSkipCount > 0 && (
+                    <p className="text-amber-700">
+                      Sẽ bỏ qua {previewSkipCount} nghiệp vụ đã có sẵn câu hỏi ở đợt đích.
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex space-x-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowCopyQuestionsModal(false)}
+                    className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={copyingQuestions || previewCopyCount === 0}
+                    className="flex-1 bg-[#006837] hover:bg-[#00522b] disabled:opacity-50 text-white font-bold py-2.5 rounded-xl text-xs shadow-md"
+                  >
+                    {copyingQuestions ? 'Đang sao chép...' : 'Thực hiện sao chép'}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         );

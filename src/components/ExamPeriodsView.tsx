@@ -9,7 +9,7 @@ interface ExamPeriodsViewProps {
   currentUser: User | null;
   mockExamConfigs?: MockExamConfig[];
   generalGroups?: GeneralKnowledgeGroup[];
-  onStartExam: (exam: Exam) => void;
+  onStartExam: (exam: Exam, periodId?: string) => void;
   onStartMockConfig?: (config: MockExamConfig, specializedExamId: string) => void;
   onOpenAuth: () => void;
   onBackToHome: () => void;

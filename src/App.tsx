@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { User, Exam, Question, TestAttempt, Feedback, ExamPeriod, MockExamConfig, GeneralKnowledgeGroup } from './types';
+import { User, Exam, Question, TestAttempt, Feedback, ExamPeriod, MockExamConfig, GeneralKnowledgeGroup, ExamDraft } from './types';
+import { AlertTriangle, PlayCircle, X } from 'lucide-react';
 import {
   INITIAL_EXAMS,
   INITIAL_QUESTIONS,
@@ -19,12 +20,14 @@ import { ExamResult } from './components/ExamResult';
 import { AdminPanel } from './components/AdminPanel';
 import { HistoryView } from './components/HistoryView';
 import { findMatchingExamByTopic } from './utils/generalTopicMatcher';
+import { getDefaultActivePeriodId, getQuestionsForMockPool } from './utils/examPeriodHelper';
 import { db, auth } from './firebase/firebase';
 import { signOut } from 'firebase/auth';
 import {
   OperationType,
   buildFirestoreErrorInfo,
   handleFirestoreError,
+  isOfflineError,
   isPermissionDeniedError,
   testFirestoreConnection,
 } from './firebase/errorHandler';
@@ -62,6 +65,9 @@ const normalizeExam = (raw: Partial<Exam> & Record<string, any>): Exam => {
     passingScore: passing,
     totalQuestions: totalQ,
     createdAt: String(raw.createdAt || ''),
+    applyToAllPeriods: typeof raw.applyToAllPeriods === 'boolean' ? raw.applyToAllPeriods : undefined,
+    periodIds: Array.isArray(raw.periodIds) ? raw.periodIds.map((id) => String(id)) : undefined,
+    hiddenPeriodIds: Array.isArray(raw.hiddenPeriodIds) ? raw.hiddenPeriodIds.map((id) => String(id)) : undefined,
     structure: raw.structure && typeof raw.structure === 'object'
       ? {
           ...raw.structure,
@@ -120,6 +126,8 @@ const normalizeAttempt = (raw: Partial<TestAttempt> & Record<string, any>): Test
   userName: String(raw.userName || ''),
   examId: String(raw.examId || ''),
   examTitle: String(raw.examTitle || ''),
+  examPeriodId: raw.examPeriodId ? String(raw.examPeriodId) : undefined,
+  periodTitle: typeof raw.periodTitle === 'string' ? raw.periodTitle : undefined,
   score: Number.isFinite(Number(raw.score)) ? Number(raw.score) : 0,
   totalQuestions: Number.isFinite(Number(raw.totalQuestions)) ? Number(raw.totalQuestions) : 0,
   correctCount: Number.isFinite(Number(raw.correctCount)) ? Number(raw.correctCount) : 0,
@@ -139,6 +147,7 @@ const normalizeMockConfig = (raw: Partial<MockExamConfig> & Record<string, any>)
   targetAudience: String(raw.targetAudience || ''),
   periodId: String(raw.periodId || ''),
   periodTitle: typeof raw.periodTitle === 'string' ? raw.periodTitle : undefined,
+  sourcePeriodId: raw.sourcePeriodId ? String(raw.sourcePeriodId) : undefined,
   examIds: Array.isArray(raw.examIds) ? raw.examIds.map((id) => String(id)) : [],
   generalExamIds: Array.isArray(raw.generalExamIds) ? raw.generalExamIds.map((id) => String(id)) : undefined,
   questionCounts: raw.questionCounts && typeof raw.questionCounts === 'object' ? raw.questionCounts : {},
@@ -148,6 +157,36 @@ const normalizeMockConfig = (raw: Partial<MockExamConfig> & Record<string, any>)
   timeLimitMinutes: Number.isFinite(Number(raw.timeLimitMinutes)) ? Number(raw.timeLimitMinutes) : 45,
   passingScore: Number.isFinite(Number(raw.passingScore)) ? Number(raw.passingScore) : 50,
 });
+
+const getDraftStorageKey = (userId: string) => `aquiz_exam_draft_${userId}`;
+const getDraftDeletedKey = (userId: string) => `aquiz_exam_draft_deleted_${userId}`;
+
+const normalizeExamDraft = (raw: unknown): ExamDraft | null => {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, any>;
+  if (!r.userId || !r.exam || typeof r.exam !== 'object' || !Array.isArray(r.questions) || r.questions.length === 0) {
+    return null;
+  }
+  const normalizedQuestions = r.questions.map((q: any) => normalizeQuestion(q));
+  return {
+    id: String(r.id || r.userId),
+    userId: String(r.userId),
+    mode: r.mode === 'mock' ? 'mock' : 'practice',
+    exam: normalizeExam(r.exam),
+    selectedPeriodId: r.selectedPeriodId ? String(r.selectedPeriodId) : undefined,
+    periodTitle: typeof r.periodTitle === 'string' ? r.periodTitle : undefined,
+    questions: normalizedQuestions,
+    customTimeLimit: Number.isFinite(Number(r.customTimeLimit)) ? Number(r.customTimeLimit) : undefined,
+    showCorrectOnSelect: Boolean(r.showCorrectOnSelect),
+    answers: r.answers && typeof r.answers === 'object' ? r.answers : {},
+    flagged: r.flagged && typeof r.flagged === 'object' ? r.flagged : {},
+    currentIndex: Number.isFinite(Number(r.currentIndex)) ? Math.max(0, Number(r.currentIndex)) : 0,
+    elapsedSeconds: Number.isFinite(Number(r.elapsedSeconds)) ? Math.max(0, Number(r.elapsedSeconds)) : 0,
+    timeLeftSeconds: Number.isFinite(Number(r.timeLeftSeconds)) ? Math.max(0, Number(r.timeLeftSeconds)) : 0,
+    startedAt: String(r.startedAt || new Date().toISOString()),
+    updatedAt: String(r.updatedAt || new Date().toISOString()),
+  };
+};
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
@@ -166,10 +205,19 @@ export default function App() {
   const [lastAttempt, setLastAttempt] = useState<TestAttempt | null>(null);
   const [lastCompletedExam, setLastCompletedExam] = useState<Exam | null>(null);
   const [pendingExam, setPendingExam] = useState<Exam | null>(null);
+  const [pendingPeriodId, setPendingPeriodId] = useState<string | undefined>(undefined);
   const [configExam, setConfigExam] = useState<Exam | null>(null);
+  const [activePracticePeriodId, setActivePracticePeriodId] = useState<string | undefined>(undefined);
   const [activeCustomQuestions, setActiveCustomQuestions] = useState<Question[] | undefined>(undefined);
   const [activeCustomTimeLimit, setActiveCustomTimeLimit] = useState<number | undefined>(undefined);
   const [activeShowCorrectOnSelect, setActiveShowCorrectOnSelect] = useState<boolean>(false);
+  const [pendingDraft, setPendingDraft] = useState<ExamDraft | null>(null);
+  const [resumedDraft, setResumedDraft] = useState<ExamDraft | null>(null);
+
+  const draftSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingCloudDraftRef = useRef<ExamDraft | null>(null);
+  const currentExamRef = useRef<Exam | null>(null);
+  currentExamRef.current = currentExam;
 
   const [exams, setExams] = useState<Exam[]>(() => {
     const parsed = safeGetStorageJson<Exam[]>('aquiz_exams', INITIAL_EXAMS).map(normalizeExam);
@@ -240,6 +288,10 @@ export default function App() {
     const unsubscribes: Array<() => void> = [];
 
     const reportSyncFailure = (err: unknown, op: OperationType, path: string) => {
+      if (isOfflineError(err)) {
+        console.warn(`Firestore temporarily offline (${op} ${path}); using local cache.`);
+        return;
+      }
       const info = buildFirestoreErrorInfo(err, op, path);
       console.error('Firestore Error: ', JSON.stringify(info));
       if (isMounted && isPermissionDeniedError(err)) {
@@ -249,12 +301,17 @@ export default function App() {
       }
     };
 
-    async function initAndSubscribe() {
+    async function ensureConnectionAndSeed() {
       const conn = await testFirestoreConnection();
-      if (conn.permissionDenied && isMounted) {
+      if (!isMounted) return;
+      if (conn.permissionDenied) {
         setCloudSyncError(
           'Firestore chưa cấp quyền đọc/ghi cho project aquiz26. Vui lòng dán nội dung file firestore.rules lên Firebase Console để bật đồng bộ dữ liệu và nạp câu hỏi mới.'
         );
+        return;
+      }
+      if (conn.offline || safeGetStorageItem('aquiz_cloud_seeded_v1') === '1') {
+        return;
       }
 
       try {
@@ -284,10 +341,15 @@ export default function App() {
             await batch.commit();
           }
         }
+        safeSetStorageItem('aquiz_cloud_seeded_v1', '1');
         if (isMounted) setCloudSyncError(null);
       } catch (err) {
         reportSyncFailure(err, OperationType.GET, 'system_meta/seed_v1');
       }
+    }
+
+    function initAndSubscribe() {
+      void ensureConnectionAndSeed();
 
       if (!isMounted) return;
 
@@ -528,15 +590,24 @@ export default function App() {
 
     if (pendingExam) {
       setConfigExam(pendingExam);
+      setActivePracticePeriodId(pendingPeriodId ?? getDefaultActivePeriodId(examPeriods));
       setPendingExam(null);
+      setPendingPeriodId(undefined);
     }
   };
 
   const handleLogout = () => {
+    if (draftSyncTimerRef.current) {
+      clearTimeout(draftSyncTimerRef.current);
+      draftSyncTimerRef.current = null;
+    }
+    pendingCloudDraftRef.current = null;
     signOut(auth).catch(() => {});
     setCurrentUser(null);
     setCurrentExam(null);
     setLastAttempt(null);
+    setPendingDraft(null);
+    setResumedDraft(null);
     setActiveTab('home');
   };
 
@@ -594,6 +665,160 @@ export default function App() {
     return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T;
   };
 
+  const syncDraftToFirestore = async (draft: ExamDraft) => {
+    const payload = stripUndefined({
+      ...draft,
+      exam: stripUndefined(draft.exam),
+      questions: draft.questions.map((q) => stripUndefined(q)),
+    });
+    try {
+      await setDoc(doc(db, 'exam_drafts', draft.userId), payload);
+      if (pendingCloudDraftRef.current?.updatedAt === draft.updatedAt) {
+        pendingCloudDraftRef.current = null;
+      }
+    } catch (err) {
+      if (isOfflineError(err)) {
+        pendingCloudDraftRef.current = draft;
+        console.warn('Firestore offline: draft saved locally and will sync when online.');
+        return;
+      }
+      if (isPermissionDeniedError(err)) {
+        console.warn('Firestore missing rule for exam_drafts; draft kept in local cache.');
+        return;
+      }
+      console.error('Failed to sync exam draft:', err);
+    }
+  };
+
+  const handleSaveDraft = (draft: ExamDraft, flushImmediate = false) => {
+    safeRemoveStorageItem(getDraftDeletedKey(draft.userId));
+    safeSetStorageJson(getDraftStorageKey(draft.userId), draft);
+    pendingCloudDraftRef.current = draft;
+
+    if (flushImmediate) {
+      if (draftSyncTimerRef.current) {
+        clearTimeout(draftSyncTimerRef.current);
+        draftSyncTimerRef.current = null;
+      }
+      void syncDraftToFirestore(draft);
+      return;
+    }
+
+    if (draftSyncTimerRef.current) {
+      clearTimeout(draftSyncTimerRef.current);
+    }
+    draftSyncTimerRef.current = setTimeout(() => {
+      draftSyncTimerRef.current = null;
+      if (pendingCloudDraftRef.current) {
+        void syncDraftToFirestore(pendingCloudDraftRef.current);
+      }
+    }, 1500);
+  };
+
+  const clearExamDraft = (userId: string) => {
+    if (draftSyncTimerRef.current) {
+      clearTimeout(draftSyncTimerRef.current);
+      draftSyncTimerRef.current = null;
+    }
+    pendingCloudDraftRef.current = null;
+    safeRemoveStorageItem(getDraftStorageKey(userId));
+    safeSetStorageItem(getDraftDeletedKey(userId), new Date().toISOString());
+    setPendingDraft(null);
+    setResumedDraft(null);
+    deleteDoc(doc(db, 'exam_drafts', userId))
+      .then(() => {
+        safeRemoveStorageItem(getDraftDeletedKey(userId));
+      })
+      .catch((err) => {
+        if (!isOfflineError(err) && !isPermissionDeniedError(err)) {
+          console.warn('Failed to clear cloud exam draft:', err);
+        }
+      });
+  };
+
+  // Load & reconcile unfinished exam draft from localStorage and Firestore on login/return, plus online flush
+  useEffect(() => {
+    const userId = currentUser?.id;
+    if (!userId) {
+      setPendingDraft(null);
+      setResumedDraft(null);
+      return;
+    }
+
+    let isMounted = true;
+
+    const loadDraftForUser = async () => {
+      const deletedAt = safeGetStorageItem(getDraftDeletedKey(userId)) || '';
+      const rawLocal = safeGetStorageJson<unknown>(getDraftStorageKey(userId), null);
+      let localDraft = normalizeExamDraft(rawLocal);
+      if (localDraft && deletedAt && localDraft.updatedAt <= deletedAt) {
+        localDraft = null;
+      }
+
+      if (localDraft && isMounted && !currentExamRef.current) {
+        setPendingDraft(localDraft);
+      }
+
+      try {
+        const snap = await getDoc(doc(db, 'exam_drafts', userId));
+        if (!isMounted) return;
+        let cloudDraft = snap.exists() ? normalizeExamDraft(snap.data()) : null;
+        if (cloudDraft && deletedAt && cloudDraft.updatedAt <= deletedAt) {
+          cloudDraft = null;
+          // Retry cleaning up old cloud draft once connected
+          deleteDoc(doc(db, 'exam_drafts', userId))
+            .then(() => safeRemoveStorageItem(getDraftDeletedKey(userId)))
+            .catch(() => {});
+        }
+
+        let chosen: ExamDraft | null = null;
+        if (localDraft && cloudDraft) {
+          if (localDraft.updatedAt > cloudDraft.updatedAt) {
+            chosen = localDraft;
+            void syncDraftToFirestore(localDraft);
+          } else {
+            chosen = cloudDraft;
+            safeSetStorageJson(getDraftStorageKey(userId), cloudDraft);
+          }
+        } else if (localDraft) {
+          chosen = localDraft;
+          void syncDraftToFirestore(localDraft);
+        } else if (cloudDraft) {
+          chosen = cloudDraft;
+          safeSetStorageJson(getDraftStorageKey(userId), cloudDraft);
+        }
+
+        if (isMounted && !currentExamRef.current) {
+          setPendingDraft(chosen);
+        }
+      } catch (err) {
+        if (!isOfflineError(err) && !isPermissionDeniedError(err)) {
+          console.warn('Could not load cloud exam draft:', err);
+        }
+      }
+    };
+
+    void loadDraftForUser();
+
+    const handleOnline = () => {
+      const pendingLocal = pendingCloudDraftRef.current || normalizeExamDraft(safeGetStorageJson<unknown>(getDraftStorageKey(userId), null));
+      const deletedAt = safeGetStorageItem(getDraftDeletedKey(userId));
+      if (pendingLocal && (!deletedAt || pendingLocal.updatedAt > deletedAt)) {
+        void syncDraftToFirestore(pendingLocal);
+      } else if (deletedAt) {
+        deleteDoc(doc(db, 'exam_drafts', userId))
+          .then(() => safeRemoveStorageItem(getDraftDeletedKey(userId)))
+          .catch(() => {});
+      }
+    };
+
+    window.addEventListener('online', handleOnline);
+    return () => {
+      isMounted = false;
+      window.removeEventListener('online', handleOnline);
+    };
+  }, [currentUser?.id]);
+
   const handleUpdateExamPeriods = async (newPeriods: ExamPeriod[]) => {
     const normalizedPeriods = newPeriods.map((p) =>
       stripUndefined({
@@ -623,12 +848,15 @@ export default function App() {
     }
   };
 
-  const handleStartExam = (exam: Exam) => {
+  const handleStartExam = (exam: Exam, periodId?: string) => {
+    const resolvedPeriodId = periodId || exam.periodId || getDefaultActivePeriodId(examPeriods) || undefined;
     if (!currentUser) {
       setPendingExam(exam);
+      setPendingPeriodId(resolvedPeriodId);
       setIsAuthOpen(true);
       return;
     }
+    setActivePracticePeriodId(resolvedPeriodId);
     setConfigExam(exam);
     setLastAttempt(null);
   };
@@ -696,7 +924,10 @@ export default function App() {
       matchedGroup?.generalTopicsBreakdown ??
       config.structureBreakdown?.generalTopicsBreakdown;
 
-    const specQuestions = specExamId ? questions.filter((q) => q.examId === specExamId) : [];
+    const specExamObj = specExamId ? exams.find((e) => e.id === specExamId) : undefined;
+    const specQuestions = specExamObj
+      ? getQuestionsForMockPool(questions, specExamObj, config.sourcePeriodId, examPeriods)
+      : [];
     const shuffledSpec = [...specQuestions].sort(() => 0.5 - Math.random());
     const pickedSpec = shuffledSpec.slice(0, specTargetCount);
 
@@ -705,7 +936,9 @@ export default function App() {
         ? config.generalExamIds
         : exams.filter((e) => e.isGeneral).map((e) => e.id);
     const generalExamsPool = exams.filter((e) => generalExamIds.includes(e.id));
-    const generalQuestions = questions.filter((q) => generalExamIds.includes(q.examId));
+    const generalQuestions = generalExamsPool.flatMap((gEx) =>
+      getQuestionsForMockPool(questions, gEx, config.sourcePeriodId, examPeriods)
+    );
 
     const pickedGen: Question[] = [];
     const usedGenIds = new Set<string>();
@@ -789,6 +1022,10 @@ export default function App() {
       },
     };
 
+    if (currentUser) {
+      clearExamDraft(currentUser.id);
+    }
+    setActivePracticePeriodId(undefined);
     setActiveCustomQuestions(combinedQuestions);
     setActiveCustomTimeLimit(timeLimit);
     setActiveShowCorrectOnSelect(false);
@@ -798,6 +1035,7 @@ export default function App() {
   };
 
   const handleFinishExam = (attempt: TestAttempt) => {
+    clearExamDraft(attempt.userId);
     setAttempts((prev) => [attempt, ...prev]);
     setLastCompletedExam(currentExam);
     setLastAttempt(attempt);
@@ -984,13 +1222,24 @@ export default function App() {
         currentUser={currentUser}
         activeTab={activeTab}
         setActiveTab={(tab) => {
+          const hadActiveExam = Boolean(currentExam);
           setActiveTab(tab);
           setCurrentExam(null);
+          setResumedDraft(null);
           setLastAttempt(null);
           setLastCompletedExam(null);
+          setActivePracticePeriodId(undefined);
           setActiveCustomQuestions(undefined);
           setActiveCustomTimeLimit(undefined);
           setActiveShowCorrectOnSelect(false);
+          if (hadActiveExam && currentUser) {
+            const latestLocal = normalizeExamDraft(
+              safeGetStorageJson<unknown>(getDraftStorageKey(currentUser.id), null)
+            );
+            if (latestLocal) {
+              setPendingDraft(latestLocal);
+            }
+          }
         }}
         onOpenAuth={() => setIsAuthOpen(true)}
         onOpenProfile={() => setIsProfileOpen(true)}
@@ -1015,13 +1264,19 @@ export default function App() {
         )}
         {currentExam && currentUser ? (
           <ExamRoom
+            key={resumedDraft ? `resume_${resumedDraft.updatedAt}` : currentExam.id}
             exam={currentExam}
             questions={questions}
             currentUser={currentUser}
             examPeriods={examPeriods}
+            selectedPeriodId={activePracticePeriodId}
+            initialDraft={resumedDraft}
+            onSaveDraft={handleSaveDraft}
             onFinishExam={handleFinishExam}
             onCancel={() => {
+              clearExamDraft(currentUser.id);
               setCurrentExam(null);
+              setActivePracticePeriodId(undefined);
               setActiveCustomQuestions(undefined);
               setActiveCustomTimeLimit(undefined);
               setActiveShowCorrectOnSelect(false);
@@ -1041,6 +1296,7 @@ export default function App() {
             onBackToHome={() => {
               setLastAttempt(null);
               setLastCompletedExam(null);
+              setActivePracticePeriodId(undefined);
               setActiveCustomQuestions(undefined);
               setActiveCustomTimeLimit(undefined);
               setActiveShowCorrectOnSelect(false);
@@ -1119,7 +1375,11 @@ export default function App() {
           exam={configExam}
           allQuestions={questions}
           examPeriods={examPeriods}
+          selectedPeriodId={activePracticePeriodId}
           onStartConfiguredExam={(cfgQuestions, timeLimit, showCorrect) => {
+            if (currentUser) {
+              clearExamDraft(currentUser.id);
+            }
             setActiveCustomQuestions(cfgQuestions);
             setActiveCustomTimeLimit(timeLimit);
             setActiveShowCorrectOnSelect(showCorrect);
@@ -1127,8 +1387,79 @@ export default function App() {
             setConfigExam(null);
             setLastAttempt(null);
           }}
-          onClose={() => setConfigExam(null)}
+          onClose={() => {
+            setConfigExam(null);
+            setActivePracticePeriodId(undefined);
+          }}
         />
+      )}
+
+      {currentUser && pendingDraft && !currentExam && !lastAttempt && !configExam && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-amber-200 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-gray-900">
+                  {pendingDraft.mode === 'mock'
+                    ? 'Phát hiện bài thi chưa hoàn thành'
+                    : 'Phát hiện bài ôn tập chưa hoàn thành'}
+                </h3>
+                <p className="text-sm text-gray-700 leading-relaxed">
+                  {pendingDraft.mode === 'mock'
+                    ? 'Bạn có bài thi chưa hoàn thành. Tiếp tục làm hoặc hủy.'
+                    : 'Bạn có bài ôn tập chưa hoàn thành. Tiếp tục làm hoặc hủy.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-gray-50 border border-gray-200 rounded-xl p-3.5 text-xs text-gray-700 space-y-1">
+              {pendingDraft.periodTitle && (
+                <div className="font-bold text-[#b22222] uppercase tracking-wide">
+                  {pendingDraft.periodTitle}
+                </div>
+              )}
+              <div className="font-semibold text-gray-900">
+                Nghiệp vụ: {pendingDraft.exam.subjectTitle || pendingDraft.exam.title}
+              </div>
+              <div className="text-gray-600">
+                Đã trả lời: <span className="font-bold text-emerald-700">{Object.keys(pendingDraft.answers || {}).length}</span> / {pendingDraft.questions.length} câu
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => clearExamDraft(currentUser.id)}
+                className="flex-1 py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition"
+              >
+                <X className="w-4 h-4" />
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const draft = pendingDraft;
+                  setResumedDraft(draft);
+                  setPendingDraft(null);
+                  setActivePracticePeriodId(draft.mode === 'practice' ? draft.selectedPeriodId : undefined);
+                  setActiveCustomQuestions(draft.questions);
+                  setActiveCustomTimeLimit(draft.customTimeLimit);
+                  setActiveShowCorrectOnSelect(Boolean(draft.showCorrectOnSelect));
+                  setCurrentExam(draft.exam);
+                  setLastAttempt(null);
+                  setLastCompletedExam(null);
+                }}
+                className="flex-1 py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-sm font-bold shadow-md flex items-center justify-center gap-1.5 transition"
+              >
+                <PlayCircle className="w-4 h-4" />
+                Tiếp tục
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       <AuthModal
@@ -1136,6 +1467,7 @@ export default function App() {
         onClose={() => {
           setIsAuthOpen(false);
           setPendingExam(null);
+          setPendingPeriodId(undefined);
         }}
         onLogin={handleLogin}
         users={users}

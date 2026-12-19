@@ -63,7 +63,12 @@ export const ExamResult: React.FC<ExamResultProps> = ({
     return true;
   });
 
-  const linkedPeriodTitle = exam?.periodTitle || examPeriods.find((p) => p.id === exam?.periodId)?.title || '';
+  const linkedPeriodTitle =
+    attempt.periodTitle ||
+    examPeriods.find((p) => p.id === attempt.examPeriodId)?.title ||
+    exam?.periodTitle ||
+    examPeriods.find((p) => p.id === exam?.periodId)?.title ||
+    '';
   const isMockExam = exam?.id?.startsWith('mock_') || attempt.examId?.startsWith('mock_');
   const audienceDisplay = exam?.audienceLabel || exam?.targetAudience?.replace(/^[+\-]\s*/, '') || '';
   const subjectDisplay = exam?.subjectTitle || exam?.title || attempt.examTitle;

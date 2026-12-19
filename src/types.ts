@@ -48,6 +48,9 @@ export interface Exam {
   createdAt: string;
   periodId?: string;
   periodTitle?: string;
+  applyToAllPeriods?: boolean;
+  periodIds?: string[];
+  hiddenPeriodIds?: string[];
   questionsCount?: number;
   order?: number;
   isHidden?: boolean;
@@ -91,6 +94,7 @@ export interface MockExamConfig {
   id: string;
   periodId: string;
   periodTitle?: string;
+  sourcePeriodId?: string; // Đợt ôn thi cung cấp ngân hàng câu hỏi (bỏ trống = tự động lấy đợt mới nhất có câu hỏi)
   title?: string;
   targetAudience: string;
   targetType?: 'manager' | 'specialist';
@@ -115,6 +119,8 @@ export interface TestAttempt {
   userName: string;
   examId: string;
   examTitle: string;
+  examPeriodId?: string;
+  periodTitle?: string;
   score: number;
   totalQuestions: number;
   correctCount: number;
@@ -136,4 +142,23 @@ export interface Feedback {
   type: 'bug' | 'suggestion' | 'other';
   createdAt: string;
   status: 'pending' | 'resolved';
+}
+
+export interface ExamDraft {
+  id: string;
+  userId: string;
+  mode: 'practice' | 'mock';
+  exam: Exam;
+  selectedPeriodId?: string;
+  periodTitle?: string;
+  questions: Question[];
+  customTimeLimit?: number;
+  showCorrectOnSelect?: boolean;
+  answers: Record<string, number>;
+  flagged: Record<string, boolean>;
+  currentIndex: number;
+  elapsedSeconds: number;
+  timeLeftSeconds: number;
+  startedAt: string;
+  updatedAt: string;
 }

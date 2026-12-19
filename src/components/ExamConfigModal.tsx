@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Exam, Question, ExamPeriod } from '../types';
 import { Play, X } from 'lucide-react';
+import { getQuestionsForPeriodExam } from '../utils/examPeriodHelper';
 
 interface ExamConfigModalProps {
   exam: Exam;
   allQuestions: Question[];
   examPeriods?: ExamPeriod[];
+  selectedPeriodId?: string;
   onStartConfiguredExam: (configuredQuestions: Question[], timeLimitMinutes: number, showCorrectOnSelect: boolean) => void;
   onClose: () => void;
 }
@@ -14,12 +16,14 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
   exam,
   allQuestions,
   examPeriods = [],
+  selectedPeriodId,
   onStartConfiguredExam,
   onClose,
 }) => {
-  const linkedPeriod = examPeriods.find((p) => p.id === exam.periodId);
-  const periodLabel = linkedPeriod?.title || 'Ôn tập thi nghiệp vụ 2026 - Đợt 1';
-  const examPool = allQuestions.filter((q) => q.examId === exam.id);
+  const effectivePeriodId = selectedPeriodId || exam.periodId;
+  const linkedPeriod = examPeriods.find((p) => p.id === effectivePeriodId);
+  const periodLabel = linkedPeriod?.title || exam.periodTitle || 'Ôn tập thi nghiệp vụ';
+  const examPool = getQuestionsForPeriodExam(allQuestions, exam, effectivePeriodId, examPeriods);
   const totalAvailable = examPool.length > 0 ? examPool.length : (exam.totalQuestions || 100);
 
   const [shuffleQuestions, setShuffleQuestions] = useState(false);
@@ -36,6 +40,7 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
       : Array.from({ length: totalAvailable }, (_, i) => ({
           id: `sample_${i}`,
           examId: exam.id,
+          ...(effectivePeriodId ? { examPeriodId: effectivePeriodId } : {}),
           question: `Câu hỏi ôn tập số ${i + 1} cho môn thi ${exam.title}?`,
           options: ['Đáp án A đúng', 'Đáp án B sai', 'Đáp án C sai', 'Đáp án D sai'],
           correctAnswer: 0,
