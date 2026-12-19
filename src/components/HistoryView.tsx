@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { TestAttempt, User, Exam, ExamPeriod, MockExamConfig } from '../types';
 import { History, Trash2, Award, Clock, Layers, TrendingUp, TrendingDown, Zap, Hourglass } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
+import { Pagination } from './Pagination';
+
+const HISTORY_PAGE_SIZE = 5;
 
 interface HistoryViewProps {
   attempts: TestAttempt[];
@@ -101,6 +104,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   onDeleteAttempt,
 }) => {
   void onBackToHome;
+  const [mockPage, setMockPage] = useState(1);
+  const [practicePage, setPracticePage] = useState(1);
   const userAttempts = attempts.filter((att) => att.userId === currentUser.id);
 
   const resolveAttemptDetails = (att: TestAttempt): ResolvedAttemptDetails => {
@@ -267,6 +272,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     emptyText,
     items,
     stats,
+    currentPage,
+    onPageChange,
   }: {
     mode: 'mock' | 'practice';
     sectionTitle: string;
@@ -278,11 +285,19 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     emptyText: string;
     items: EnrichedAttempt[];
     stats: ReturnType<typeof computeSummaryStats>;
+    currentPage: number;
+    onPageChange: (page: number) => void;
   }) => {
     const isMockSection = mode === 'mock';
     const accentText = isMockSection ? 'text-[#b22222]' : 'text-[#006837]';
     const accentBorder = isMockSection ? 'border-red-100' : 'border-emerald-100';
     const badgeBg = isMockSection ? 'bg-red-100 text-[#b22222]' : 'bg-emerald-100 text-[#006837]';
+    const totalPages = Math.max(1, Math.ceil(items.length / HISTORY_PAGE_SIZE));
+    const safePage = Math.min(Math.max(1, currentPage), totalPages);
+    const paginatedItems = items.slice(
+      (safePage - 1) * HISTORY_PAGE_SIZE,
+      safePage * HISTORY_PAGE_SIZE
+    );
 
     return (
       <div className={`bg-white rounded-2xl shadow-sm border ${accentBorder} p-6 md:p-8 space-y-6`}>
@@ -450,7 +465,16 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               {emptyText}
             </div>
           ) : (
-            <div className="space-y-3">{items.map(renderAttemptCard)}</div>
+            <>
+              <div className="space-y-3">{paginatedItems.map(renderAttemptCard)}</div>
+              <Pagination
+                currentPage={safePage}
+                totalItems={items.length}
+                pageSize={HISTORY_PAGE_SIZE}
+                onPageChange={onPageChange}
+                accent={isMockSection ? 'red' : 'green'}
+              />
+            </>
           )}
         </div>
       </div>
@@ -480,6 +504,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             emptyText: 'Bạn chưa có lượt thi thử nào.',
             items: mockAttempts,
             stats: mockStats,
+            currentPage: mockPage,
+            onPageChange: setMockPage,
           })}
 
           {renderSection({
@@ -493,6 +519,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             emptyText: 'Bạn chưa có lượt ôn tập nào.',
             items: practiceAttempts,
             stats: practiceStats,
+            currentPage: practicePage,
+            onPageChange: setPracticePage,
           })}
         </div>
       )}

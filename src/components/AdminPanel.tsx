@@ -24,6 +24,9 @@ import {
 import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil, GripVertical, Layers, Search, X, ArrowUpDown, Copy } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 import { useDialog } from './DialogModal';
+import { Pagination } from './Pagination';
+
+const ADMIN_PAGE_SIZE = 10;
 
 interface AdminPanelProps {
   exams: Exam[];
@@ -141,6 +144,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     field: null,
     dir: 'asc',
   });
+  const [usersPage, setUsersPage] = useState(1);
+  const [attemptsPage, setAttemptsPage] = useState(1);
+  const [feedbacksPage, setFeedbacksPage] = useState(1);
+
+  useEffect(() => {
+    setUsersPage(1);
+  }, [userSearch]);
+
+  useEffect(() => {
+    setAttemptsPage(1);
+  }, [
+    attemptSearch,
+    attemptColNameFilter,
+    attemptColExamFilter,
+    attemptColScoreFilter,
+    attemptColResultFilter,
+    attemptSort,
+  ]);
 
   // Mock Exam Setup state
   const [showMockModal, setShowMockModal] = useState(false);
@@ -1214,6 +1235,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       }
     });
 
+  const safeUsersPage = Math.min(usersPage, Math.max(1, Math.ceil(filteredUsers.length / ADMIN_PAGE_SIZE)));
+  const paginatedUsers = filteredUsers.slice(
+    (safeUsersPage - 1) * ADMIN_PAGE_SIZE,
+    safeUsersPage * ADMIN_PAGE_SIZE
+  );
+
+  const safeAttemptsPage = Math.min(attemptsPage, Math.max(1, Math.ceil(filteredAttempts.length / ADMIN_PAGE_SIZE)));
+  const paginatedAttempts = filteredAttempts.slice(
+    (safeAttemptsPage - 1) * ADMIN_PAGE_SIZE,
+    safeAttemptsPage * ADMIN_PAGE_SIZE
+  );
+
+  const safeFeedbacksPage = Math.min(feedbacksPage, Math.max(1, Math.ceil(feedbacks.length / ADMIN_PAGE_SIZE)));
+  const paginatedFeedbacks = feedbacks.slice(
+    (safeFeedbacksPage - 1) * ADMIN_PAGE_SIZE,
+    safeFeedbacksPage * ADMIN_PAGE_SIZE
+  );
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
       <HeroBanner
@@ -1328,7 +1367,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="space-y-1 text-center md:text-left">
               <div className="text-sm font-bold text-gray-800">Upload file Excel ngân hàng câu hỏi</div>
-              <p className="text-xs text-gray-500">Hệ thống sẽ tự động trích xuất tiêu đề môn thi, đối chiếu tên file hoặc cho phép sao chép bộ câu hỏi từ đợt trước.</p>
             </div>
 
             <div className="flex flex-wrap justify-center gap-3">
@@ -2134,7 +2172,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     </td>
                   </tr>
                 ) : (
-                  filteredUsers.map((u) => (
+                  paginatedUsers.map((u) => (
                     <tr key={u.id} className="hover:bg-gray-50">
                       <td className="p-3.5 font-bold text-gray-900">{u.fullName}</td>
                       <td className="p-3.5 text-[#006837] font-mono text-xs">{u.email}</td>
@@ -2168,6 +2206,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={safeUsersPage}
+            totalItems={filteredUsers.length}
+            pageSize={ADMIN_PAGE_SIZE}
+            onPageChange={setUsersPage}
+          />
         </div>
       )}
 
@@ -2320,7 +2364,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     </td>
                   </tr>
                 ) : (
-                  filteredAttempts.map(({ att, periodTitle }) => (
+                  paginatedAttempts.map(({ att, periodTitle }) => (
                     <tr key={att.id} className="hover:bg-gray-50">
                       <td className="p-3.5">
                         <div className="font-bold text-gray-900">{att.userName}</div>
@@ -2362,6 +2406,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={safeAttemptsPage}
+            totalItems={filteredAttempts.length}
+            pageSize={ADMIN_PAGE_SIZE}
+            onPageChange={setAttemptsPage}
+          />
         </div>
       )}
 
@@ -2376,7 +2426,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <p className="text-sm font-semibold text-gray-600">Chưa có phản hồi hoặc báo lỗi nào.</p>
               </div>
             ) : (
-              feedbacks.map((fb) => (
+              paginatedFeedbacks.map((fb) => (
                 <div key={fb.id} className="bg-gray-50 border border-gray-200 rounded-xl p-5 space-y-2">
                   <div className="flex justify-between items-center">
                     <div className="flex items-center space-x-2">
@@ -2404,6 +2454,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               ))
             )}
           </div>
+          <Pagination
+            currentPage={safeFeedbacksPage}
+            totalItems={feedbacks.length}
+            pageSize={ADMIN_PAGE_SIZE}
+            onPageChange={setFeedbacksPage}
+          />
         </div>
       )}
 
