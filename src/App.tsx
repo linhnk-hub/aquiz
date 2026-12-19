@@ -527,24 +527,49 @@ function AppContent() {
         )
       );
 
+      const skinsRef = doc(db, 'system_meta', 'skins');
+      const applyRemoteSkins = (data: { activeSkinId?: unknown; items?: unknown } | undefined) => {
+        if (!isMounted) return;
+        setSkinSyncLocalOnly(false);
+        if (!data) {
+          setSkins([]);
+          setActiveSkinId(DEFAULT_SKIN_ID);
+          return;
+        }
+        if (Array.isArray(data.items)) {
+          setSkins(data.items.map(normalizeSkin).filter((s): s is AqSkin => Boolean(s)));
+        }
+        if (typeof data.activeSkinId === 'string' && data.activeSkinId.trim()) {
+          setActiveSkinId(data.activeSkinId.trim());
+        }
+      };
+
+      // Fast initial fetch so all visitors (guests, users, admins) get the active global skin immediately
+      getDoc(skinsRef)
+        .then((snap) => {
+          if (snap.exists()) {
+            applyRemoteSkins(snap.data() as { activeSkinId?: unknown; items?: unknown });
+          }
+        })
+        .catch((err) => {
+          if (isPermissionDeniedError(err) && isMounted) {
+            setSkinSyncLocalOnly(true);
+          }
+        });
+
       unsubscribes.push(
         onSnapshot(
-          doc(db, 'system_meta', 'skins'),
+          skinsRef,
           (snap) => {
             if (snap.metadata.fromCache && !snap.exists()) return;
-            setSkinSyncLocalOnly(false);
-            if (snap.exists()) {
-              const data = snap.data() as { activeSkinId?: unknown; items?: unknown };
-              if (Array.isArray(data?.items)) {
-                setSkins(data.items.map(normalizeSkin).filter((s): s is AqSkin => Boolean(s)));
-              }
-              if (typeof data?.activeSkinId === 'string' && data.activeSkinId.trim()) {
-                setActiveSkinId(data.activeSkinId.trim());
-              }
-            }
+            applyRemoteSkins(
+              snap.exists()
+                ? (snap.data() as { activeSkinId?: unknown; items?: unknown })
+                : undefined
+            );
           },
           (err) => {
-            if (isPermissionDeniedError(err)) {
+            if (isPermissionDeniedError(err) && isMounted) {
               setSkinSyncLocalOnly(true);
             }
           }
@@ -1009,7 +1034,7 @@ function AppContent() {
     }
   };
 
-  const handleUpdateSkins = async (nextSkins: AqSkin[], nextActiveId: string) => {
+  const handleUpdateSkins = async (nextSkins: AqSkin[], nextActiveId: string): Promise<boolean> => {
     const cleanSkins = nextSkins.map(normalizeSkin).filter((s): s is AqSkin => Boolean(s));
     const safeActiveId = nextActiveId || DEFAULT_SKIN_ID;
     setSkins(cleanSkins);
@@ -1021,12 +1046,14 @@ function AppContent() {
         updatedAt: new Date().toISOString(),
       });
       setSkinSyncLocalOnly(false);
+      return true;
     } catch (err) {
       if (isPermissionDeniedError(err)) {
         setSkinSyncLocalOnly(true);
       } else {
         logAndFlagWriteError(err, OperationType.WRITE, 'system_meta/skins');
       }
+      return false;
     }
   };
 

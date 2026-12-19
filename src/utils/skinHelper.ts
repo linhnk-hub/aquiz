@@ -7,7 +7,7 @@ export interface SkinFieldMeta {
   section: string;
   label: string;
   cssVar: string;
-  kind: 'color' | 'length' | 'font';
+  kind: 'color' | 'length' | 'font' | 'shadow' | 'filter' | 'time' | 'number';
   defaultValue: string;
 }
 
@@ -37,6 +37,16 @@ export const SKIN_SECTIONS: SkinSectionMeta[] = [
     id: 'chu_va_vien',
     title: 'Chữ & đường viền',
     description: 'Áp dụng cho chữ chính, chữ phụ, chú thích và đường viền khung.',
+  },
+  {
+    id: 'topmenu_va_icon',
+    title: 'Thanh menu trên (Topmenu) & toàn bộ icon trên Topmenu',
+    description: 'Tùy chỉnh nền, viền, màu nút điều hướng, màu chữ tên tài khoản, logo và các icon Menu / Liên hệ / Đăng xuất / Đăng nhập.',
+  },
+  {
+    id: 'hieu_ung_re_chuot',
+    title: 'Hiệu ứng rê chuột (Hover)',
+    description: 'Tùy chỉnh màu nền, chữ, viền, đổ bóng, độ nổi và tốc độ chuyển động khi rê chuột vào menu, icon, nút bấm, thẻ nghiệp vụ và bảng.',
   },
   {
     id: 'banner_hero',
@@ -106,6 +116,44 @@ export const SKIN_FIELDS: SkinFieldMeta[] = [
   { key: 'border_subtle', section: 'chu_va_vien', label: 'Đường viền khung mặc định', cssVar: '--aq-border-subtle', kind: 'color', defaultValue: '#e5e7eb' },
   { key: 'border_strong', section: 'chu_va_vien', label: 'Đường viền ô nhập / nút phụ', cssVar: '--aq-border-strong', kind: 'color', defaultValue: '#d1d5db' },
 
+  // Topmenu & toàn bộ icon trên Topmenu
+  { key: 'header_border', section: 'topmenu_va_icon', label: 'Viền dưới thanh menu trên', cssVar: '--aq-header-border', kind: 'color', defaultValue: '#fee2e2' },
+  { key: 'nav_divider_color', section: 'topmenu_va_icon', label: 'Đường gạch dọc phân cách tên tài khoản', cssVar: '--aq-nav-divider', kind: 'color', defaultValue: '#e5e7eb' },
+  { key: 'nav_link_text', section: 'topmenu_va_icon', label: 'Màu chữ mục menu chưa chọn (Trang chủ / Kỳ thi / Thống kê / Hệ thống)', cssVar: '--aq-nav-link-text', kind: 'color', defaultValue: '#374151' },
+  { key: 'nav_link_active_bg', section: 'topmenu_va_icon', label: 'Nền mục menu đang chọn', cssVar: '--aq-nav-link-active-bg', kind: 'color', defaultValue: '#fef2f2' },
+  { key: 'nav_link_active_text', section: 'topmenu_va_icon', label: 'Chữ mục menu đang chọn', cssVar: '--aq-nav-link-active-text', kind: 'color', defaultValue: '#b22222' },
+  { key: 'nav_username_color', section: 'topmenu_va_icon', label: 'Màu tên tài khoản trên Topmenu', cssVar: '--aq-nav-username', kind: 'color', defaultValue: '#1f2937' },
+  { key: 'nav_icon_size', section: 'topmenu_va_icon', label: 'Kích thước icon trên Topmenu (Liên hệ / Đăng xuất / Đăng nhập)', cssVar: '--aq-nav-icon-size', kind: 'length', defaultValue: '16px' },
+  { key: 'nav_menu_icon_size', section: 'topmenu_va_icon', label: 'Kích thước icon Menu 3 gạch trên điện thoại', cssVar: '--aq-nav-menu-icon-size', kind: 'length', defaultValue: '20px' },
+  { key: 'nav_menu_icon_color', section: 'topmenu_va_icon', label: 'Màu icon Menu 3 gạch (Menu / X)', cssVar: '--aq-nav-menu-icon', kind: 'color', defaultValue: '#374151' },
+  { key: 'nav_menu_icon_border', section: 'topmenu_va_icon', label: 'Viền nút Menu 3 gạch', cssVar: '--aq-nav-menu-border', kind: 'color', defaultValue: '#e5e7eb' },
+  { key: 'nav_feedback_icon_color', section: 'topmenu_va_icon', label: 'Màu icon Liên hệ (bong bóng chat)', cssVar: '--aq-nav-feedback-icon', kind: 'color', defaultValue: '#6b7280' },
+  { key: 'nav_logout_icon_color', section: 'topmenu_va_icon', label: 'Màu icon Đăng xuất', cssVar: '--aq-nav-logout-icon', kind: 'color', defaultValue: '#6b7280' },
+  { key: 'nav_auth_btn_bg', section: 'topmenu_va_icon', label: 'Nền nút Đăng nhập / Đăng ký', cssVar: '--aq-nav-auth-bg', kind: 'color', defaultValue: '#b22222' },
+  { key: 'nav_auth_btn_text', section: 'topmenu_va_icon', label: 'Màu chữ và icon nút Đăng nhập / Đăng ký', cssVar: '--aq-nav-auth-text', kind: 'color', defaultValue: '#ffffff' },
+  { key: 'logo_icon_size', section: 'topmenu_va_icon', label: 'Kích thước ảnh icon Logo chữ A', cssVar: '--aq-logo-icon-size', kind: 'length', defaultValue: '28px' },
+  { key: 'logo_icon_filter', section: 'topmenu_va_icon', label: 'Bộ lọc màu ảnh icon Logo (vd: none, brightness(1.1), hue-rotate(180deg))', cssVar: '--aq-logo-icon-filter', kind: 'filter', defaultValue: 'none' },
+
+  // Hiệu ứng rê chuột (Hover)
+  { key: 'transition_duration', section: 'hieu_ung_re_chuot', label: 'Tốc độ hiệu ứng chuyển màu / rê chuột', cssVar: '--aq-transition-duration', kind: 'time', defaultValue: '150ms' },
+  { key: 'nav_link_hover_bg', section: 'hieu_ung_re_chuot', label: 'Nền mục menu Topmenu khi rê chuột', cssVar: '--aq-nav-link-hover-bg', kind: 'color', defaultValue: '#f3f4f6' },
+  { key: 'nav_link_hover_text', section: 'hieu_ung_re_chuot', label: 'Chữ mục menu Topmenu khi rê chuột', cssVar: '--aq-nav-link-hover-text', kind: 'color', defaultValue: '#374151' },
+  { key: 'nav_username_hover_color', section: 'hieu_ung_re_chuot', label: 'Màu tên tài khoản khi rê chuột', cssVar: '--aq-nav-username-hover', kind: 'color', defaultValue: '#1f2937' },
+  { key: 'nav_menu_icon_hover_bg', section: 'hieu_ung_re_chuot', label: 'Nền nút Menu 3 gạch khi rê chuột', cssVar: '--aq-nav-menu-hover-bg', kind: 'color', defaultValue: '#fef2f2' },
+  { key: 'nav_menu_icon_hover_color', section: 'hieu_ung_re_chuot', label: 'Màu icon Menu 3 gạch khi rê chuột', cssVar: '--aq-nav-menu-hover-color', kind: 'color', defaultValue: '#b22222' },
+  { key: 'nav_feedback_hover_bg', section: 'hieu_ung_re_chuot', label: 'Nền icon Liên hệ khi rê chuột', cssVar: '--aq-nav-feedback-hover-bg', kind: 'color', defaultValue: '#ecfdf5' },
+  { key: 'nav_feedback_hover_color', section: 'hieu_ung_re_chuot', label: 'Màu icon Liên hệ khi rê chuột', cssVar: '--aq-nav-feedback-hover-color', kind: 'color', defaultValue: '#006837' },
+  { key: 'nav_logout_hover_bg', section: 'hieu_ung_re_chuot', label: 'Nền icon Đăng xuất khi rê chuột', cssVar: '--aq-nav-logout-hover-bg', kind: 'color', defaultValue: '#fef2f2' },
+  { key: 'nav_logout_hover_color', section: 'hieu_ung_re_chuot', label: 'Màu icon Đăng xuất khi rê chuột', cssVar: '--aq-nav-logout-hover-color', kind: 'color', defaultValue: '#dc2626' },
+  { key: 'nav_auth_btn_hover_bg', section: 'hieu_ung_re_chuot', label: 'Nền nút Đăng nhập / Đăng ký khi rê chuột', cssVar: '--aq-nav-auth-hover-bg', kind: 'color', defaultValue: '#991b1b' },
+  { key: 'logo_hover_opacity', section: 'hieu_ung_re_chuot', label: 'Độ mờ Logo khi rê chuột (0 đến 1)', cssVar: '--aq-logo-hover-opacity', kind: 'number', defaultValue: '1' },
+  { key: 'card_hover_bg', section: 'hieu_ung_re_chuot', label: 'Nền thẻ nghiệp vụ khi rê chuột', cssVar: '--aq-card-hover-bg', kind: 'color', defaultValue: 'rgba(254, 242, 242, 0.5)' },
+  { key: 'card_hover_border', section: 'hieu_ung_re_chuot', label: 'Viền thẻ nghiệp vụ khi rê chuột', cssVar: '--aq-card-hover-border', kind: 'color', defaultValue: '#fca5a5' },
+  { key: 'card_hover_shadow', section: 'hieu_ung_re_chuot', label: 'Bóng đổ thẻ khi rê chuột', cssVar: '--aq-card-hover-shadow', kind: 'shadow', defaultValue: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)' },
+  { key: 'card_hover_lift', section: 'hieu_ung_re_chuot', label: 'Độ nổi thẻ khi rê chuột (vd: 0px hoặc -2px)', cssVar: '--aq-card-hover-lift', kind: 'length', defaultValue: '0px' },
+  { key: 'row_hover_bg', section: 'hieu_ung_re_chuot', label: 'Nền dòng bảng dữ liệu khi rê chuột', cssVar: '--aq-row-hover-bg', kind: 'color', defaultValue: '#f9fafb' },
+  { key: 'option_hover_bg', section: 'hieu_ung_re_chuot', label: 'Nền đáp án câu hỏi / nút xám khi rê chuột', cssVar: '--aq-option-hover-bg', kind: 'color', defaultValue: '#f3f4f6' },
+
   // Banner Hero
   { key: 'hero_start', section: 'banner_hero', label: 'Màu bắt đầu (bên trái)', cssVar: '--aq-hero-start', kind: 'color', defaultValue: '#8b0000' },
   { key: 'hero_mid', section: 'banner_hero', label: 'Màu giữa banner', cssVar: '--aq-hero-mid', kind: 'color', defaultValue: '#b22222' },
@@ -153,18 +201,43 @@ export const DEFAULT_SKIN: AqSkin = {
   id: DEFAULT_SKIN_ID,
   name: 'AQuiz Mặc định (Agribank Đỏ - Xanh)',
   author: 'AQuiz',
-  version: '1.0.0',
-  description: 'Giao diện mặc định hiện tại của hệ thống AQuiz với tông đỏ đô #b22222 và xanh lá #006837.',
+  version: '1.1.0',
+  description: 'Giao diện mặc định hiện tại của hệ thống AQuiz bao gồm đầy đủ màu sắc, topmenu, icon và hiệu ứng rê chuột.',
   isBuiltIn: true,
   tokens: { ...DEFAULT_SKIN_TOKENS },
   customCss: '',
 };
 
 const COLOR_RE = /^(#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(\s*,\s*(0|1|0?\.\d+))?\s*\)|transparent)$/;
-const LENGTH_RE = /^(0|\d+(\.\d+)?(px|rem|em|%))$/;
+const LENGTH_RE = /^(0|-?\d+(\.\d+)?(px|rem|em|%))$/;
 const FONT_RE = /^[a-zA-Z0-9\s,'"_.-]{1,120}$/;
+const SHADOW_RE = /^(none|[\d\s.,pxrem()rgba#-]{1,200})$/i;
+const FILTER_RE = /^(none|([a-z-]+\([0-9.%deg\s-]+\)\s*)+)$/i;
+const TIME_RE = /^\d+(\.\d+)?(ms|s)$/;
+const NUMBER_RE = /^(0|1|0?\.\d+)$/;
 
 const DANGEROUS_CSS_RE = /(@import|javascript\s*:|expression\s*\(|behavior\s*:|-moz-binding|<\/style)/i;
+
+const isValidFieldValue = (kind: SkinFieldMeta['kind'], val: string): boolean => {
+  switch (kind) {
+    case 'color':
+      return COLOR_RE.test(val);
+    case 'length':
+      return LENGTH_RE.test(val);
+    case 'font':
+      return FONT_RE.test(val);
+    case 'shadow':
+      return SHADOW_RE.test(val) && !DANGEROUS_CSS_RE.test(val);
+    case 'filter':
+      return FILTER_RE.test(val) && !DANGEROUS_CSS_RE.test(val);
+    case 'time':
+      return TIME_RE.test(val);
+    case 'number':
+      return NUMBER_RE.test(val);
+    default:
+      return false;
+  }
+};
 
 const sanitizeId = (raw: string): string => {
   const cleaned = raw
@@ -198,19 +271,16 @@ export const serializeSkinToAq = (skin: AqSkin): string => {
     '# ============================================================',
     '# FILE GIAO DIEN AQUIZ (.aq) - MO & CHINH SUA BANG NOTEPAD',
     '# ============================================================',
-    '# Huong dan:',
-    '#   1. Mo file nay bang Notepad (luu lai voi ma hoa UTF-8).',
-    '#   2. Chinh sua ma mau (vi du: #b22222) hoac gia tri sau dau "=".',
-    '#   3. Doi id va name o muc [thong_tin] de tao giao dien moi.',
-    '#   4. Vao He thong -> Giao dien -> Nhap file .aq de ap dung.',
-    '#   5. Cac dong bat dau bang dau # hoac ; la chu thich, he thong tu bo qua.',
+    '# Bao gom day du: bang mau, topmenu, icon topmenu, hieu ung',
+    '# re chuot (hover), banner, khung thi thu, logo, font, bo goc.',
+    '# Luu file voi ma hoa UTF-8 khi chinh sua bang Notepad.',
     '# ============================================================',
     '',
     '[thong_tin]',
     `id = ${skin.id || 'custom_skin'}`,
     `name = ${skin.name || 'Giao diện tùy chỉnh'}`,
     `author = ${skin.author || 'AQuiz'}`,
-    `version = ${skin.version || '1.0.0'}`,
+    `version = ${skin.version || '1.1.0'}`,
     `description = ${skin.description || ''}`,
     '',
   ];
@@ -269,14 +339,12 @@ export const parseAqToSkin = (
 
     if (!trimmed) return;
 
-    // Detect section header like [mau_thuong_hieu]
     const secMatch = trimmed.match(/^\[([a-zA-Z0-9_-]+)\]$/);
     if (secMatch) {
       currentSection = secMatch[1].toLowerCase();
       return;
     }
 
-    // Ignore comment lines
     if (trimmed.startsWith('#') || trimmed.startsWith(';')) {
       return;
     }
@@ -295,7 +363,6 @@ export const parseAqToSkin = (
     const rawKey = rawLine.slice(0, eqIdx).trim().toLowerCase();
     let rawVal = rawLine.slice(eqIdx + 1).trim();
 
-    // Remove matching quotes
     if (
       (rawVal.startsWith('"') && rawVal.endsWith('"') && rawVal.length >= 2) ||
       (rawVal.startsWith("'") && rawVal.endsWith("'") && rawVal.length >= 2)
@@ -322,24 +389,10 @@ export const parseAqToSkin = (
       return;
     }
 
-    if (field.kind === 'color') {
-      if (COLOR_RE.test(rawVal)) {
-        tokens[field.key] = rawVal;
-      } else {
-        warnings.push(`Dòng ${lineNum}: mã màu không hợp lệ cho "${rawKey}" (${rawVal}), giữ mặc định.`);
-      }
-    } else if (field.kind === 'length') {
-      if (LENGTH_RE.test(rawVal)) {
-        tokens[field.key] = rawVal;
-      } else {
-        warnings.push(`Dòng ${lineNum}: kích thước không hợp lệ cho "${rawKey}" (${rawVal}), giữ mặc định.`);
-      }
-    } else if (field.kind === 'font') {
-      if (FONT_RE.test(rawVal)) {
-        tokens[field.key] = rawVal;
-      } else {
-        warnings.push(`Dòng ${lineNum}: tên font không hợp lệ cho "${rawKey}", giữ mặc định.`);
-      }
+    if (isValidFieldValue(field.kind, rawVal)) {
+      tokens[field.key] = rawVal;
+    } else {
+      warnings.push(`Dòng ${lineNum}: giá trị không hợp lệ cho "${rawKey}" (${rawVal}), giữ mặc định.`);
     }
   });
 
@@ -361,7 +414,7 @@ export const parseAqToSkin = (
     id: finalId,
     name: (meta.name || id).trim().slice(0, 120),
     author: (meta.author || 'Tùy chỉnh').trim().slice(0, 80),
-    version: (meta.version || '1.0.0').trim().slice(0, 30),
+    version: (meta.version || '1.1.0').trim().slice(0, 30),
     description: (meta.description || '').trim().slice(0, 500),
     isBuiltIn: false,
     tokens,
@@ -440,10 +493,8 @@ export const normalizeSkin = (raw: unknown): AqSkin | null => {
   const tokens: Record<string, string> = { ...DEFAULT_SKIN_TOKENS };
   for (const f of SKIN_FIELDS) {
     const v = rawTokens[f.key];
-    if (typeof v === 'string' && v.trim()) {
-      if (f.kind === 'color' && COLOR_RE.test(v.trim())) tokens[f.key] = v.trim();
-      else if (f.kind === 'length' && LENGTH_RE.test(v.trim())) tokens[f.key] = v.trim();
-      else if (f.kind === 'font' && FONT_RE.test(v.trim())) tokens[f.key] = v.trim();
+    if (typeof v === 'string' && v.trim() && isValidFieldValue(f.kind, v.trim())) {
+      tokens[f.key] = v.trim();
     }
   }
 
@@ -453,7 +504,7 @@ export const normalizeSkin = (raw: unknown): AqSkin | null => {
     id,
     name: name.slice(0, 120),
     author: typeof r.author === 'string' ? r.author.slice(0, 80) : 'Tùy chỉnh',
-    version: typeof r.version === 'string' ? r.version.slice(0, 30) : '1.0.0',
+    version: typeof r.version === 'string' ? r.version.slice(0, 30) : '1.1.0',
     description: typeof r.description === 'string' ? r.description.slice(0, 500) : '',
     isBuiltIn: false,
     tokens,

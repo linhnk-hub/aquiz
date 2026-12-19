@@ -55,7 +55,7 @@ interface AdminPanelProps {
   onDeleteAttempt?: (id: string) => void;
   skins: AqSkin[];
   activeSkinId: string;
-  onUpdateSkins: (nextSkins: AqSkin[], nextActiveId: string) => void;
+  onUpdateSkins: (nextSkins: AqSkin[], nextActiveId: string) => Promise<boolean> | void;
   skinSyncLocalOnly?: boolean;
 }
 

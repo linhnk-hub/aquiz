@@ -1,20 +1,17 @@
-# ============================================================
+﻿# ============================================================
 # FILE GIAO DIEN AQUIZ (.aq) - MO & CHINH SUA BANG NOTEPAD
 # ============================================================
-# Huong dan:
-#   1. Mo file nay bang Notepad (luu lai voi ma hoa UTF-8).
-#   2. Chinh sua ma mau (vi du: #b22222) hoac gia tri sau dau "=".
-#   3. Doi id va name o muc [thong_tin] de tao giao dien moi.
-#   4. Vao He thong -> Giao dien -> Nhap file .aq de ap dung.
-#   5. Cac dong bat dau bang dau # hoac ; la chu thich, he thong tu bo qua.
+# Bao gom day du: bang mau, topmenu, icon topmenu, hieu ung
+# re chuot (hover), banner, khung thi thu, logo, font, bo goc.
+# Luu file voi ma hoa UTF-8 khi chinh sua bang Notepad.
 # ============================================================
 
 [thong_tin]
 id = default_aquiz
 name = AQuiz Mặc định (Agribank Đỏ - Xanh)
 author = AQuiz
-version = 1.0.0
-description = Giao diện mặc định hiện tại của hệ thống AQuiz với tông đỏ đô #b22222 và xanh lá #006837.
+version = 1.1.0
+description = Giao diện mặc định hiện tại của hệ thống AQuiz bao gồm đầy đủ màu sắc, topmenu, icon và hiệu ứng rê chuột.
 
 [mau_thuong_hieu]
 # Màu thương hiệu chính (mặc định: Đỏ Agribank)
@@ -95,6 +92,82 @@ border_light = #f3f4f6
 border_subtle = #e5e7eb
 # Đường viền ô nhập / nút phụ
 border_strong = #d1d5db
+
+[topmenu_va_icon]
+# Thanh menu trên (Topmenu) & toàn bộ icon trên Topmenu
+# Tùy chỉnh nền, viền, màu nút điều hướng, màu chữ tên tài khoản, logo và các icon Menu / Liên hệ / Đăng xuất / Đăng nhập.
+# Viền dưới thanh menu trên
+header_border = #fee2e2
+# Đường gạch dọc phân cách tên tài khoản
+nav_divider_color = #e5e7eb
+# Màu chữ mục menu chưa chọn (Trang chủ / Kỳ thi / Thống kê / Hệ thống)
+nav_link_text = #374151
+# Nền mục menu đang chọn
+nav_link_active_bg = #fef2f2
+# Chữ mục menu đang chọn
+nav_link_active_text = #b22222
+# Màu tên tài khoản trên Topmenu
+nav_username_color = #1f2937
+# Kích thước icon trên Topmenu (Liên hệ / Đăng xuất / Đăng nhập)
+nav_icon_size = 16px
+# Kích thước icon Menu 3 gạch trên điện thoại
+nav_menu_icon_size = 20px
+# Màu icon Menu 3 gạch (Menu / X)
+nav_menu_icon_color = #374151
+# Viền nút Menu 3 gạch
+nav_menu_icon_border = #e5e7eb
+# Màu icon Liên hệ (bong bóng chat)
+nav_feedback_icon_color = #6b7280
+# Màu icon Đăng xuất
+nav_logout_icon_color = #6b7280
+# Nền nút Đăng nhập / Đăng ký
+nav_auth_btn_bg = #b22222
+# Màu chữ và icon nút Đăng nhập / Đăng ký
+nav_auth_btn_text = #ffffff
+# Kích thước ảnh icon Logo chữ A
+logo_icon_size = 28px
+# Bộ lọc màu ảnh icon Logo (vd: none, brightness(1.1), hue-rotate(180deg))
+logo_icon_filter = none
+
+[hieu_ung_re_chuot]
+# Hiệu ứng rê chuột (Hover)
+# Tùy chỉnh màu nền, chữ, viền, đổ bóng, độ nổi và tốc độ chuyển động khi rê chuột vào menu, icon, nút bấm, thẻ nghiệp vụ và bảng.
+# Tốc độ hiệu ứng chuyển màu / rê chuột
+transition_duration = 150ms
+# Nền mục menu Topmenu khi rê chuột
+nav_link_hover_bg = #f3f4f6
+# Chữ mục menu Topmenu khi rê chuột
+nav_link_hover_text = #374151
+# Màu tên tài khoản khi rê chuột
+nav_username_hover_color = #1f2937
+# Nền nút Menu 3 gạch khi rê chuột
+nav_menu_icon_hover_bg = #fef2f2
+# Màu icon Menu 3 gạch khi rê chuột
+nav_menu_icon_hover_color = #b22222
+# Nền icon Liên hệ khi rê chuột
+nav_feedback_hover_bg = #ecfdf5
+# Màu icon Liên hệ khi rê chuột
+nav_feedback_hover_color = #006837
+# Nền icon Đăng xuất khi rê chuột
+nav_logout_hover_bg = #fef2f2
+# Màu icon Đăng xuất khi rê chuột
+nav_logout_hover_color = #dc2626
+# Nền nút Đăng nhập / Đăng ký khi rê chuột
+nav_auth_btn_hover_bg = #991b1b
+# Độ mờ Logo khi rê chuột (0 đến 1)
+logo_hover_opacity = 1
+# Nền thẻ nghiệp vụ khi rê chuột
+card_hover_bg = rgba(254, 242, 242, 0.5)
+# Viền thẻ nghiệp vụ khi rê chuột
+card_hover_border = #fca5a5
+# Bóng đổ thẻ khi rê chuột
+card_hover_shadow = 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)
+# Độ nổi thẻ khi rê chuột (vd: 0px hoặc -2px)
+card_hover_lift = 0px
+# Nền dòng bảng dữ liệu khi rê chuột
+row_hover_bg = #f9fafb
+# Nền đáp án câu hỏi / nút xám khi rê chuột
+option_hover_bg = #f3f4f6
 
 [banner_hero]
 # Banner đầu trang (HeroBanner)

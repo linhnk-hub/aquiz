@@ -8,13 +8,13 @@ import {
   parseAqToSkin,
   serializeSkinToAq,
 } from '../utils/skinHelper';
-import { Upload, Download, CheckCircle, Trash2, Palette, AlertCircle, RotateCcw } from 'lucide-react';
+import { Upload, Download, CheckCircle, Trash2, AlertCircle, RotateCcw } from 'lucide-react';
 import { useDialog } from './DialogModal';
 
 interface SkinManagerTabProps {
   skins: AqSkin[];
   activeSkinId: string;
-  onUpdateSkins: (nextSkins: AqSkin[], nextActiveId: string) => void;
+  onUpdateSkins: (nextSkins: AqSkin[], nextActiveId: string) => Promise<boolean> | void;
   skinSyncLocalOnly?: boolean;
 }
 
@@ -84,17 +84,20 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
         ? skins.map((s) => (s.id === finalSkin.id ? finalSkin : s))
         : [...skins, finalSkin];
 
-      onUpdateSkins(nextSkins, finalSkin.id);
+      const synced = await onUpdateSkins(nextSkins, finalSkin.id);
 
       if (warnings.length > 0) {
         setStatusMessage({
           type: 'warning',
-          text: `Đã nhập và áp dụng "${finalSkin.name}" (${warnings.length} cảnh báo nhỏ: ${warnings[0]})`,
+          text: `Đã nhập và áp dụng "${finalSkin.name}"${synced === false ? ' (lưu cục bộ)' : ' cho toàn bộ người dùng'} (${warnings.length} cảnh báo nhỏ: ${warnings[0]})`,
         });
       } else {
         setStatusMessage({
-          type: 'success',
-          text: `Đã nhập và áp dụng giao diện "${finalSkin.name}".`,
+          type: synced === false ? 'warning' : 'success',
+          text:
+            synced === false
+              ? `Đã nhập "${finalSkin.name}" trên trình duyệt này (chưa đồng bộ lên Firestore).`
+              : `Đã nhập và áp dụng giao diện "${finalSkin.name}" cho toàn bộ người dùng.`,
         });
       }
     } catch {
@@ -102,13 +105,16 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
     }
   };
 
-  const handleActivateSkin = (skinId: string) => {
+  const handleActivateSkin = async (skinId: string) => {
     const target = allSkins.find((s) => s.id === skinId);
     if (!target) return;
-    onUpdateSkins(skins, skinId);
+    const synced = await onUpdateSkins(skins, skinId);
     setStatusMessage({
-      type: 'success',
-      text: `Đã chuyển sang giao diện "${target.name}".`,
+      type: synced === false ? 'warning' : 'success',
+      text:
+        synced === false
+          ? `Đã chuyển sang "${target.name}" trên trình duyệt này (chưa đồng bộ lên Firestore).`
+          : `Đã áp dụng giao diện "${target.name}" cho toàn bộ người dùng.`,
     });
   };
 
@@ -124,7 +130,7 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
 
     const nextSkins = skins.filter((s) => s.id !== skin.id);
     const nextActiveId = activeSkinId === skin.id ? DEFAULT_SKIN_ID : activeSkinId;
-    onUpdateSkins(nextSkins, nextActiveId);
+    await onUpdateSkins(nextSkins, nextActiveId);
     setStatusMessage({
       type: 'success',
       text: `Đã xóa giao diện "${skin.name}".`,
@@ -319,20 +325,6 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
             </div>
           );
         })}
-      </div>
-
-      {/* Guide box */}
-      <div className="bg-gray-50 border border-gray-200 rounded-2xl p-5 space-y-2">
-        <div className="flex items-center gap-2 text-xs font-black text-gray-800 uppercase tracking-wide">
-          <Palette className="w-4 h-4 text-[#b22222]" />
-          <span>Hướng dẫn tạo giao diện mới từ skin.aq</span>
-        </div>
-        <ol className="text-xs text-gray-600 space-y-1 list-decimal list-inside leading-relaxed">
-          <li>Bấm <b>Tải skin.aq hiện tại</b> để lấy file mẫu chuẩn của toàn bộ trang web.</li>
-          <li>Mở file <b>skin.aq</b> bằng <b>Notepad</b>, đổi <code>id</code> và <code>name</code> ở mục <code>[thong_tin]</code>, rồi chỉnh mã màu hoặc font chữ.</li>
-          <li>Lưu lại dưới dạng <b>UTF-8</b> (có thể giữ đuôi <code>.aq</code> hoặc đổi tên ví dụ <code>xanh_duong.aq</code>).</li>
-          <li>Bấm <b>Nhập file .aq</b> ở phía trên để tải vào hệ thống và áp dụng ngay lập tức.</li>
-        </ol>
       </div>
     </div>
   );

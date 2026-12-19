@@ -240,7 +240,7 @@ export const Home: React.FC<HomeProps> = ({
                       handleOpenExam();
                     }
                   }}
-                  className="bg-white hover:bg-red-50/50 active:scale-[0.99] rounded-2xl shadow-sm hover:shadow-md border border-red-100 hover:border-red-300 overflow-hidden transition-all flex flex-col justify-between group cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#b22222]"
+                  className="aq-subject-card bg-white hover:bg-red-50/50 active:scale-[0.99] rounded-2xl shadow-sm hover:shadow-md border border-red-100 hover:border-red-300 overflow-hidden transition-all flex flex-col justify-between group cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#b22222]"
                 >
                   <div className="p-6 flex-1 flex flex-col justify-between gap-4">
                     <div className="space-y-3">

@@ -41,12 +41,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') handleSelectTab('home');
               }}
-              className="flex items-center gap-0.5 cursor-pointer select-none"
+              className="aq-logo-wrap flex items-center gap-0.5 cursor-pointer select-none transition-opacity"
             >
               <img 
                 src="/aquiz_logo.png" 
                 alt="AQuiz Logo" 
-                className="w-7 h-7 object-cover shrink-0" 
+                className="aq-logo-img w-7 h-7 object-cover shrink-0" 
               />
               <div className="aq-logo-text text-[34px] font-black tracking-tight text-[#b22222] leading-none flex items-center h-7">
                 Quiz
@@ -59,8 +59,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => handleSelectTab('home')}
               className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
                 activeTab === 'home'
-                  ? 'bg-red-50 text-[#b22222]'
-                  : 'text-gray-700 hover:bg-gray-100'
+                  ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
+                  : 'aq-nav-link text-gray-700 hover:bg-gray-100'
               }`}
             >
               Trang chủ
@@ -70,8 +70,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => handleSelectTab('periods')}
               className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
                 activeTab === 'periods'
-                  ? 'bg-red-50 text-[#b22222]'
-                  : 'text-gray-700 hover:bg-gray-100'
+                  ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
+                  : 'aq-nav-link text-gray-700 hover:bg-gray-100'
               }`}
             >
               Kỳ thi
@@ -82,8 +82,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => handleSelectTab('history')}
                 className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
                   activeTab === 'history'
-                    ? 'bg-red-50 text-[#b22222]'
-                    : 'text-gray-700 hover:bg-gray-100'
+                    ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
+                    : 'aq-nav-link text-gray-700 hover:bg-gray-100'
                 }`}
               >
                 Thống kê
@@ -95,8 +95,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => handleSelectTab('admin')}
                 className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
                   activeTab === 'admin'
-                    ? 'bg-red-50 text-[#b22222]'
-                    : 'text-gray-700 hover:bg-gray-100'
+                    ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
+                    : 'aq-nav-link text-gray-700 hover:bg-gray-100'
                 }`}
               >
                 Hệ thống
@@ -112,16 +112,16 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label="Mở menu điều hướng"
               aria-expanded={mobileMenuOpen}
-              className="md:hidden h-9 w-9 flex items-center justify-center rounded-lg text-gray-700 hover:bg-red-50 hover:text-[#b22222] border border-gray-200 transition-colors"
+              className="aq-nav-mobile-toggle md:hidden h-9 w-9 flex items-center justify-center rounded-lg text-gray-700 hover:bg-red-50 hover:text-[#b22222] border border-gray-200 transition-colors"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
             {currentUser ? (
-              <div className="flex items-center space-x-2 sm:space-x-3 border-l pl-2.5 sm:pl-3 border-gray-200">
+              <div className="aq-nav-divider flex items-center space-x-2 sm:space-x-3 border-l pl-2.5 sm:pl-3 border-gray-200">
                 <div className="text-right shrink-0">
                   <div
-                    className="text-xs sm:text-sm font-bold text-gray-800 cursor-pointer hover:underline leading-tight"
+                    className="aq-nav-username text-xs sm:text-sm font-bold text-gray-800 cursor-pointer hover:underline leading-tight transition-colors"
                     onClick={onOpenProfile}
                   >
                     <span className="sm:hidden block">
@@ -186,7 +186,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <button
                     onClick={onOpenFeedback}
                     title="Liên hệ"
-                    className="p-1.5 sm:p-2 text-gray-500 hover:text-[#006837] hover:bg-emerald-50 rounded-lg transition-colors"
+                    className="aq-nav-icon-feedback p-1.5 sm:p-2 text-gray-500 hover:text-[#006837] hover:bg-emerald-50 rounded-lg transition-colors"
                   >
                     <MessageSquare className="w-4 h-4" />
                   </button>
@@ -196,7 +196,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       onLogout();
                     }}
                     title="Đăng xuất"
-                    className="p-1.5 sm:p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                    className="aq-nav-icon-logout p-1.5 sm:p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                   >
                     <LogOut className="w-4 h-4" />
                   </button>
@@ -205,7 +205,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             ) : (
               <button
                 onClick={onOpenAuth}
-                className="h-9 bg-[#b22222] hover:bg-[#991b1b] text-white px-3.5 sm:px-5 rounded-lg text-xs sm:text-sm font-bold shadow-md transition-all flex items-center space-x-1.5 sm:space-x-2"
+                className="aq-nav-auth-btn h-9 bg-[#b22222] hover:bg-[#991b1b] text-white px-3.5 sm:px-5 rounded-lg text-xs sm:text-sm font-bold shadow-md transition-all flex items-center space-x-1.5 sm:space-x-2"
               >
                 <UserIcon className="w-4 h-4" />
                 <span>Đăng nhập / Đăng ký</span>
@@ -222,8 +222,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => handleSelectTab('home')}
             className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
               activeTab === 'home'
-                ? 'bg-red-50 text-[#b22222]'
-                : 'text-gray-700 hover:bg-gray-100'
+                ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
+                : 'aq-nav-link text-gray-700 hover:bg-gray-100'
             }`}
           >
             Trang chủ
@@ -233,8 +233,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => handleSelectTab('periods')}
             className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
               activeTab === 'periods'
-                ? 'bg-red-50 text-[#b22222]'
-                : 'text-gray-700 hover:bg-gray-100'
+                ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
+                : 'aq-nav-link text-gray-700 hover:bg-gray-100'
             }`}
           >
             Kỳ thi
@@ -245,8 +245,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => handleSelectTab('history')}
               className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
                 activeTab === 'history'
-                  ? 'bg-red-50 text-[#b22222]'
-                  : 'text-gray-700 hover:bg-gray-100'
+                  ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
+                  : 'aq-nav-link text-gray-700 hover:bg-gray-100'
               }`}
             >
               Thống kê
@@ -258,8 +258,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => handleSelectTab('admin')}
               className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
                 activeTab === 'admin'
-                  ? 'bg-red-50 text-[#b22222]'
-                  : 'text-gray-700 hover:bg-gray-100'
+                  ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
+                  : 'aq-nav-link text-gray-700 hover:bg-gray-100'
               }`}
             >
               Quản trị hệ thống
