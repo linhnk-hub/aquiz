@@ -2224,7 +2224,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 {filteredUsers.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="text-center py-8 text-gray-500 text-xs">
-                      Không tìm thấy tài khoản phù hợp.
+                      Không tìm thấy tài khoản.
                     </td>
                   </tr>
                 ) : (
@@ -2238,7 +2238,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
                           u.role === 'admin' ? 'bg-red-100 text-[#b22222]' : 'bg-emerald-100 text-[#006837]'
                         }`}>
-                          {u.role === 'admin' ? 'Quản trị viên' : 'Thí sinh'}
+                          {u.role === 'admin' ? 'Admin' : 'Học viên'} 
                         </span>
                       </td>
                       <td className="p-3.5">
@@ -2253,7 +2253,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             <span>Xóa</span>
                           </button>
                         ) : (
-                          <span className="text-xs text-gray-500 italic">Quản trị viên gốc</span>
+                          <span className="text-xs text-gray-500 italic">Admin</span> 
                         )}
                       </td>
                     </tr>
