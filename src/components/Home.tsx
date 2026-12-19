@@ -252,7 +252,7 @@ export const Home: React.FC<HomeProps> = ({
                         </div>
                       )}
 
-                      <h3 className="text-lg font-black text-gray-900 group-hover:text-[#b22222] transition-colors line-clamp-2">
+                      <h3 className="text-base font-black text-gray-900 group-hover:text-[#b22222] transition-colors line-clamp-2">
                         {exam.title}
                       </h3>
 
@@ -284,7 +284,6 @@ export const Home: React.FC<HomeProps> = ({
         const mockTitle =
           selectedMockConfigForTest.title ||
           (selectedMockConfigForTest.targetAudience || '').replace(/^[+\-]\s*/, '');
-        const selectedEx = exams.find((e) => e.id === selectedSpecializedExamId);
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
             <div className="bg-white rounded-2xl shadow-2xl border border-red-100 max-w-lg w-full overflow-hidden max-h-[92vh] overflow-y-auto">
@@ -293,12 +292,7 @@ export const Home: React.FC<HomeProps> = ({
                   <span className="bg-white/20 px-2.5 py-0.5 rounded text-xs font-bold tracking-wider">
                     {modalPeriodLabel}
                   </span>
-                  <h2 className="text-lg font-black">
-                    {selectedEx?.title ? `Nghiệp vụ: ${selectedEx.title}` : mockTitle}
-                  </h2>
-                  {mockTitle && selectedEx?.title && mockTitle !== selectedEx.title && (
-                    <p className="text-xs text-white/90 font-medium">Đối tượng: {mockTitle}</p>
-                  )}
+                  <h2 className="text-lg font-black">Đối tượng: {mockTitle}</h2>
                 </div>
                 <button
                   type="button"

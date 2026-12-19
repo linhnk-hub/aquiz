@@ -1767,7 +1767,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
           <div className="flex justify-between items-center pb-6 border-b border-gray-150 flex-wrap gap-4">
             <div>
-              <h2 className="text-lg font-black text-gray-900">Thi thử ({mockExamConfigs.length})</h2>
+              <h2 className="text-lg font-black text-gray-900">Danh sách kỳ thi thử ({mockExamConfigs.length})</h2>
             </div>
             <div className="flex items-center flex-wrap gap-2 sm:gap-3">
               <button

@@ -145,7 +145,6 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
           const mockTitle =
             selectedMockConfigForTest.title ||
             (selectedMockConfigForTest.targetAudience || '').replace(/^[+\-]\s*/, '');
-          const selectedEx = exams.find((e) => e.id === selectedSpecializedExamId);
           return (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
               <div className="bg-white rounded-2xl shadow-2xl border border-red-100 max-w-lg w-full overflow-hidden max-h-[92vh] overflow-y-auto">
@@ -154,12 +153,7 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
                     <span className="bg-white/20 px-2.5 py-0.5 rounded text-xs font-bold tracking-wider">
                       {modalPeriodLabel}
                     </span>
-                    <h2 className="text-lg font-black">
-                      {selectedEx?.title ? `Nghiệp vụ: ${selectedEx.title}` : mockTitle}
-                    </h2>
-                    {mockTitle && selectedEx?.title && mockTitle !== selectedEx.title && (
-                      <p className="text-xs text-white/90 font-medium">Đối tượng: {mockTitle}</p>
-                    )}
+                    <h2 className="text-lg font-black">Đối tượng: {mockTitle}</h2>
                   </div>
                   <button
                     type="button"

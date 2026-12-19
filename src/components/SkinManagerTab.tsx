@@ -141,7 +141,7 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
     <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 pb-6 border-b border-gray-100">
         <div>
-          <h2 className="text-lg font-black text-gray-900">Giao diện ({allSkins.length})</h2>
+          <h2 className="text-lg font-black text-gray-900">Danh sách giao diện ({allSkins.length})</h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
