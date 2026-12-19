@@ -19,6 +19,7 @@ import { ExamConfigModal } from './components/ExamConfigModal';
 import { ExamResult } from './components/ExamResult';
 import { AdminPanel } from './components/AdminPanel';
 import { HistoryView } from './components/HistoryView';
+import { DialogProvider, useDialog } from './components/DialogModal';
 import { findMatchingExamByTopic } from './utils/generalTopicMatcher';
 import { getDefaultActivePeriodId, getQuestionsForMockPool } from './utils/examPeriodHelper';
 import { db, auth } from './firebase/firebase';
@@ -188,7 +189,8 @@ const normalizeExamDraft = (raw: unknown): ExamDraft | null => {
   };
 };
 
-export default function App() {
+function AppContent() {
+  const { showAlert, showConfirm } = useDialog();
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
     const saved = safeGetStorageJson<User | null>('aquiz_current_user', null);
     return saved && typeof saved === 'object' && saved.id ? normalizeUser(saved) : null;
@@ -596,7 +598,18 @@ export default function App() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const confirmed = await showConfirm({
+      title: 'Xác nhận đăng xuất',
+      message: currentExam
+        ? 'Bạn đang làm dở bài và tiến độ đã được tự động lưu. Bạn có chắc chắn muốn đăng xuất không?'
+        : 'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản hiện tại?',
+      confirmLabel: 'Đăng xuất',
+      cancelLabel: 'Ở lại',
+      tone: 'warning',
+    });
+    if (!confirmed) return;
+
     if (draftSyncTimerRef.current) {
       clearTimeout(draftSyncTimerRef.current);
       draftSyncTimerRef.current = null;
@@ -1137,7 +1150,13 @@ export default function App() {
   };
 
   const handleDeleteAttempt = async (attemptId: string) => {
-    if (confirm('Xóa dữ liệu kết quả thi này?')) {
+    const confirmed = await showConfirm({
+      title: 'Xác nhận xóa kết quả thi',
+      message: 'Bạn có chắc chắn muốn xóa dữ liệu kết quả thi này?',
+      confirmLabel: 'Xóa',
+      tone: 'danger',
+    });
+    if (confirmed) {
       const delIds = safeGetStorageJson<string[]>('aquiz_deleted_attempt_ids', []);
       const nextDeleted = [...delIds, attemptId];
       safeSetStorageJson('aquiz_deleted_attempt_ids', nextDeleted);
@@ -1154,17 +1173,31 @@ export default function App() {
     }
   };
 
-  const handleDeleteUser = (userId: string) => {
+  const handleDeleteUser = async (userId: string) => {
     const target = users.find((u) => u.id === userId);
     if (target?.email.toLowerCase() === 'linhnguyenkhanh3@agribank.com.vn') {
-      alert('Không thể xóa tài khoản Quản trị viên gốc hệ thống!');
+      await showAlert({
+        title: 'Không thể xóa',
+        message: 'Không thể xóa tài khoản Quản trị viên gốc hệ thống!',
+        tone: 'warning',
+      });
       return;
     }
     if (currentUser?.id === userId) {
-      alert('Bạn không thể xóa chính tài khoản đang đăng nhập của mình!');
+      await showAlert({
+        title: 'Không thể xóa',
+        message: 'Bạn không thể xóa chính tài khoản đang đăng nhập của mình!',
+        tone: 'warning',
+      });
       return;
     }
-    if (confirm('Bạn có chắc chắn muốn xóa người dùng này?')) {
+    const confirmed = await showConfirm({
+      title: 'Xác nhận xóa tài khoản',
+      message: `Bạn có chắc chắn muốn xóa tài khoản "${target?.fullName || target?.email || userId}"?`,
+      confirmLabel: 'Xóa',
+      tone: 'danger',
+    });
+    if (confirmed) {
       setUsers((prev) => prev.filter((u) => u.id !== userId));
       deleteDoc(doc(db, 'users', userId)).catch((err) =>
         logAndFlagWriteError(err, OperationType.DELETE, `users/${userId}`)
@@ -1172,8 +1205,14 @@ export default function App() {
     }
   };
 
-  const handleDeleteFeedback = (feedbackId: string) => {
-    if (confirm('Bạn có chắc chắn muốn xóa góp ý/báo lỗi này?')) {
+  const handleDeleteFeedback = async (feedbackId: string) => {
+    const confirmed = await showConfirm({
+      title: 'Xác nhận xóa góp ý',
+      message: 'Bạn có chắc chắn muốn xóa góp ý/báo lỗi này?',
+      confirmLabel: 'Xóa',
+      tone: 'danger',
+    });
+    if (confirmed) {
       setFeedbacks((prev) => prev.filter((f) => f.id !== feedbackId));
       deleteDoc(doc(db, 'feedbacks', feedbackId)).catch((err) =>
         logAndFlagWriteError(err, OperationType.DELETE, `feedbacks/${feedbackId}`)
@@ -1491,5 +1530,13 @@ export default function App() {
         </>
       )}
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <DialogProvider>
+      <AppContent />
+    </DialogProvider>
   );
 }

@@ -23,6 +23,7 @@ import {
 } from '../data/initialData';
 import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil, GripVertical, Layers, Search, X, ArrowUpDown, Copy } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
+import { useDialog } from './DialogModal';
 
 interface AdminPanelProps {
   exams: Exam[];
@@ -73,6 +74,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onUpdateGeneralGroups,
   onDeleteAttempt,
 }) => {
+  const { showAlert, showConfirm } = useDialog();
   const [activeTab, setActiveTab] = useState<'questions' | 'periods' | 'subjects' | 'mock' | 'attempts' | 'feedbacks' | 'users'>('questions');
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>(() => getDefaultActivePeriodId(examPeriods) || examPeriods[0]?.id || '');
   const [selectedExamId, setSelectedExamId] = useState<string>(exams[0]?.id || '');
@@ -95,7 +97,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const handleRenameGeneralTopic = (grpId: string, oldTopic: string, newTopicRaw: string) => {
     const cleanNew = newTopicRaw.trim();
     if (!cleanNew) {
-      alert('Tên chủ đề không được để trống.');
+      void showAlert({ message: 'Tên chủ đề không được để trống.' });
       return;
     }
     if (cleanNew === oldTopic) {
@@ -390,11 +392,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     e.preventDefault();
     const validSubGroups = mockSubGroups.filter((sg) => sg.examIds.length > 0);
     if (validSubGroups.length === 0) {
-      alert('Vui lòng chọn ít nhất 1 môn nghiệp vụ cho thiết lập thi thử.');
+      void showAlert({ message: 'Vui lòng chọn ít nhất 1 môn nghiệp vụ cho thiết lập thi thử.' });
       return;
     }
     if (validSubGroups.length !== mockSubGroups.length) {
-      alert('Mỗi nhóm kiến thức chung đã tạo cần chọn ít nhất 1 môn nghiệp vụ áp dụng (hoặc xóa nhóm trống).');
+      void showAlert({ message: 'Mỗi nhóm kiến thức chung đã tạo cần chọn ít nhất 1 môn nghiệp vụ áp dụng (hoặc xóa nhóm trống).' });
       return;
     }
 
@@ -551,7 +553,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const handleSaveEditAudience = (oldItem: string) => {
     const cleaned = editingAudienceText.trim();
     if (!cleaned) {
-      alert('Tên đối tượng không được để trống.');
+      void showAlert({ message: 'Tên đối tượng không được để trống.' });
       return;
     }
     const prefix = oldItem.startsWith('+') ? '+ ' : oldItem.startsWith('-') ? '- ' : '';
@@ -559,7 +561,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const formatted = `${prefix}${cleanName}`;
 
     if (audienceOptions.some((a) => a.toLowerCase() === formatted.toLowerCase() && a !== oldItem)) {
-      alert('Tên đối tượng này đã tồn tại trong danh sách.');
+      void showAlert({ message: 'Tên đối tượng này đã tồn tại trong danh sách.' });
       return;
     }
 
@@ -574,7 +576,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const handleImportSubjectsFromAudiences = () => {
     if (!audienceOptions || audienceOptions.length === 0) {
-      alert('Danh sách đối tượng đang trống.');
+      void showAlert({ message: 'Danh sách đối tượng đang trống.' });
       return;
     }
 
@@ -622,9 +624,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     });
 
     if (addedCount > 0) {
-      alert(`Đã import thành công ${addedCount} môn thi từ danh sách đối tượng!`);
+      void showAlert({
+        title: 'Import thành công',
+        message: `Đã import thành công ${addedCount} môn thi từ danh sách đối tượng!`,
+        tone: 'success',
+      });
     } else {
-      alert('Tất cả đối tượng trong danh sách đã có môn thi tương ứng.');
+      void showAlert({
+        title: 'Thông báo',
+        message: 'Tất cả đối tượng trong danh sách đã có môn thi tương ứng.',
+        tone: 'info',
+      });
     }
   };
 
@@ -695,12 +705,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const openCopyQuestionsModal = () => {
     if (!selectedPeriodId) {
-      alert('Vui lòng chọn đợt ôn thi đích trước khi sao chép.');
+      void showAlert({ message: 'Vui lòng chọn đợt ôn thi đích trước khi sao chép.' });
       return;
     }
     const otherPeriods = examPeriods.filter((p) => p.id !== selectedPeriodId);
     if (otherPeriods.length === 0) {
-      alert('Cần ít nhất 2 đợt ôn thi để sao chép câu hỏi từ đợt khác sang.');
+      void showAlert({ message: 'Cần ít nhất 2 đợt ôn thi để sao chép câu hỏi từ đợt khác sang.' });
       return;
     }
     const preferredSource =
@@ -716,7 +726,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const handleConfirmCopyQuestions = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedPeriodId || !copySourcePeriodId || copySourcePeriodId === selectedPeriodId) {
-      alert('Vui lòng chọn đợt ôn thi nguồn hợp lệ.');
+      void showAlert({ message: 'Vui lòng chọn đợt ôn thi nguồn hợp lệ.' });
       return;
     }
 
@@ -726,7 +736,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         : examsForSelectedPeriod;
 
     if (targetSubjects.length === 0) {
-      alert('Không có nghiệp vụ nào áp dụng trong đợt ôn thi đích.');
+      void showAlert({ message: 'Không có nghiệp vụ nào áp dụng trong đợt ôn thi đích.' });
       return;
     }
 
@@ -767,11 +777,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     });
 
     if (clonedQuestions.length === 0) {
-      alert(
-        skippedSubjectCount > 0
-          ? 'Các nghiệp vụ được chọn đã có câu hỏi ở đợt ôn thi đích. Hãy tick "Ghi đè môn đã có câu hỏi" nếu muốn thay thế.'
-          : 'Đợt ôn thi nguồn chưa có câu hỏi nào cho nghiệp vụ đã chọn.'
-      );
+      void showAlert({
+        message:
+          skippedSubjectCount > 0
+            ? 'Các nghiệp vụ được chọn đã có câu hỏi ở đợt ôn thi đích. Hãy tick "Ghi đè môn đã có câu hỏi" nếu muốn thay thế.'
+            : 'Đợt ôn thi nguồn chưa có câu hỏi nào cho nghiệp vụ đã chọn.',
+      });
       return;
     }
 
@@ -802,13 +813,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     if (!file) return;
 
     if (!selectedPeriodId) {
-      alert('Vui lòng chọn kỳ thi trước khi upload câu hỏi.');
+      void showAlert({ message: 'Vui lòng chọn kỳ thi trước khi upload câu hỏi.' });
       e.target.value = '';
       return;
     }
 
     if (!effectiveExamId) {
-      alert('Vui lòng tạo hoặc chọn môn thi trước khi upload câu hỏi.');
+      void showAlert({ message: 'Vui lòng tạo hoặc chọn môn thi trước khi upload câu hỏi.' });
       e.target.value = '';
       return;
     }
@@ -866,12 +877,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const handleSaveExam = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newCode.trim()) {
-      alert('Vui lòng điền tên và mã nghiệp vụ.');
+      void showAlert({ message: 'Vui lòng điền tên và mã nghiệp vụ.' });
       return;
     }
 
     if (!newApplyToAllPeriods && newSelectedPeriodIds.length === 0) {
-      alert('Vui lòng chọn ít nhất 1 đợt ôn thi áp dụng (hoặc chọn Áp dụng cho tất cả các đợt ôn thi).');
+      void showAlert({ message: 'Vui lòng chọn ít nhất 1 đợt ôn thi áp dụng (hoặc chọn Áp dụng cho tất cả các đợt ôn thi).' });
       return;
     }
 
@@ -971,7 +982,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const handleSavePeriod = (e: React.FormEvent) => {
     e.preventDefault();
     if (!pTitle.trim()) {
-      alert('Vui lòng nhập tên kỳ thi.');
+      void showAlert({ message: 'Vui lòng nhập tên kỳ thi.' });
       return;
     }
 
@@ -1015,12 +1026,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const handleAddAudience = () => {
     const cleaned = newAudienceText.trim().replace(/^[+\-]\s*/, '');
     if (!cleaned) {
-      alert('Vui lòng nhập tên đối tượng.');
+      void showAlert({ message: 'Vui lòng nhập tên đối tượng.' });
       return;
     }
     const formatted = newAudienceType === 'single' ? `+ ${cleaned}` : `- ${cleaned}`;
     if (audienceOptions.some((a) => a.toLowerCase() === formatted.toLowerCase())) {
-      alert('Đối tượng này đã tồn tại trong danh sách.');
+      void showAlert({ message: 'Đối tượng này đã tồn tại trong danh sách.' });
       return;
     }
     const next = [...audienceOptions, formatted];
@@ -1031,7 +1042,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const handleDeleteAudience = (item: string) => {
     if (audienceOptions.length <= 1) {
-      alert('Cần giữ lại ít nhất 1 đối tượng thi.');
+      void showAlert({ message: 'Cần giữ lại ít nhất 1 đối tượng thi.' });
       return;
     }
     const next = audienceOptions.filter((a) => a !== item);
@@ -1357,13 +1368,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               {currentPeriodQuestions.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     const targetExam = exams.find(e => e.id === effectiveExamId);
                     const confirmMsg = targetExam 
                       ? `Bạn có chắc chắn muốn xóa toàn bộ ${currentPeriodQuestions.length} câu hỏi của môn thi "${targetExam.code} - ${targetExam.title}" không?`
                       : `Bạn có chắc chắn muốn xóa toàn bộ ${currentPeriodQuestions.length} câu hỏi trong danh sách này không?`;
                     
-                    if (confirm(confirmMsg)) {
+                    const confirmed = await showConfirm({
+                      title: 'Xác nhận xóa câu hỏi',
+                      message: confirmMsg,
+                      confirmLabel: 'Xóa toàn bộ',
+                      tone: 'danger',
+                    });
+                    if (confirmed) {
                       const remainingQuestions = questions.filter(q => !currentPeriodQuestions.some(pq => pq.id === q.id));
                       Promise.resolve(onUpdateQuestions(remainingQuestions)).then(() => {
                         setImportMessage({ type: 'success', text: 'Đã xóa toàn bộ câu hỏi thành công!' });
@@ -1480,8 +1497,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            if (confirm(`Xóa đợt ôn thi "${period.title}"?`)) {
+                          onClick={async () => {
+                            const confirmed = await showConfirm({
+                              title: 'Xác nhận xóa đợt ôn thi',
+                              message: `Bạn có chắc chắn muốn xóa đợt ôn thi "${period.title}"?`,
+                              confirmLabel: 'Xóa',
+                              tone: 'danger',
+                            });
+                            if (confirmed) {
                               onUpdateExamPeriods(examPeriods.filter((p) => p.id !== period.id));
                             }
                           }}
@@ -1617,8 +1640,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              if (confirm(`Xóa nghiệp vụ "${ex.code} - ${ex.title}"?`)) {
+                            onClick={async () => {
+                              const confirmed = await showConfirm({
+                                title: 'Xác nhận xóa nghiệp vụ',
+                                message: `Bạn có chắc chắn muốn xóa nghiệp vụ "${ex.code} - ${ex.title}"?`,
+                                confirmLabel: 'Xóa',
+                                tone: 'danger',
+                              });
+                              if (confirmed) {
                                 onDeleteExam(ex.id);
                               }
                             }}
@@ -1730,8 +1759,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              if (confirm('Xóa thiết lập thi thử này?')) {
+                            onClick={async () => {
+                              const confirmed = await showConfirm({
+                                title: 'Xác nhận xóa thiết lập thi thử',
+                                message: 'Bạn có chắc chắn muốn xóa thiết lập thi thử này?',
+                                confirmLabel: 'Xóa',
+                                tone: 'danger',
+                              });
+                              if (confirmed) {
                                 onUpdateMockExamConfigs(mockExamConfigs.filter((c) => c.id !== cfg.id));
                               }
                             }}
@@ -2095,27 +2130,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           {u.role === 'admin' ? 'Quản trị viên' : 'Thí sinh'}
                         </span>
                       </td>
-                      <td className="p-3.5 flex items-center space-x-2">
+                      <td className="p-3.5">
                         {(u.email || '').toLowerCase() !== 'linhnguyenkhanh3@agribank.com.vn' ? (
-                          <>
-                            <button
-                              onClick={() => {
-                                const newRole: 'admin' | 'user' = u.role === 'admin' ? 'user' : 'admin';
-                                const updated = users.map(user => user.id === u.id ? { ...user, role: newRole } : user);
-                                onUpdateUsers(updated);
-                              }}
-                              className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-3 py-1.5 rounded-lg border border-gray-300"
-                            >
-                              Đổi quyền ({u.role === 'admin' ? 'Hạ xuống user' : 'Lên admin'})
-                            </button>
-                            <button
-                              onClick={() => onDeleteUser(u.id)}
-                              className="text-gray-400 hover:text-red-600 p-1.5"
-                              title="Xóa người dùng"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </>
+                          <button
+                            type="button"
+                            onClick={() => onDeleteUser(u.id)}
+                            className="inline-flex items-center gap-1.5 text-xs bg-red-50 hover:bg-red-100 text-[#b22222] font-bold px-3 py-1.5 rounded-lg border border-red-200 transition-colors"
+                            title="Xóa tài khoản"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Xóa</span>
+                          </button>
                         ) : (
                           <span className="text-xs text-gray-500 italic">Quản trị viên gốc</span>
                         )}
@@ -2904,8 +2929,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           {generalGroups.length > 1 && (
                             <button
                               type="button"
-                              onClick={() => {
-                                if (confirm(`Xóa nhóm "${grp.name}"?`)) {
+                              onClick={async () => {
+                                const confirmed = await showConfirm({
+                                  title: 'Xác nhận xóa nhóm',
+                                  message: `Bạn có chắc chắn muốn xóa nhóm "${grp.name}"?`,
+                                  confirmLabel: 'Xóa',
+                                  tone: 'danger',
+                                });
+                                if (confirmed) {
                                   onUpdateGeneralGroups(generalGroups.filter(g => g.id !== grp.id));
                                 }
                               }}

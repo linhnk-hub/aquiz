@@ -168,15 +168,15 @@ export const Home: React.FC<HomeProps> = ({
             Danh sách nghiệp vụ ({filteredExams.length})
           </h2>
           {examPeriods.length > 0 && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col items-stretch sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
               <label htmlFor="home-period-select" className="text-xs font-bold text-gray-500 whitespace-nowrap">
-                Đợt ôn thi:
+                Lựa chọn:
               </label>
               <select
                 id="home-period-select"
                 value={selectedPeriodId}
                 onChange={(e) => setSelectedPeriodId(e.target.value)}
-                className="bg-white border border-gray-300 text-gray-800 text-xs sm:text-sm rounded-xl px-3.5 py-2 outline-none font-bold focus:ring-2 focus:ring-[#b22222] shadow-xs"
+                className="w-full sm:w-auto max-w-full bg-white border border-gray-300 text-gray-800 text-xs sm:text-sm rounded-xl px-3.5 py-2 outline-none font-bold focus:ring-2 focus:ring-[#b22222] shadow-xs"
               >
                 {examPeriods.map((p) => (
                   <option key={p.id} value={p.id}>
