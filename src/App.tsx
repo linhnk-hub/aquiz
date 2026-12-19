@@ -1514,8 +1514,8 @@ function AppContent() {
                 </h3>
                 <p className="text-sm text-gray-700 leading-relaxed">
                   {pendingDraft.mode === 'mock'
-                    ? 'Bạn có bài thi chưa hoàn thành. <br />Tiếp tục làm hoặc hủy.'
-                    : 'Bạn có bài ôn tập chưa hoàn thành. <br />Tiếp tục làm hoặc hủy.'}
+                    ? 'Bạn có bài thi chưa hoàn thành.'
+                    : 'Bạn có bài ôn tập chưa hoàn thành.'} 
                 </p>
               </div>
             </div>

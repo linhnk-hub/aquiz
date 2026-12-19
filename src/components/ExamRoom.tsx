@@ -402,7 +402,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
               <span className="text-xs text-gray-500 font-normal">{answeredCount}/{examQuestions.length} câu</span>
             </h4>
 
-            <div className="grid grid-cols-5 gap-2 max-h-[380px] overflow-y-auto p-1">
+            <div className="grid grid-cols-5 gap-2 max-h-[480px] overflow-y-auto p-1">
               {examQuestions.map((q, idx) => {
                 const answered = isAnswered(q.id);
                 const isFlagged = flagged[q.id];
