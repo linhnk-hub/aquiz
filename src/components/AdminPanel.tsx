@@ -1288,7 +1288,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <Calendar className="w-4 h-4" />
-          <span>Ôn thi ({examPeriods.length})</span>
+          <span>Ôn thi</span>
         </button>
         <button
           onClick={() => setActiveTab('subjects')}
@@ -1297,7 +1297,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <FileText className="w-4 h-4" />
-          <span>Nghiệp vụ ({exams.length})</span>
+          <span>Nghiệp vụ</span>
         </button>
         <button
           onClick={() => setActiveTab('mock')}
@@ -1306,7 +1306,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <FileText className="w-4 h-4" />
-          <span>Thi thử ({mockExamConfigs.length})</span>
+          <span>Thi thử</span>
         </button>
         <button
           onClick={() => setActiveTab('attempts')}
@@ -1315,7 +1315,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <BarChart3 className="w-4 h-4" />
-          <span>Dữ liệu thi ({attempts.length})</span>
+          <span>Dữ liệu thi</span>
         </button>
         <button
           onClick={() => setActiveTab('feedbacks')}
@@ -1324,7 +1324,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <MessageSquare className="w-4 h-4" />
-          <span>Liên hệ ({feedbacks.length})</span>
+          <span>Liên hệ</span>
         </button>
         <button
           onClick={() => setActiveTab('users')}
@@ -1333,7 +1333,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <Users className="w-4 h-4" />
-          <span>Tài khoản ({users.length})</span>
+          <span>Tài khoản</span>
         </button>
         <button
           onClick={() => setActiveTab('skins')}
