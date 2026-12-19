@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { User, Exam, Question, TestAttempt, Feedback, ExamPeriod, MockExamConfig, GeneralKnowledgeGroup, ExamDraft } from './types';
+import { User, Exam, Question, TestAttempt, Feedback, ExamPeriod, MockExamConfig, GeneralKnowledgeGroup, ExamDraft, AqSkin } from './types';
 import { AlertTriangle, PlayCircle, X } from 'lucide-react';
 import {
   INITIAL_EXAMS,
@@ -22,6 +22,7 @@ import { HistoryView } from './components/HistoryView';
 import { DialogProvider, useDialog } from './components/DialogModal';
 import { findMatchingExamByTopic } from './utils/generalTopicMatcher';
 import { getDefaultActivePeriodId, getQuestionsForMockPool } from './utils/examPeriodHelper';
+import { DEFAULT_SKIN, DEFAULT_SKIN_ID, applySkinToDocument, normalizeSkin } from './utils/skinHelper';
 import { db, auth } from './firebase/firebase';
 import { signOut } from 'firebase/auth';
 import {
@@ -158,6 +159,7 @@ const normalizeMockConfig = (raw: Partial<MockExamConfig> & Record<string, any>)
     : undefined,
   timeLimitMinutes: Number.isFinite(Number(raw.timeLimitMinutes)) ? Number(raw.timeLimitMinutes) : 45,
   passingScore: Number.isFinite(Number(raw.passingScore)) ? Number(raw.passingScore) : 50,
+  isHidden: Boolean(raw.isHidden),
 });
 
 const getDraftStorageKey = (userId: string) => `aquiz_exam_draft_${userId}`;
@@ -288,6 +290,27 @@ function AppContent() {
     const raw = Number(safeGetStorageItem('aquiz_visit_count') || '0');
     return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
   });
+
+  const [skins, setSkins] = useState<AqSkin[]>(() => {
+    const parsed = safeGetStorageJson<unknown>('aquiz_skins', []);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map(normalizeSkin).filter((s): s is AqSkin => Boolean(s));
+  });
+  const [activeSkinId, setActiveSkinId] = useState<string>(() => {
+    return safeGetStorageItem('aquiz_active_skin_id') || DEFAULT_SKIN_ID;
+  });
+  const [skinSyncLocalOnly, setSkinSyncLocalOnly] = useState(false);
+
+  // Apply active skin CSS variables immediately whenever skins/activeSkinId change
+  useEffect(() => {
+    const chosen =
+      activeSkinId === DEFAULT_SKIN_ID
+        ? DEFAULT_SKIN
+        : skins.find((s) => s.id === activeSkinId) || DEFAULT_SKIN;
+    applySkinToDocument(chosen);
+    safeSetStorageJson('aquiz_skins', skins);
+    safeSetStorageItem('aquiz_active_skin_id', activeSkinId);
+  }, [skins, activeSkinId]);
 
   // Seed initial data once (only if never seeded before and collections are empty) + subscribe in real-time
   useEffect(() => {
@@ -501,6 +524,30 @@ function AppContent() {
             }
           },
           (err) => reportSyncFailure(err, OperationType.GET, 'system_meta/general_groups')
+        )
+      );
+
+      unsubscribes.push(
+        onSnapshot(
+          doc(db, 'system_meta', 'skins'),
+          (snap) => {
+            if (snap.metadata.fromCache && !snap.exists()) return;
+            setSkinSyncLocalOnly(false);
+            if (snap.exists()) {
+              const data = snap.data() as { activeSkinId?: unknown; items?: unknown };
+              if (Array.isArray(data?.items)) {
+                setSkins(data.items.map(normalizeSkin).filter((s): s is AqSkin => Boolean(s)));
+              }
+              if (typeof data?.activeSkinId === 'string' && data.activeSkinId.trim()) {
+                setActiveSkinId(data.activeSkinId.trim());
+              }
+            }
+          },
+          (err) => {
+            if (isPermissionDeniedError(err)) {
+              setSkinSyncLocalOnly(true);
+            }
+          }
         )
       );
 
@@ -959,6 +1006,27 @@ function AppContent() {
       setCloudSyncError(null);
     } catch (err) {
       logAndFlagWriteError(err, OperationType.WRITE, 'system_meta/general_groups');
+    }
+  };
+
+  const handleUpdateSkins = async (nextSkins: AqSkin[], nextActiveId: string) => {
+    const cleanSkins = nextSkins.map(normalizeSkin).filter((s): s is AqSkin => Boolean(s));
+    const safeActiveId = nextActiveId || DEFAULT_SKIN_ID;
+    setSkins(cleanSkins);
+    setActiveSkinId(safeActiveId);
+    try {
+      await setDoc(doc(db, 'system_meta', 'skins'), {
+        activeSkinId: safeActiveId,
+        items: cleanSkins,
+        updatedAt: new Date().toISOString(),
+      });
+      setSkinSyncLocalOnly(false);
+    } catch (err) {
+      if (isPermissionDeniedError(err)) {
+        setSkinSyncLocalOnly(true);
+      } else {
+        logAndFlagWriteError(err, OperationType.WRITE, 'system_meta/skins');
+      }
     }
   };
 
@@ -1425,6 +1493,10 @@ function AppContent() {
             onUpdateMockExamConfigs={handleUpdateMockExamConfigs}
             onUpdateGeneralGroups={handleUpdateGeneralGroups}
             onDeleteAttempt={handleDeleteAttempt}
+            skins={skins}
+            activeSkinId={activeSkinId}
+            onUpdateSkins={handleUpdateSkins}
+            skinSyncLocalOnly={skinSyncLocalOnly}
           />
         ) : activeTab === 'periods' ? (
           <ExamPeriodsView

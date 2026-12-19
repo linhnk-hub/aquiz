@@ -1,0 +1,171 @@
+# ============================================================
+# FILE GIAO DIEN AQUIZ (.aq) - MO & CHINH SUA BANG NOTEPAD
+# ============================================================
+# Huong dan:
+#   1. Mo file nay bang Notepad (luu lai voi ma hoa UTF-8).
+#   2. Chinh sua ma mau (vi du: #b22222) hoac gia tri sau dau "=".
+#   3. Doi id va name o muc [thong_tin] de tao giao dien moi.
+#   4. Vao He thong -> Giao dien -> Nhap file .aq de ap dung.
+#   5. Cac dong bat dau bang dau # hoac ; la chu thich, he thong tu bo qua.
+# ============================================================
+
+[thong_tin]
+id = default_aquiz
+name = AQuiz Mặc định (Agribank Đỏ - Xanh)
+author = AQuiz
+version = 1.0.0
+description = Giao diện mặc định hiện tại của hệ thống AQuiz với tông đỏ đô #b22222 và xanh lá #006837.
+
+[mau_thuong_hieu]
+# Màu thương hiệu chính (mặc định: Đỏ Agribank)
+# Áp dụng cho nút chính, tiêu đề nhấn, tab đang chọn, viền focus và đường viền nổi bật.
+# Màu chính
+primary = #b22222
+# Màu chính khi rê chuột
+primary_hover = #991b1b
+# Màu chính đậm
+primary_dark = #8b0000
+# Nền nhạt 50 (tab chọn, khung nhấn)
+primary_50 = #fef2f2
+# Nền nhạt 100 (badge, viền thẻ)
+primary_100 = #fee2e2
+# Viền nhạt 200
+primary_200 = #fecaca
+# Viền nhấn 300
+primary_300 = #fca5a5
+# Đỏ trung bình 500
+primary_500 = #ef4444
+# Đỏ đậm 600 (hover xóa)
+primary_600 = #dc2626
+# Đỏ rất đậm 700
+primary_700 = #b91c1c
+
+[mau_phu]
+# Màu phụ (mặc định: Xanh lá Agribank)
+# Áp dụng cho nút Nộp bài, kết quả Đạt, đáp án đúng và các nhãn trạng thái tích cực.
+# Màu phụ
+secondary = #006837
+# Màu phụ khi rê chuột
+secondary_hover = #00522b
+# Nền phụ nhạt 50
+secondary_50 = #ecfdf5
+# Nền phụ nhạt 100
+secondary_100 = #d1fae5
+# Viền phụ 200
+secondary_200 = #a7f3d0
+# Viền phụ nhấn 300
+secondary_300 = #6ee7b7
+# Màu phụ trung bình 500
+secondary_500 = #10b981
+# Màu phụ 600
+secondary_600 = #059669
+# Màu phụ 700
+secondary_700 = #047857
+# Màu phụ đậm 800
+secondary_800 = #065f46
+
+[nen_va_be_mat]
+# Nền trang & bề mặt thẻ
+# Áp dụng cho nền toàn trang, thẻ nội dung, header, footer và nền phụ.
+# Nền toàn trang
+page_bg = #f9fafb
+# Nền thẻ / khung / popup
+surface_bg = #ffffff
+# Nền phụ (nút xám, ô thông tin)
+subtle_bg = #f3f4f6
+# Nền thanh menu trên (Header)
+header_bg = #ffffff
+# Nền chân trang (Footer)
+footer_bg = #ffffff
+
+[chu_va_vien]
+# Chữ & đường viền
+# Áp dụng cho chữ chính, chữ phụ, chú thích và đường viền khung.
+# Màu chữ chính
+text_primary = #111827
+# Màu chữ phụ
+text_secondary = #374151
+# Màu chữ mờ
+text_muted = #6b7280
+# Màu chữ rất nhạt / placeholder
+text_subtle = #9ca3af
+# Đường kẻ rất nhạt
+border_light = #f3f4f6
+# Đường viền khung mặc định
+border_subtle = #e5e7eb
+# Đường viền ô nhập / nút phụ
+border_strong = #d1d5db
+
+[banner_hero]
+# Banner đầu trang (HeroBanner)
+# Áp dụng cho dải màu chuyển sắc, chữ tiêu đề và 3 lớp sóng đồ họa của banner.
+# Màu bắt đầu (bên trái)
+hero_start = #8b0000
+# Màu giữa banner
+hero_mid = #b22222
+# Màu kết thúc (bên phải)
+hero_end = #ffffff
+# Màu chữ tiêu đề banner
+hero_text = #ffffff
+# Màu chữ phụ banner
+hero_subtitle = #fef2f2
+# Sóng đồ họa lớp 1
+hero_wave_1 = #ffffff
+# Sóng đồ họa lớp 2
+hero_wave_2 = #fecaca
+# Sóng đồ họa lớp 3
+hero_wave_3 = #dc2626
+# Viền khung banner
+hero_border = #fee2e2
+
+[khung_thi_thu]
+# Khung Thi thử trên Trang chủ
+# Áp dụng cho nền chuyển sắc, đường viền và nhãn THI THỬ.
+# Nền chuyển sắc bắt đầu
+mock_from = #fef2f2
+# Nền chuyển sắc kết thúc
+mock_to = #ecfdf5
+# Viền khung Thi thử
+mock_border = #fecaca
+# Nền nhãn THI THỬ
+mock_badge_bg = #b22222
+# Chữ nhãn THI THỬ
+mock_badge_text = #ffffff
+
+[trang_thai]
+# Màu cảnh báo & thông báo
+# Áp dụng cho câu hỏi đánh dấu xem lại, cảnh báo bài làm chưa hoàn thành và thông báo lỗi.
+# Nền cảnh báo / đánh dấu
+warning_bg = #fef3c7
+# Chữ cảnh báo / biểu tượng
+warning_text = #d97706
+# Viền cảnh báo
+warning_border = #fcd34d
+
+[logo_va_tieu_de]
+# Logo & vùng chọn văn bản
+# Áp dụng cho chữ Quiz cạnh logo và màu nền/chữ khi bôi đen văn bản.
+# Màu chữ Quiz ở Logo
+logo_text_color = #b22222
+# Màu nền khi bôi đen chữ
+selection_bg = #b22222
+# Màu chữ khi bôi đen
+selection_text = #ffffff
+
+[font_va_bo_goc]
+# Phông chữ & độ bo góc
+# Áp dụng cho font chữ mặc định và bo tròn góc thẻ, nút bấm, ô nhập liệu.
+# Tên font chữ chính
+font_family = Be Vietnam Pro
+# Bo góc thẻ lớn (rounded-2xl)
+radius_card = 16px
+# Bo góc nút bấm / ô nhỏ (rounded-xl)
+radius_button = 12px
+# Bo góc hộp thoại nhỏ (rounded-lg)
+radius_input = 8px
+
+[css_tuy_chinh]
+# (Tuy chon) Viet them CSS nang cao o ben duoi.
+# Luu y: Khong su dung @import hoac javascript:.
+# Vi du:
+# header { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); }

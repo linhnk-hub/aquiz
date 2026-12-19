@@ -21,10 +21,12 @@ import {
   TARGET_AUDIENCE_SINGLE,
   TARGET_AUDIENCE_GROUP_LABEL,
 } from '../data/initialData';
-import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil, GripVertical, Layers, Search, X, ArrowUpDown, Copy } from 'lucide-react';
+import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil, GripVertical, Layers, Search, X, ArrowUpDown, Copy, Palette } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 import { useDialog } from './DialogModal';
 import { Pagination } from './Pagination';
+import { SkinManagerTab } from './SkinManagerTab';
+import { AqSkin } from '../types';
 
 const ADMIN_PAGE_SIZE = 10;
 
@@ -51,6 +53,10 @@ interface AdminPanelProps {
   onUpdateMockExamConfigs: (configs: MockExamConfig[]) => void;
   onUpdateGeneralGroups: (groups: GeneralKnowledgeGroup[]) => void;
   onDeleteAttempt?: (id: string) => void;
+  skins: AqSkin[];
+  activeSkinId: string;
+  onUpdateSkins: (nextSkins: AqSkin[], nextActiveId: string) => void;
+  skinSyncLocalOnly?: boolean;
 }
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
@@ -76,9 +82,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onUpdateMockExamConfigs,
   onUpdateGeneralGroups,
   onDeleteAttempt,
+  skins,
+  activeSkinId,
+  onUpdateSkins,
+  skinSyncLocalOnly = false,
 }) => {
   const { showAlert, showConfirm } = useDialog();
-  const [activeTab, setActiveTab] = useState<'questions' | 'periods' | 'subjects' | 'mock' | 'attempts' | 'feedbacks' | 'users'>('questions');
+  const [activeTab, setActiveTab] = useState<'questions' | 'periods' | 'subjects' | 'mock' | 'attempts' | 'feedbacks' | 'users' | 'skins'>('questions');
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>(() => getDefaultActivePeriodId(examPeriods) || examPeriods[0]?.id || '');
   const [selectedExamId, setSelectedExamId] = useState<string>(exams[0]?.id || '');
   const [importing, setImporting] = useState(false);
@@ -443,6 +453,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         generalQuestions: Number(firstGroup.generalQuestions) || 25,
         generalTopicsBreakdown: firstGroup.generalTopicsBreakdown || {},
       },
+      ...(editingMockConfig?.isHidden ? { isHidden: true } : {}),
       updatedAt: new Date().toISOString(),
     };
 
@@ -1324,6 +1335,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <Users className="w-4 h-4" />
           <span>Tài khoản ({users.length})</span>
         </button>
+        <button
+          onClick={() => setActiveTab('skins')}
+          className={`pb-3 font-bold text-sm border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap ${
+            activeTab === 'skins' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
+          }`}
+        >
+          <Palette className="w-4 h-4" />
+          <span>Giao diện</span>
+        </button>
       </div>
 
       {/* TAB 1: QUESTIONS & EXCEL UPLOAD BY EXAM PERIOD */}
@@ -1514,14 +1534,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
           <div className="flex justify-between items-center pb-6 border-b border-gray-100">
             <div>
-              <h2 className="text-lg font-black text-gray-900">Danh sách Ôn thi ({examPeriods.length})</h2>
+              <h2 className="text-lg font-black text-gray-900">Danh sách đợt ôn thi ({examPeriods.length})</h2>
             </div>
             <button
               onClick={openCreatePeriodModal}
-              className="bg-[#006837] hover:bg-[#00522b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
+              className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
             >
               <Plus className="w-4 h-4" />
-              <span>Tạo đợt ôn thi mới</span>
+              <span>Thêm đợt ôn thi</span>
             </button>
           </div>
 
@@ -1772,7 +1792,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
               >
                 <Plus className="w-4 h-4" />
-                <span>Tạo kỳ thi thử</span>
+                <span>Thêm kỳ thi thử</span>
               </button>
             </div>
           </div>
@@ -1793,7 +1813,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   : (cfg.structureBreakdown?.specializedQuestions || 75) + (cfg.structureBreakdown?.generalQuestions || 25);
                 const groupCount = cfg.specializedGroups?.length || 1;
                 return (
-                  <div key={cfg.id} className="bg-gray-50 border border-gray-200 rounded-2xl p-6 space-y-4 flex flex-col justify-between">
+                  <div
+                    key={cfg.id}
+                    className={`bg-gray-50 border rounded-2xl p-6 space-y-4 flex flex-col justify-between transition-all ${
+                      cfg.isHidden ? 'border-dashed border-gray-300 opacity-80' : 'border-gray-200'
+                    }`}
+                  >
                     <div className="space-y-3">
                       <div className="flex justify-between items-start gap-2">
                         {periodLabel ? (
@@ -1843,6 +1868,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         <p>• Điểm đạt: <b>{cfg.passingScore ?? 50}%</b></p>
                       </div>
                     </div>
+
+                    <div className="pt-2 flex justify-between items-center gap-2">
+                      <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold ${
+                        cfg.isHidden ? 'bg-gray-200 text-gray-700' : 'bg-emerald-100 text-[#006837]'
+                      }`}>
+                        {cfg.isHidden ? 'Đang ẩn trang chủ' : 'Đang hiển thị'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onUpdateMockExamConfigs(
+                            mockExamConfigs.map((c) =>
+                              c.id === cfg.id ? { ...c, isHidden: !c.isHidden } : c
+                            )
+                          );
+                        }}
+                        className="text-[11px] font-bold text-gray-600 hover:text-[#b22222] px-2.5 py-1 rounded-lg border border-gray-200 bg-white shadow-xs transition-colors"
+                      >
+                        {cfg.isHidden ? 'Hiện trang chủ' : 'Ẩn trang chủ'}
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -1851,16 +1897,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       )}
 
+      {/* TAB: SKINS / GIAO DIỆN */}
+      {activeTab === 'skins' && (
+        <SkinManagerTab
+          skins={skins}
+          activeSkinId={activeSkinId}
+          onUpdateSkins={onUpdateSkins}
+          skinSyncLocalOnly={skinSyncLocalOnly}
+        />
+      )}
+
       {/* Mock Exam Config Modal */}
       {showMockModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden border border-red-100 p-6 space-y-4 max-h-[92vh] overflow-y-auto">
             <h3 className="text-lg font-black text-gray-900">
-              {editingMockConfig ? 'Chỉnh sửa thiết lập thi thử' : 'Tạo thiết lập thi thử mới'}
+              {editingMockConfig ? 'Chỉnh sửa thiết lập thi thử' : 'Thiết lập kỳ thi thử'}
             </h3>
             <form onSubmit={handleSaveMockConfig} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Tiêu đề thiết lập thi thử *</label>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Nội dung kỳ thi</label>
                 <input
                   type="text"
                   required
@@ -2129,7 +2185,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 pb-4 border-b border-gray-100">
             <h2 className="text-lg font-black text-gray-900">
-              Quản lý tài khoản ({filteredUsers.length}{userSearch.trim() ? `/${users.length}` : ''})
+              Danh sách tài khoản ({filteredUsers.length}{userSearch.trim() ? `/${users.length}` : ''})
             </h2>
             <div className="relative w-full sm:w-64">
               <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -2220,7 +2276,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
           <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 pb-4 border-b border-gray-100">
             <h2 className="text-lg font-black text-gray-900">
-              Dữ liệu kết quả thi ({filteredAttempts.length}{hasActiveAttemptFilters ? `/${attempts.length}` : ''})
+              Danh sách kết quả thi ({filteredAttempts.length}{hasActiveAttemptFilters ? `/${attempts.length}` : ''})
             </h2>
             <div className="flex flex-wrap items-center gap-2">
               {hasActiveAttemptFilters && (

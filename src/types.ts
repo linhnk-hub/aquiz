@@ -109,6 +109,7 @@ export interface MockExamConfig {
     generalQuestions: number;
     generalTopicsBreakdown: Record<string, number>;
   };
+  isHidden?: boolean;
   updatedAt?: string;
 }
 
@@ -162,3 +163,16 @@ export interface ExamDraft {
   startedAt: string;
   updatedAt: string;
 }
+
+export interface AqSkin {
+  id: string;
+  name: string;
+  author?: string;
+  version?: string;
+  description?: string;
+  isBuiltIn?: boolean;
+  tokens: Record<string, string>;
+  customCss?: string;
+  updatedAt?: string;
+}
+

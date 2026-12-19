@@ -96,17 +96,20 @@ export const Home: React.FC<HomeProps> = ({
         }
       />
 
-      {/* Mock Exam Section ("Thi thử") - only shown when configured in Admin */}
-      {mockExamConfigs.length > 0 && (
-        <div className="bg-gradient-to-br from-red-50 to-emerald-50 rounded-2xl p-6 md:p-8 border border-red-200 shadow-sm space-y-6">
-          <div className="flex justify-between items-center">
-            <div>
-              <span className="bg-[#b22222] text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">THI THỬ</span>
+      {/* Mock Exam Section ("Thi thử") - only shown when visible configs exist */}
+      {(() => {
+        const visibleMockExamConfigs = mockExamConfigs.filter((cfg) => !cfg.isHidden);
+        if (visibleMockExamConfigs.length === 0) return null;
+        return (
+          <div className="aq-mock-section bg-gradient-to-br from-red-50 to-emerald-50 rounded-2xl p-6 md:p-8 border border-red-200 shadow-sm space-y-6">
+            <div className="flex justify-between items-center">
+              <div>
+                <span className="aq-mock-badge bg-[#b22222] text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">THI THỬ</span>
+              </div>
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {mockExamConfigs.map((cfg) => {
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {visibleMockExamConfigs.map((cfg) => {
               const periodLabel = cfg.periodTitle || examPeriods.find((p) => p.id === cfg.periodId)?.title || '';
               const specIds = getMockSpecializedExamIds(cfg);
               const firstGroup = cfg.specializedGroups?.[0];
@@ -157,9 +160,10 @@ export const Home: React.FC<HomeProps> = ({
                 </div>
               );
             })}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Exam Grid */}
       <div>

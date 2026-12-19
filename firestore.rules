@@ -228,7 +228,15 @@ service cloud.firestore {
         && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
     }
 
-    // One-time seed metadata, audience, mock exam, general knowledge group & visit counter configuration
+    function isValidSkinsConfig(data) {
+      return data.keys().hasAll(['activeSkinId', 'items', 'updatedAt'])
+        && data.keys().hasOnly(['activeSkinId', 'items', 'updatedAt'])
+        && data.activeSkinId is string && data.activeSkinId.size() >= 1 && data.activeSkinId.size() <= 128
+        && data.items is list && data.items.size() <= 50
+        && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+    }
+
+    // One-time seed metadata, audience, mock exam, general knowledge group, skins & visit counter configuration
     match /system_meta/{docId} {
       allow get: if isValidId(docId);
       allow create: if isValidId(docId)
@@ -237,6 +245,7 @@ service cloud.firestore {
           || docId == 'audiences'
           || docId == 'mock_exams'
           || docId == 'general_groups'
+          || (docId == 'skins' && isValidSkinsConfig(incoming()))
           || (docId == 'visit_stats' && isValidVisitStats(incoming()))
         );
       allow update: if isValidId(docId)
@@ -245,6 +254,7 @@ service cloud.firestore {
           || docId == 'audiences'
           || docId == 'mock_exams'
           || docId == 'general_groups'
+          || (docId == 'skins' && isValidSkinsConfig(incoming()))
           || (
             docId == 'visit_stats'
             && isValidVisitStats(incoming())

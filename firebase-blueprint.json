@@ -34,6 +34,31 @@
       },
       "required": ["count", "updatedAt"]
     },
+    "SkinsConfig": {
+      "title": "SkinsConfig",
+      "description": "Custom imported .aq skins library and active skin ID stored in system_meta/skins.",
+      "type": "object",
+      "properties": {
+        "activeSkinId": {
+          "type": "string",
+          "description": "ID of the currently active skin (default_aquiz or custom skin ID).",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "items": {
+          "type": "array",
+          "description": "List of imported custom AqSkin objects."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp when skins configuration was last updated.",
+          "minLength": 10,
+          "maxLength": 64
+        }
+      },
+      "required": ["activeSkinId", "items", "updatedAt"]
+    },
     "AudienceConfig": {
       "title": "AudienceConfig",
       "description": "Configurable list of exam target audience options synced across devices.",

@@ -6,15 +6,137 @@
 
 @layer base {
   html, body {
-    background-color: #f9fafb;
-    color: #111827;
+    background-color: var(--aq-bg-page, #f9fafb);
+    color: var(--aq-text-primary, #111827);
     min-height: 100%;
     -webkit-text-size-adjust: 100%;
   }
 
   html, body, button, input, select, textarea, h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-sans);
+    font-family: var(--aq-font-stack, var(--font-sans));
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 }
+
+/* =====================================================================
+ * Dynamic AQuiz Skin Engine (activated via Hệ thống -> Giao diện / .aq)
+ * When data-aq-skin-active="1" is set on <html>, all brand colors,
+ * surfaces, borders, hero banner, mock section, radii & fonts update.
+ * ===================================================================== */
+html[data-aq-skin-active="1"] {
+  --color-red-50: var(--aq-primary-50, #fef2f2);
+  --color-red-100: var(--aq-primary-100, #fee2e2);
+  --color-red-200: var(--aq-primary-200, #fecaca);
+  --color-red-300: var(--aq-primary-300, #fca5a5);
+  --color-red-500: var(--aq-primary-500, #ef4444);
+  --color-red-600: var(--aq-primary-600, #dc2626);
+  --color-red-700: var(--aq-primary-700, #b91c1c);
+
+  --color-emerald-50: var(--aq-secondary-50, #ecfdf5);
+  --color-emerald-100: var(--aq-secondary-100, #d1fae5);
+  --color-emerald-200: var(--aq-secondary-200, #a7f3d0);
+  --color-emerald-300: var(--aq-secondary-300, #6ee7b7);
+  --color-emerald-500: var(--aq-secondary-500, #10b981);
+  --color-emerald-600: var(--aq-secondary-600, #059669);
+  --color-emerald-700: var(--aq-secondary-700, #047857);
+  --color-emerald-800: var(--aq-secondary-800, #065f46);
+
+  --color-white: var(--aq-bg-surface, #ffffff);
+  --color-gray-50: var(--aq-bg-page, #f9fafb);
+  --color-gray-100: var(--aq-bg-subtle, #f3f4f6);
+  --color-gray-200: var(--aq-border-subtle, #e5e7eb);
+  --color-gray-300: var(--aq-border-strong, #d1d5db);
+  --color-gray-400: var(--aq-text-subtle, #9ca3af);
+  --color-gray-500: var(--aq-text-muted, #6b7280);
+  --color-gray-600: var(--aq-text-muted, #4b5563);
+  --color-gray-700: var(--aq-text-secondary, #374151);
+  --color-gray-800: var(--aq-text-secondary, #1f2937);
+  --color-gray-900: var(--aq-text-primary, #111827);
+
+  --color-amber-100: var(--aq-warning-bg, #fef3c7);
+  --color-amber-300: var(--aq-warning-border, #fcd34d);
+  --color-amber-600: var(--aq-warning-text, #d97706);
+
+  --radius-2xl: var(--aq-radius-card, 16px);
+  --radius-xl: var(--aq-radius-button, 12px);
+  --radius-lg: var(--aq-radius-input, 8px);
+}
+
+html[data-aq-skin-active="1"] header {
+  background-color: var(--aq-bg-header, #ffffff);
+}
+
+html[data-aq-skin-active="1"] footer {
+  background-color: var(--aq-bg-footer, #ffffff);
+}
+
+html[data-aq-skin-active="1"] .aq-logo-text {
+  color: var(--aq-logo-color, #b22222);
+}
+
+html[data-aq-skin-active="1"] .aq-hero-banner {
+  background-image: linear-gradient(
+    to right,
+    var(--aq-hero-start, #8b0000),
+    var(--aq-hero-mid, #b22222),
+    var(--aq-hero-end, #ffffff)
+  );
+  border-color: var(--aq-hero-border, #fee2e2);
+}
+
+html[data-aq-skin-active="1"] .aq-hero-title {
+  color: var(--aq-hero-text, #ffffff);
+}
+
+html[data-aq-skin-active="1"] .aq-hero-subtitle {
+  color: var(--aq-hero-subtitle, #fef2f2);
+}
+
+html[data-aq-skin-active="1"] .aq-mock-section {
+  background-image: linear-gradient(
+    to bottom right,
+    var(--aq-mock-from, #fef2f2),
+    var(--aq-mock-to, #ecfdf5)
+  );
+  border-color: var(--aq-mock-border, #fecaca);
+}
+
+html[data-aq-skin-active="1"] .aq-mock-badge {
+  background-color: var(--aq-mock-badge-bg, #b22222);
+  color: var(--aq-mock-badge-text, #ffffff);
+}
+
+/* Override arbitrary Tailwind hex utilities used across components */
+html[data-aq-skin-active="1"] .text-\[\#b22222\] { color: var(--aq-primary, #b22222); }
+html[data-aq-skin-active="1"] .hover\:text-\[\#b22222\]:hover { color: var(--aq-primary, #b22222); }
+html[data-aq-skin-active="1"] .group:hover .group-hover\:text-\[\#b22222\] { color: var(--aq-primary, #b22222); }
+html[data-aq-skin-active="1"] .bg-\[\#b22222\] { background-color: var(--aq-primary, #b22222); }
+html[data-aq-skin-active="1"] .hover\:bg-\[\#991b1b\]:hover { background-color: var(--aq-primary-hover, #991b1b); }
+html[data-aq-skin-active="1"] .border-\[\#b22222\] { border-color: var(--aq-primary, #b22222); }
+html[data-aq-skin-active="1"] .ring-\[\#b22222\] { --tw-ring-color: var(--aq-primary, #b22222); }
+html[data-aq-skin-active="1"] .ring-\[\#b22222\]\/40 { --tw-ring-color: color-mix(in srgb, var(--aq-primary, #b22222) 40%, transparent); }
+html[data-aq-skin-active="1"] .focus\:ring-\[\#b22222\]:focus { --tw-ring-color: var(--aq-primary, #b22222); }
+html[data-aq-skin-active="1"] .focus\:border-\[\#b22222\]:focus { border-color: var(--aq-primary, #b22222); }
+html[data-aq-skin-active="1"] .focus-within\:ring-\[\#b22222\]:focus-within { --tw-ring-color: var(--aq-primary, #b22222); }
+html[data-aq-skin-active="1"] .focus-within\:border-\[\#b22222\]:focus-within { border-color: var(--aq-primary, #b22222); }
+html[data-aq-skin-active="1"] .selection\:bg-\[\#b22222\]::selection,
+html[data-aq-skin-active="1"] .selection\:bg-\[\#b22222\] *::selection {
+  background-color: var(--aq-selection-bg, #b22222);
+  color: var(--aq-selection-text, #ffffff);
+}
+
+html[data-aq-skin-active="1"] .text-\[\#006837\] { color: var(--aq-secondary, #006837); }
+html[data-aq-skin-active="1"] .hover\:text-\[\#006837\]:hover { color: var(--aq-secondary, #006837); }
+html[data-aq-skin-active="1"] .bg-\[\#006837\] { background-color: var(--aq-secondary, #006837); }
+html[data-aq-skin-active="1"] .hover\:bg-\[\#00522b\]:hover { background-color: var(--aq-secondary-hover, #00522b); }
+html[data-aq-skin-active="1"] .border-\[\#006837\] { border-color: var(--aq-secondary, #006837); }
+html[data-aq-skin-active="1"] .focus\:ring-\[\#006837\]:focus { --tw-ring-color: var(--aq-secondary, #006837); }
+
+html[data-aq-skin-active="1"] .from-\[\#8b0000\] { --tw-gradient-from: var(--aq-primary-dark, #8b0000); }
+html[data-aq-skin-active="1"] .to-\[\#8b0000\] { --tw-gradient-to: var(--aq-primary-dark, #8b0000); }
+html[data-aq-skin-active="1"] .from-\[\#b22222\] { --tw-gradient-from: var(--aq-primary, #b22222); }
+html[data-aq-skin-active="1"] .via-\[\#b22222\] { --tw-gradient-via: var(--aq-primary, #b22222); }
+html[data-aq-skin-active="1"] .to-\[\#991b1b\] { --tw-gradient-to: var(--aq-primary-hover, #991b1b); }
+html[data-aq-skin-active="1"] .from-\[\#006837\] { --tw-gradient-from: var(--aq-secondary, #006837); }
+html[data-aq-skin-active="1"] .to-\[\#047857\] { --tw-gradient-to: var(--aq-secondary-700, #047857); }
