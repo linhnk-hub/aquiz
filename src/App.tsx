@@ -1502,17 +1502,15 @@ function AppContent() {
       {currentUser && pendingDraft && !currentExam && !lastAttempt && !configExam && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-amber-200 space-y-4">
-            <div className="flex items-start gap-3">
+            <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-6 h-6" />
               </div>
-              <div className="space-y-1">
-                <h3 className="text-base font-bold text-gray-900">
-                  {pendingDraft.mode === 'mock'
-                    ? 'Bạn có bài thi chưa hoàn thành'
-                    : 'Bạn có bài ôn tập chưa hoàn thành'}
-                </h3>
-              </div>
+              <h3 className="text-base font-bold text-gray-900 leading-snug">
+                {pendingDraft.mode === 'mock'
+                  ? 'Bạn có bài thi chưa hoàn thành'
+                  : 'Bạn có bài ôn tập chưa hoàn thành'}
+              </h3>
             </div>
 
             <div className="bg-gray-50 border border-gray-200 rounded-xl p-3.5 text-xs text-gray-700 space-y-1">

@@ -2418,12 +2418,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* TAB 6: FEEDBACKS */}
       {activeTab === 'feedbacks' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
-          <h2 className="text-lg font-black text-gray-900">Danh sách Báo lỗi & Góp ý ({feedbacks.length})</h2>
+          <h2 className="text-lg font-black text-gray-900">Danh sách tin nhắn ({feedbacks.length})</h2>
           <div className="space-y-4">
             {feedbacks.length === 0 ? (
               <div className="text-center py-12 bg-gray-50 rounded-xl border border-dashed border-gray-300">
                 <MessageSquare className="w-10 h-10 text-gray-300 mx-auto mb-2" />
-                <p className="text-sm font-semibold text-gray-600">Chưa có phản hồi hoặc báo lỗi nào.</p>
+                <p className="text-sm font-semibold text-gray-600">Chưa có tin nhắn.</p>
               </div>
             ) : (
               paginatedFeedbacks.map((fb) => (
