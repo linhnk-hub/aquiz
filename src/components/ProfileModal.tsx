@@ -56,7 +56,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           >
             <X className="w-5 h-5" />
           </button>
-          <h2 className="text-xl font-black pt-2">Thông tin tài khoản cá nhân</h2>
+          <h2 className="text-xl font-black pt-2">Thông tin tài khoản</h2>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">

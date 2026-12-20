@@ -1,11 +1,25 @@
-import React, { useState } from 'react';
-import { User } from '../types';
-import { User as UserIcon, LogOut, MessageSquare, Menu, X } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { User, AqSkin } from '../types';
+import {
+  User as UserIcon,
+  LogOut,
+  MessageSquare,
+  Menu,
+  X,
+  ChevronDown,
+  Palette,
+  Check,
+} from 'lucide-react';
+import { DEFAULT_SKIN, DEFAULT_SKIN_ID, DEFAULT_SKIN_TOKENS } from '../utils/skinHelper';
 
 interface NavbarProps {
   currentUser: User | null;
   activeTab: 'home' | 'periods' | 'admin' | 'history';
   setActiveTab: (tab: 'home' | 'periods' | 'admin' | 'history') => void;
+  skins?: AqSkin[];
+  systemSkinId?: string;
+  userSelectedSkinId?: string;
+  onSelectSkin?: (skinId: string | null) => void;
   onOpenAuth: () => void;
   onOpenProfile: () => void;
   onOpenFeedback: () => void;
@@ -16,16 +30,49 @@ export const Navbar: React.FC<NavbarProps> = ({
   currentUser,
   activeTab,
   setActiveTab,
+  skins = [],
+  systemSkinId = DEFAULT_SKIN_ID,
+  userSelectedSkinId = '',
+  onSelectSkin,
   onOpenAuth,
   onOpenProfile,
   onOpenFeedback,
   onLogout,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [skinSubmenuOpen, setSkinSubmenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const allSkins: AqSkin[] = [DEFAULT_SKIN, ...skins.filter((s) => s.id !== DEFAULT_SKIN_ID)];
+
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false);
+        setSkinSubmenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setUserMenuOpen(false);
+        setSkinSubmenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [userMenuOpen]);
 
   const handleSelectTab = (tab: 'home' | 'periods' | 'admin' | 'history') => {
     setActiveTab(tab);
     setMobileMenuOpen(false);
+    setUserMenuOpen(false);
+    setSkinSubmenuOpen(false);
   };
 
   return (
@@ -48,9 +95,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 alt="AQuiz Logo" 
                 className="aq-logo-img w-7 h-7 object-cover shrink-0" 
               />
-              <div className="aq-logo-text text-[34px] font-black tracking-tight text-[#b22222] leading-none flex items-center h-7">
-                Quiz
-              </div>
             </div>
 
           {/* Desktop Navigation Links */}
@@ -109,7 +153,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Mobile 3-bar Menu Button */}
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              onClick={() => {
+                setMobileMenuOpen((prev) => !prev);
+                setUserMenuOpen(false);
+                setSkinSubmenuOpen(false);
+              }}
               aria-label="Mở menu điều hướng"
               aria-expanded={mobileMenuOpen}
               className="aq-nav-mobile-toggle md:hidden h-9 w-9 flex items-center justify-center rounded-lg text-gray-700 hover:bg-red-50 hover:text-[#b22222] border border-gray-200 transition-colors"
@@ -118,12 +166,22 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
 
             {currentUser ? (
-              <div className="aq-nav-divider flex items-center space-x-2 sm:space-x-3 border-l pl-2.5 sm:pl-3 border-gray-200">
-                <div className="text-right shrink-0">
-                  <div
-                    className="aq-nav-username text-xs sm:text-sm font-bold text-gray-800 cursor-pointer hover:underline leading-tight transition-colors"
-                    onClick={onOpenProfile}
-                  >
+              <div ref={userMenuRef} className="relative flex items-center">
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={userMenuOpen}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setUserMenuOpen((prev) => {
+                      const next = !prev;
+                      if (!next) setSkinSubmenuOpen(false);
+                      return next;
+                    });
+                  }}
+                  className="aq-nav-username flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-gray-800 hover:bg-gray-100 leading-tight transition-colors cursor-pointer"
+                >
+                  <span className="text-right">
                     <span className="sm:hidden block">
                       {(() => {
                         const rawName = (currentUser.fullName || '').trim();
@@ -179,28 +237,160 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <span className="hidden sm:inline whitespace-nowrap">
                       {currentUser.fullName}
                     </span>
-                  </div>
-                </div>
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-gray-500 shrink-0 transition-transform ${
+                      userMenuOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
 
-                <div className="flex space-x-0.5 sm:space-x-1">
-                  <button
-                    onClick={onOpenFeedback}
-                    title="Liên hệ"
-                    className="aq-nav-icon-feedback p-1.5 sm:p-2 text-gray-500 hover:text-[#006837] hover:bg-emerald-50 rounded-lg transition-colors"
+                {userMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-full mt-2 w-60 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-xl border border-gray-200 py-1.5 z-50 animate-fadeIn"
                   >
-                    <MessageSquare className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      onLogout();
-                    }}
-                    title="Đăng xuất"
-                    className="aq-nav-icon-logout p-1.5 sm:p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                  >
-                    <LogOut className="w-4 h-4" />
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        setSkinSubmenuOpen(false);
+                        onOpenProfile();
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-xs sm:text-sm font-semibold text-gray-700 hover:bg-gray-100 flex items-center gap-2.5 transition-colors"
+                    >
+                      <UserIcon className="w-4 h-4 text-gray-500 shrink-0" />
+                      <span>Thông tin tài khoản</span>
+                    </button>
+
+                    <div>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        aria-expanded={skinSubmenuOpen}
+                        onClick={() => setSkinSubmenuOpen((prev) => !prev)}
+                        className="w-full px-3.5 py-2 text-left text-xs sm:text-sm font-semibold text-gray-700 hover:bg-gray-100 flex items-center justify-between gap-2 transition-colors"
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <Palette className="w-4 h-4 text-gray-500 shrink-0" />
+                          <span>Giao diện</span>
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-gray-400 shrink-0 transition-transform ${
+                            skinSubmenuOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {skinSubmenuOpen && (() => {
+                        const hasValidCustomSelection =
+                          Boolean(userSelectedSkinId) &&
+                          (userSelectedSkinId === DEFAULT_SKIN_ID ||
+                            skins.some((s) => s.id === userSelectedSkinId));
+                        const systemSkinObj =
+                          allSkins.find((s) => s.id === systemSkinId) || DEFAULT_SKIN;
+                        const systemPrimary =
+                          systemSkinObj.tokens?.primary || DEFAULT_SKIN_TOKENS.primary;
+                        return (
+                          <div className="mx-2 my-1 rounded-lg bg-gray-50 border border-gray-200 py-1 max-h-56 overflow-y-auto">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onSelectSkin?.(null);
+                                setSkinSubmenuOpen(false);
+                                setUserMenuOpen(false);
+                              }}
+                              className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between gap-2 border-b border-gray-200/70 mb-0.5 transition-colors ${
+                                !hasValidCustomSelection
+                                  ? 'bg-red-50 text-[#b22222] font-bold'
+                                  : 'text-gray-700 hover:bg-gray-100 font-medium'
+                              }`}
+                            >
+                              <span className="flex items-center gap-2 min-w-0">
+                                <span
+                                  aria-hidden="true"
+                                  className="w-2.5 h-2.5 rounded-full shrink-0 border border-black/10"
+                                  style={{ backgroundColor: systemPrimary }}
+                                />
+                                <span className="truncate">Theo hệ thống</span>
+                              </span>
+                              {!hasValidCustomSelection && (
+                                <Check className="w-3.5 h-3.5 text-[#006837] shrink-0" />
+                              )}
+                            </button>
+
+                            {allSkins.map((skin) => {
+                              const isSelected =
+                                hasValidCustomSelection && skin.id === userSelectedSkinId;
+                              const primaryColor =
+                                skin.tokens?.primary || DEFAULT_SKIN_TOKENS.primary;
+                              return (
+                                <button
+                                  key={skin.id}
+                                  type="button"
+                                  onClick={() => {
+                                    onSelectSkin?.(skin.id);
+                                    setSkinSubmenuOpen(false);
+                                    setUserMenuOpen(false);
+                                  }}
+                                  className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between gap-2 transition-colors ${
+                                    isSelected
+                                      ? 'bg-red-50 text-[#b22222] font-bold'
+                                      : 'text-gray-700 hover:bg-gray-100 font-medium'
+                                  }`}
+                                >
+                                  <span className="flex items-center gap-2 min-w-0">
+                                    <span
+                                      aria-hidden="true"
+                                      className="w-2.5 h-2.5 rounded-full shrink-0 border border-black/10"
+                                      style={{ backgroundColor: primaryColor }}
+                                    />
+                                    <span className="truncate">{skin.name}</span>
+                                  </span>
+                                  {isSelected && (
+                                    <Check className="w-3.5 h-3.5 text-[#006837] shrink-0" />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
+                    </div>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        setSkinSubmenuOpen(false);
+                        onOpenFeedback();
+                      }}
+                      className="aq-nav-icon-feedback w-full px-3.5 py-2 text-left text-xs sm:text-sm font-semibold text-gray-700 hover:text-[#006837] hover:bg-emerald-50 flex items-center gap-2.5 transition-colors"
+                    >
+                      <MessageSquare className="w-4 h-4 shrink-0" />
+                      <span>Liên hệ</span>
+                    </button>
+
+                    <div className="my-1 border-t border-gray-100" />
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        setUserMenuOpen(false);
+                        setSkinSubmenuOpen(false);
+                        onLogout();
+                      }}
+                      className="aq-nav-icon-logout w-full px-3.5 py-2 text-left text-xs sm:text-sm font-semibold text-gray-700 hover:text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors"
+                    >
+                      <LogOut className="w-4 h-4 shrink-0" />
+                      <span>Đăng xuất</span>
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <button

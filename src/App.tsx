@@ -39,7 +39,9 @@ import {
   getDoc,
   getDocs,
   setDoc,
+  updateDoc,
   deleteDoc,
+  deleteField,
   onSnapshot,
   writeBatch,
   increment,
@@ -301,16 +303,22 @@ function AppContent() {
   });
   const [skinSyncLocalOnly, setSkinSyncLocalOnly] = useState(false);
 
-  // Apply active skin CSS variables immediately whenever skins/activeSkinId change
+  const userSelectedSkinId = (currentUser?.selectedSkinId || '').trim();
+  const isUserSelectedSkinValid =
+    Boolean(userSelectedSkinId) &&
+    (userSelectedSkinId === DEFAULT_SKIN_ID || skins.some((s) => s.id === userSelectedSkinId));
+  const effectiveSkinId = isUserSelectedSkinValid ? userSelectedSkinId : activeSkinId;
+
+  // Apply effective skin CSS variables immediately (user personal choice overrides global system skin)
   useEffect(() => {
     const chosen =
-      activeSkinId === DEFAULT_SKIN_ID
+      effectiveSkinId === DEFAULT_SKIN_ID
         ? DEFAULT_SKIN
-        : skins.find((s) => s.id === activeSkinId) || DEFAULT_SKIN;
+        : skins.find((s) => s.id === effectiveSkinId) || DEFAULT_SKIN;
     applySkinToDocument(chosen);
     safeSetStorageJson('aquiz_skins', skins);
     safeSetStorageItem('aquiz_active_skin_id', activeSkinId);
-  }, [skins, activeSkinId]);
+  }, [skins, activeSkinId, effectiveSkinId]);
 
   // Seed initial data once (only if never seeded before and collections are empty) + subscribe in real-time
   useEffect(() => {
@@ -1034,6 +1042,49 @@ function AppContent() {
     }
   };
 
+  const handleSelectUserSkin = async (skinId: string | null) => {
+    if (!currentUser) return;
+    if (!skinId) {
+      const { selectedSkinId: _removed, ...rest } = currentUser;
+      const updatedUser: User = { ...rest };
+      setCurrentUser(updatedUser);
+      setUsers((prev) =>
+        prev.map((u) => {
+          if (u.id !== currentUser.id) return u;
+          const { selectedSkinId: _uRemoved, ...uRest } = u;
+          return { ...uRest };
+        })
+      );
+      try {
+        await updateDoc(doc(db, 'users', currentUser.id), {
+          selectedSkinId: deleteField(),
+        });
+        setCloudSyncError(null);
+      } catch (err) {
+        logAndFlagWriteError(err, OperationType.UPDATE, `users/${currentUser.id}`);
+      }
+      return;
+    }
+
+    const targetId =
+      skinId === DEFAULT_SKIN_ID || skins.some((s) => s.id === skinId)
+        ? skinId
+        : DEFAULT_SKIN_ID;
+    const updatedUser: User = { ...currentUser, selectedSkinId: targetId };
+    setCurrentUser(updatedUser);
+    setUsers((prev) =>
+      prev.map((u) => (u.id === currentUser.id ? { ...u, selectedSkinId: targetId } : u))
+    );
+    try {
+      await updateDoc(doc(db, 'users', currentUser.id), {
+        selectedSkinId: targetId,
+      });
+      setCloudSyncError(null);
+    } catch (err) {
+      logAndFlagWriteError(err, OperationType.UPDATE, `users/${currentUser.id}`);
+    }
+  };
+
   const handleUpdateSkins = async (nextSkins: AqSkin[], nextActiveId: string): Promise<boolean> => {
     const cleanSkins = nextSkins.map(normalizeSkin).filter((s): s is AqSkin => Boolean(s));
     const safeActiveId = nextActiveId || DEFAULT_SKIN_ID;
@@ -1435,6 +1486,10 @@ function AppContent() {
             }
           }
         }}
+        skins={skins}
+        systemSkinId={activeSkinId}
+        userSelectedSkinId={userSelectedSkinId}
+        onSelectSkin={handleSelectUserSkin}
         onOpenAuth={() => setIsAuthOpen(true)}
         onOpenProfile={() => setIsProfileOpen(true)}
         onOpenFeedback={() => setIsFeedbackOpen(true)}

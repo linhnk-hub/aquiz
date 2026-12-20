@@ -5,6 +5,7 @@ export interface User {
   phone?: string;
   branch: string;
   role: 'admin' | 'user';
+  selectedSkinId?: string;
   createdAt: string;
 }
 

@@ -121,6 +121,13 @@
           "description": "Access role within AQuiz.",
           "enum": ["admin", "user"]
         },
+        "selectedSkinId": {
+          "type": "string",
+          "description": "Optional personal skin ID selected by the user; when omitted the user follows the global system skin.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
         "createdAt": {
           "type": "string",
           "description": "Account creation date string.",

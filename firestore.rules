@@ -53,7 +53,7 @@ service cloud.firestore {
 
     function isValidUser(data, userId) {
       return data.keys().hasAll(['id', 'email', 'fullName', 'branch', 'role', 'createdAt'])
-        && data.keys().hasOnly(['id', 'email', 'fullName', 'phone', 'branch', 'role', 'createdAt'])
+        && data.keys().hasOnly(['id', 'email', 'fullName', 'phone', 'branch', 'role', 'selectedSkinId', 'createdAt'])
         && data.id == userId
         && isValidId(data.id)
         && isAgribankEmail(data.email)
@@ -61,6 +61,7 @@ service cloud.firestore {
         && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
         && data.branch is string && data.branch.size() <= 200
         && data.role in ['admin', 'user']
+        && (!('selectedSkinId' in data) || (data.selectedSkinId is string && data.selectedSkinId.size() >= 1 && data.selectedSkinId.size() <= 128 && data.selectedSkinId.matches('^[a-zA-Z0-9_\\-]+$')))
         && (!isRootAdminEmail(data.email) || data.role == 'admin')
         && (userId != 'usr_admin' || (isRootAdminEmail(data.email) && data.role == 'admin'))
         && data.createdAt is string && data.createdAt.size() >= 4 && data.createdAt.size() <= 64;
@@ -275,7 +276,7 @@ service cloud.firestore {
         && incoming().email == existing().email
         && incoming().createdAt == existing().createdAt
         && (!isRootAdminEmail(existing().email) || incoming().role == 'admin')
-        && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'branch', 'role']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'branch', 'role', 'selectedSkinId']);
       allow delete: if isValidId(userId) && !isRootAdminEmail(existing().email);
     }
 
