@@ -157,19 +157,11 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
           )}
           <button
             type="button"
-            onClick={() => handleExportSkin(activeSkin, 'skin.aq')}
-            className="bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 font-bold px-3.5 py-2 rounded-xl text-xs shadow-sm flex items-center gap-1.5 transition-colors"
-          >
-            <Download className="w-4 h-4 text-[#b22222]" />
-            <span>Tải skin.aq hiện tại</span>
-          </button>
-          <button
-            type="button"
             onClick={() => fileInputRef.current?.click()}
             className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center gap-1.5 transition-colors"
           >
             <Upload className="w-4 h-4" />
-            <span>Nhập file .aq</span>
+            <span>Upload file .aq</span>
           </button>
           <input
             ref={fileInputRef}
@@ -271,7 +263,7 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
                 </div>
 
                 {skin.description && (
-                  <p className="text-xs text-gray-600 line-clamp-2">{skin.description}</p>
+                  <p className="text-xs text-gray-600 line-clamp-4">{skin.description}</p>
                 )}
 
                 <div className="flex flex-wrap gap-1.5 text-[11px] text-gray-500">
