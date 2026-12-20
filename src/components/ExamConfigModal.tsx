@@ -160,7 +160,7 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
                   onChange={(e) => setShowCorrectOnSelect(e.target.checked)}
                   className="rounded text-[#b22222] focus:ring-[#b22222] w-4 h-4"
                 />
-                <span>Đổi màu xanh nếu chọn đúng đáp án</span>
+                <span>Đổi màu nếu chọn đúng đáp án</span>
               </label>
             </div>
           </div>

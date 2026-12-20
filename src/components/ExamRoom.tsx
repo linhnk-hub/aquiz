@@ -81,6 +81,18 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
 
   const isMockExam = exam.id.startsWith('mock_');
 
+  // Always start at the top of the exam page so mobile browsers don't keep the Home page scroll offset
+  useEffect(() => {
+    const scrollTopNow = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+    scrollTopNow();
+    const rafId = window.requestAnimationFrame(scrollTopNow);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [exam.id]);
+
   const buildDraftPayload = (): ExamDraft => {
     const elapsedSeconds = Math.max(0, Math.floor((Date.now() - startTimeRef.current) / 1000));
     return {
