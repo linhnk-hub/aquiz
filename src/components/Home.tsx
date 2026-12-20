@@ -135,14 +135,18 @@ export const Home: React.FC<HomeProps> = ({
         const visibleMockExamConfigs = mockExamConfigs.filter((cfg) => !cfg.isHidden);
         if (visibleMockExamConfigs.length === 0) return null;
         return (
-          <div className="aq-mock-section bg-gradient-to-br from-red-50 to-emerald-50 rounded-2xl p-6 md:p-8 border border-red-200 shadow-sm space-y-6">
-            <div className="flex justify-between items-center">
-              <div>
-                <span className="aq-mock-badge bg-[#b22222] text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">THI THỬ</span>
+          <div className="aq-mock-section relative overflow-hidden bg-gradient-to-br from-red-50 to-emerald-50 rounded-2xl border border-red-200 shadow-sm pb-6 md:pb-8 space-y-5">
+            <div className="flex justify-start">
+              <div className="aq-mock-badge-wrap relative w-[120px] h-9 pl-2 pr-6 flex items-center justify-center text-white text-base font-black uppercase tracking-wide whitespace-nowrap select-none">
+                <span
+                  aria-hidden="true"
+                  className="aq-mock-badge absolute inset-y-0 -left-6 right-3 bg-[#b22222] rounded-br-2xl -skew-x-[32deg]"
+                />
+                <span className="relative z-10">THI THỬ</span>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 px-6 md:px-8">
               {visibleMockExamConfigs.map((cfg) => {
               const periodLabel = cfg.periodTitle || examPeriods.find((p) => p.id === cfg.periodId)?.title || '';
               const specIds = getMockSpecializedExamIds(cfg);
@@ -152,7 +156,7 @@ export const Home: React.FC<HomeProps> = ({
                   ? (firstGroup.specializedQuestions || 0) + (firstGroup.generalQuestions || 0)
                   : (cfg.structureBreakdown?.specializedQuestions || 75) + (cfg.structureBreakdown?.generalQuestions || 25);
               return (
-                <div key={cfg.id} className="bg-white rounded-2xl p-6 shadow-sm border border-red-100 flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow">
+                <div key={cfg.id} className="aq-mock-card group bg-white hover:bg-red-50/50 rounded-2xl p-6 shadow-sm hover:shadow-md border border-red-100 hover:border-red-300 flex flex-col justify-between space-y-4 transition-all">
                   <div className="space-y-3">
                     {periodLabel && (
                       <div className="mb-2">
@@ -161,7 +165,7 @@ export const Home: React.FC<HomeProps> = ({
                         </span>
                       </div>
                     )}
-                    <h3 className="text-base font-black text-gray-900">{cfg.title || `Thi thử: ${(cfg.targetAudience || '').replace(/^[+\-]\s*/, '')}`}</h3>
+                    <h3 className="text-base font-black text-gray-900 group-hover:text-[#b22222] transition-colors">{cfg.title || `Thi thử: ${(cfg.targetAudience || '').replace(/^[+\-]\s*/, '')}`}</h3>
                     <div className="bg-gray-50 p-3.5 rounded-xl text-xs space-y-2 text-gray-700">
                       <p>• Số lượng câu hỏi: <b>{totalQ}</b></p>
                       <p>• Thời gian làm bài: <b>{cfg.timeLimitMinutes || 45} phút</b></p>
