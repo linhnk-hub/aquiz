@@ -134,8 +134,8 @@ html[data-aq-skin-active="1"] .aq-logo-wrap:hover {
 }
 
 html[data-aq-skin-active="1"] .aq-logo-img {
-  width: var(--aq-logo-icon-size, 28px);
-  height: var(--aq-logo-icon-size, 28px);
+  width: auto;
+  height: 40px;
   filter: var(--aq-logo-icon-filter, none);
 }
 

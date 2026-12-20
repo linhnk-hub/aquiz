@@ -93,8 +93,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <img
               src="/aquiz_logo.png"
               alt="AQuiz Logo"
-              className="aq-logo-img block h-12 sm:h-13 w-auto max-w-[260px] object-contain"
-              style={{ height: '40px', width: 'auto', maxWidth: '260px' }}
+              className="aq-logo-img block h-10 w-auto max-w-[260px] object-contain"
             />
           </div>
 
@@ -161,7 +160,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }}
               aria-label="Mở menu điều hướng"
               aria-expanded={mobileMenuOpen}
-              className="aq-nav-mobile-toggle md:hidden h-9 w-9 flex items-center justify-center rounded-lg text-gray-700 hover:bg-red-50 hover:text-[#b22222] border border-gray-200 transition-colors"
+              className="aq-nav-mobile-toggle md:hidden h-10 w-10 flex items-center justify-center rounded-lg text-gray-700 hover:bg-red-50 hover:text-[#b22222] border border-gray-200 transition-colors"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -180,7 +179,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       return next;
                     });
                   }}
-                  className="aq-nav-username flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-gray-800 hover:bg-gray-100 leading-tight transition-colors cursor-pointer"
+                  className="aq-nav-username flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-gray-800 leading-tight transition-colors cursor-pointer"
                 >
                   <span className="text-right">
                     <span className="sm:hidden block">
@@ -262,7 +261,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       className="w-full px-3.5 py-2 text-left text-xs sm:text-sm font-semibold text-gray-700 hover:bg-gray-100 flex items-center gap-2.5 transition-colors"
                     >
                       <UserIcon className="w-4 h-4 text-gray-500 shrink-0" />
-                      <span>Thông tin tài khoản</span>
+                      <span>Tài khoản</span>
                     </button>
 
                     <div>

@@ -246,7 +246,7 @@ export const DEFAULT_SKIN_TOKENS: Record<string, string> = SKIN_FIELDS.reduce<Re
 
 export const DEFAULT_SKIN: AqSkin = {
   id: DEFAULT_SKIN_ID,
-  name: 'AQuiz Mặc định (Agribank Đỏ - Xanh)',
+  name: 'Mặc định',
   author: 'AQuiz',
   version: '1.2.0',
   description:
