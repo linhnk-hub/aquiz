@@ -2471,9 +2471,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
                 <h2 className="text-lg font-black text-gray-900">Ảnh QR Donate</h2>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Ảnh tải lên sẽ hiển thị trong mục Donate của khung Liên hệ.
-                </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
