@@ -88,7 +88,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') handleSelectTab('home');
             }}
-            className="aq-logo-wrap flex h-14 items-center pr-2 bg-transparent border-0 cursor-pointer select-none transition-opacity hover:opacity-90 shrink-0"
+            className="aq-logo-wrap flex h-10 items-center pr-2 bg-transparent border-0 cursor-pointer select-none transition-opacity hover:opacity-90 shrink-0"
           >
             <img
               src="/aquiz_logo.png"
@@ -395,10 +395,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             ) : (
               <button
                 onClick={onOpenAuth}
-                className="aq-nav-auth-btn h-9 bg-[#b22222] hover:bg-[#991b1b] text-white px-3.5 sm:px-5 rounded-lg text-xs sm:text-sm font-bold shadow-md transition-all flex items-center space-x-1.5 sm:space-x-2"
+                className="aq-nav-auth-btn h-10 whitespace-nowrap bg-[#b22222] hover:bg-[#991b1b] text-white px-3.5 sm:px-5 rounded-lg text-xs sm:text-sm font-bold shadow-md transition-all flex items-center justify-center space-x-1.5 sm:space-x-2 shrink-0"
               >
                 <UserIcon className="w-4 h-4" />
-                <span>Đăng nhập / Đăng ký</span>
+                <span>Đăng nhập</span>
               </button>
             )}
           </div>
