@@ -1527,7 +1527,7 @@ function AppContent() {
   const handleDeleteFeedback = async (feedbackId: string) => {
     const confirmed = await showConfirm({
       title: 'Xác nhận xóa góp ý',
-      message: 'Bạn có chắc chắn muốn xóa góp ý/báo lỗi này?',
+      message: 'Bạn có chắc chắn muốn xóa tin nhắn này?',
       confirmLabel: 'Xóa',
       tone: 'danger',
     });

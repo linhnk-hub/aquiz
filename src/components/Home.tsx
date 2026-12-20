@@ -225,7 +225,7 @@ export const Home: React.FC<HomeProps> = ({
               >
                 {sortedExamPeriods.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.title} ({p.year})
+                    {p.title}
                   </option>
                 ))}
               </select>
