@@ -1351,7 +1351,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <MessageSquare className="w-4 h-4" />
-          <span>Liên hệ</span>
+          <span>Tin nhắn</span>
           {unreadFeedbackCount > 0 && (
             <span
               className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none tabular-nums"
