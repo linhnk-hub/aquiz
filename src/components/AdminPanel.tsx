@@ -1422,7 +1422,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div>
             <div className="flex justify-between items-center mb-4">
               <h3 className="font-bold text-gray-800 text-sm">
-                Danh sách câu hỏi: <b className="text-[#b22222]">{currentPeriod?.title}</b>{' '}
+                Danh sách câu hỏi: <br /><b className="text-[#b22222]">{currentPeriod?.title}</b>{' '}
                 {exams.find((e) => e.id === effectiveExamId) && (
                   <>— <b className="text-[#006837]">{exams.find((e) => e.id === effectiveExamId)?.title}</b>{' '}</>
                 )}
@@ -1477,7 +1477,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <div key={q.id} className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
                       <div className="flex justify-between items-start gap-2">
                         <div className="flex items-center flex-wrap gap-2">
-                          <span className="text-xs font-bold text-[#b22222]">Câu {idx + 1} (STT: {q.stt || idx + 1})</span>
+                          <span className="text-xs font-bold text-[#b22222]">Câu {idx + 1} (STT file: {q.stt || idx + 1})</span>
                           {nonEmptyOpts.length < 4 && (
                             <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
                               {nonEmptyOpts.length} đáp án
@@ -1518,7 +1518,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         ))}
                       </div>
                       <div className="text-xs text-gray-500 bg-gray-50 p-2.5 rounded-lg border border-gray-200">
-                        <b>Trích dẫn nguồn / Giải thích:</b> {q.explanation || 'Chưa có trích dẫn.'}
+                        <b>Trích dẫn nguồn:</b> {q.explanation || 'Chưa có trích dẫn.'}
                       </div>
                     </div>
                   );
