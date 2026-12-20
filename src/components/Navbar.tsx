@@ -93,7 +93,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <img 
               src="/aquiz_logo.png" 
               alt="AQuiz Logo" 
-              className="aq-logo-img h-7 w-auto object-contain shrink-0" 
+              className="aq-logo-img h-9 w-auto max-w-[160px] object-contain shrink-0" 
             />
             </div>
 
