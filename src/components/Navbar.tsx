@@ -90,11 +90,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               }}
               className="aq-logo-wrap flex items-center gap-0.5 cursor-pointer select-none transition-opacity"
             >
-              <img 
-                src="/aquiz_logo.png" 
-                alt="AQuiz Logo" 
-                className="aq-logo-img w-7 h-7 object-cover shrink-0" 
-              />
+            <img 
+              src="/aquiz_logo.png" 
+              alt="AQuiz Logo" 
+              className="aq-logo-img h-7 w-auto object-contain shrink-0" 
+            />
             </div>
 
           {/* Desktop Navigation Links */}
