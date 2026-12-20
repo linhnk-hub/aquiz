@@ -100,14 +100,14 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
       <div className="bg-white rounded-2xl shadow-2xl border border-red-100 max-w-lg w-full overflow-hidden max-h-[92vh] overflow-y-auto">
-        <div className="bg-gradient-to-r from-[#8b0000] via-[#b22222] to-[#991b1b] p-6 text-white flex justify-between items-center relative">
+        <div className="aq-modal-header bg-gradient-to-r from-[#8b0000] via-[#b22222] to-[#991b1b] p-6 text-white flex justify-between items-center relative">
           <div className="space-y-1">
-            <span className="bg-white/20 px-2.5 py-0.5 rounded text-xs font-bold tracking-wider">{periodLabel}</span>
+            <span className="aq-modal-header-badge bg-white/20 px-2.5 py-0.5 rounded text-xs font-bold tracking-wider">{periodLabel}</span>
             <h2 className="text-lg font-black">Nghiệp vụ: {exam.title}</h2>
           </div>
           <button
             onClick={onClose}
-            className="text-white/80 hover:text-white bg-black/10 hover:bg-black/20 p-1.5 rounded-full transition-colors"
+            className="aq-modal-close-btn text-white/80 hover:text-white bg-black/10 hover:bg-black/20 p-1.5 rounded-full transition-colors"
           >
             <X className="w-5 h-5" />
           </button>

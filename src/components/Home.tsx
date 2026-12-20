@@ -245,13 +245,13 @@ export const Home: React.FC<HomeProps> = ({
                   <div className="p-6 pb-3 flex-1 flex flex-col gap-3">
                     {linkedPeriod && (
                       <div className="flex justify-between items-start">
-                        <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
+                        <span className="aq-subject-badge bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
                           {linkedPeriod.title}
                         </span>
                       </div>
                     )}
 
-                    <h3 className="text-base font-black text-gray-900 group-hover:text-[#b22222] transition-colors line-clamp-2">
+                    <h3 className="aq-subject-title text-base font-black text-gray-900 group-hover:text-[#b22222] transition-colors line-clamp-2">
                       {exam.title}
                     </h3>
 
@@ -263,10 +263,10 @@ export const Home: React.FC<HomeProps> = ({
                   </div>
 
                   <div className="flex justify-end mt-auto pt-1">
-                    <div className="relative pl-10 pr-6 py-2 text-white text-xs font-bold whitespace-nowrap select-none">
+                    <div className="aq-subject-ribbon relative pl-10 pr-6 py-2 text-white text-xs font-bold whitespace-nowrap select-none">
                       <span
                         aria-hidden="true"
-                        className="absolute inset-y-0 -right-6 left-3 bg-[#b22222] group-hover:brightness-90 rounded-tl-2xl -skew-x-[32deg] transition-all"
+                        className="aq-subject-ribbon-bg absolute inset-y-0 -right-6 left-3 bg-[#b22222] group-hover:brightness-90 rounded-tl-2xl -skew-x-[32deg] transition-all"
                       />
                       <span className="relative z-10">{qCount} câu</span>
                     </div>
@@ -291,9 +291,9 @@ export const Home: React.FC<HomeProps> = ({
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
             <div className="bg-white rounded-2xl shadow-2xl border border-red-100 max-w-lg w-full overflow-hidden max-h-[92vh] overflow-y-auto">
-              <div className="bg-gradient-to-r from-[#8b0000] via-[#b22222] to-[#991b1b] p-6 text-white flex justify-between items-center relative">
+              <div className="aq-modal-header bg-gradient-to-r from-[#8b0000] via-[#b22222] to-[#991b1b] p-6 text-white flex justify-between items-center relative">
                 <div className="space-y-1">
-                  <span className="bg-white/20 px-2.5 py-0.5 rounded text-xs font-bold tracking-wider">
+                  <span className="aq-modal-header-badge bg-white/20 px-2.5 py-0.5 rounded text-xs font-bold tracking-wider">
                     {modalPeriodLabel}
                   </span>
                   <h2 className="text-lg font-black">Đối tượng: {mockTitle}</h2>
@@ -301,7 +301,7 @@ export const Home: React.FC<HomeProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedMockConfigForTest(null)}
-                  className="text-white/80 hover:text-white bg-black/10 hover:bg-black/20 p-1.5 rounded-full transition-colors"
+                  className="aq-modal-close-btn text-white/80 hover:text-white bg-black/10 hover:bg-black/20 p-1.5 rounded-full transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>

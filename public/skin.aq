@@ -1,17 +1,20 @@
-﻿# ============================================================
+# ============================================================
 # FILE GIAO DIEN AQUIZ (.aq) - MO & CHINH SUA BANG NOTEPAD
 # ============================================================
 # Bao gom day du: bang mau, topmenu, icon topmenu, hieu ung
-# re chuot (hover), banner, khung thi thu, logo, font, bo goc.
+# re chuot (hover), banner, khung thi thu, the nghiep vu &
+# nhan goc so cau hoi, hop thoai, thanh cuon, logo, font, bo goc.
 # Luu file voi ma hoa UTF-8 khi chinh sua bang Notepad.
+# Meo: Xoa hoac them dau # truoc mot dong tuy chon neu muon
+# he thong tu dong dong bo mau theo mau chinh (primary).
 # ============================================================
 
 [thong_tin]
 id = default_aquiz
 name = AQuiz Mặc định (Agribank Đỏ - Xanh)
 author = AQuiz
-version = 1.1.0
-description = Giao diện mặc định hiện tại của hệ thống AQuiz bao gồm đầy đủ màu sắc, topmenu, icon và hiệu ứng rê chuột.
+version = 1.2.0
+description = Giao diện mặc định hiện tại của hệ thống AQuiz bao gồm đầy đủ màu sắc, topmenu, icon, hiệu ứng rê chuột, thẻ nghiệp vụ có nhãn góc số câu hỏi, đầu hộp thoại và thanh cuộn trang.
 
 [mau_thuong_hieu]
 # Màu thương hiệu chính (mặc định: Đỏ Agribank)
@@ -204,6 +207,70 @@ mock_border = #fecaca
 mock_badge_bg = #b22222
 # Chữ nhãn THI THỬ
 mock_badge_text = #ffffff
+
+[the_nghiep_vu]
+# Thẻ môn nghiệp vụ & nhãn góc số câu hỏi
+# Áp dụng cho nền thẻ, viền, nhãn đợt ôn, tiêu đề môn và nhãn chéo góc dưới bên phải trong Danh sách nghiệp vụ.
+# Nền thẻ môn nghiệp vụ
+subject_card_bg = #ffffff
+# Viền thẻ môn nghiệp vụ
+subject_card_border = #fee2e2
+# Nền nhãn đợt ôn trên thẻ
+subject_badge_bg = #fef2f2
+# Màu chữ nhãn đợt ôn trên thẻ
+subject_badge_text = #b22222
+# Viền nhãn đợt ôn trên thẻ
+subject_badge_border = #fecaca
+# Màu tiêu đề môn nghiệp vụ
+subject_title_color = #111827
+# Màu tiêu đề môn khi rê chuột
+subject_title_hover_color = #b22222
+# Nền nhãn góc số câu hỏi
+subject_ribbon_bg = #b22222
+# Nền nhãn góc số câu hỏi khi rê chuột
+subject_ribbon_hover_bg = #991b1b
+# Màu chữ nhãn góc số câu hỏi
+subject_ribbon_text = #ffffff
+# Bo góc trên bên trái nhãn số câu hỏi
+subject_ribbon_radius = 16px
+
+[hop_thoai]
+# Hộp thoại vào ôn tập & thi thử
+# Áp dụng cho phần đầu chuyển sắc, nhãn tiêu đề và nút đóng của bảng vào ôn tập và bảng vào thi thử.
+# Màu bắt đầu nền tiêu đề hộp thoại
+modal_header_start = #8b0000
+# Màu giữa nền tiêu đề hộp thoại
+modal_header_mid = #b22222
+# Màu kết thúc nền tiêu đề hộp thoại
+modal_header_end = #991b1b
+# Màu chữ tiêu đề hộp thoại
+modal_header_text = #ffffff
+# Nền nhãn kỳ thi trong đầu hộp thoại
+modal_header_badge_bg = rgba(255, 255, 255, 0.2)
+# Màu chữ nhãn kỳ thi trong đầu hộp thoại
+modal_header_badge_text = #ffffff
+# Nền nút đóng (X) hộp thoại
+modal_close_bg = rgba(0, 0, 0, 0.1)
+# Nền nút đóng (X) khi rê chuột
+modal_close_hover_bg = rgba(0, 0, 0, 0.2)
+# Màu biểu tượng đóng (X)
+modal_close_color = #ffffff
+
+[thanh_cuon]
+# Thanh cuộn trang (Scrollbar)
+# Áp dụng cho độ rộng, độ bo tròn, nền rãnh và màu thanh kéo khi bình thường, rê chuột và nhấn giữ.
+# Độ dày thanh cuộn
+scrollbar_width = 8px
+# Độ bo tròn thanh cuộn
+scrollbar_radius = 9999px
+# Màu nền rãnh cuộn
+scrollbar_track_bg = #f3f4f6
+# Màu thanh kéo cuộn
+scrollbar_thumb_bg = #c79ca0
+# Màu thanh kéo khi rê chuột
+scrollbar_thumb_hover_bg = #b22222
+# Màu thanh kéo khi nhấn giữ
+scrollbar_thumb_active_bg = #991b1b
 
 [trang_thai]
 # Màu cảnh báo & thông báo

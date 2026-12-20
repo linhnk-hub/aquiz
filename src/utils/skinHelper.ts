@@ -59,6 +59,21 @@ export const SKIN_SECTIONS: SkinSectionMeta[] = [
     description: 'Áp dụng cho nền chuyển sắc, đường viền và nhãn THI THỬ.',
   },
   {
+    id: 'the_nghiep_vu',
+    title: 'Thẻ môn nghiệp vụ & nhãn góc số câu hỏi',
+    description: 'Áp dụng cho nền thẻ, viền, nhãn đợt ôn, tiêu đề môn và nhãn chéo góc dưới bên phải trong Danh sách nghiệp vụ.',
+  },
+  {
+    id: 'hop_thoai',
+    title: 'Hộp thoại vào ôn tập & thi thử',
+    description: 'Áp dụng cho phần đầu chuyển sắc, nhãn tiêu đề và nút đóng của bảng vào ôn tập và bảng vào thi thử.',
+  },
+  {
+    id: 'thanh_cuon',
+    title: 'Thanh cuộn trang (Scrollbar)',
+    description: 'Áp dụng cho độ rộng, độ bo tròn, nền rãnh và màu thanh kéo khi bình thường, rê chuột và nhấn giữ.',
+  },
+  {
     id: 'trang_thai',
     title: 'Màu cảnh báo & thông báo',
     description: 'Áp dụng cho câu hỏi đánh dấu xem lại, cảnh báo bài làm chưa hoàn thành và thông báo lỗi.',
@@ -172,6 +187,38 @@ export const SKIN_FIELDS: SkinFieldMeta[] = [
   { key: 'mock_badge_bg', section: 'khung_thi_thu', label: 'Nền nhãn THI THỬ', cssVar: '--aq-mock-badge-bg', kind: 'color', defaultValue: '#b22222' },
   { key: 'mock_badge_text', section: 'khung_thi_thu', label: 'Chữ nhãn THI THỬ', cssVar: '--aq-mock-badge-text', kind: 'color', defaultValue: '#ffffff' },
 
+  // Thẻ môn nghiệp vụ & nhãn góc số câu hỏi
+  { key: 'subject_card_bg', section: 'the_nghiep_vu', label: 'Nền thẻ môn nghiệp vụ', cssVar: '--aq-subject-card-bg', kind: 'color', defaultValue: '#ffffff' },
+  { key: 'subject_card_border', section: 'the_nghiep_vu', label: 'Viền thẻ môn nghiệp vụ', cssVar: '--aq-subject-card-border', kind: 'color', defaultValue: '#fee2e2' },
+  { key: 'subject_badge_bg', section: 'the_nghiep_vu', label: 'Nền nhãn đợt ôn trên thẻ', cssVar: '--aq-subject-badge-bg', kind: 'color', defaultValue: '#fef2f2' },
+  { key: 'subject_badge_text', section: 'the_nghiep_vu', label: 'Màu chữ nhãn đợt ôn trên thẻ', cssVar: '--aq-subject-badge-text', kind: 'color', defaultValue: '#b22222' },
+  { key: 'subject_badge_border', section: 'the_nghiep_vu', label: 'Viền nhãn đợt ôn trên thẻ', cssVar: '--aq-subject-badge-border', kind: 'color', defaultValue: '#fecaca' },
+  { key: 'subject_title_color', section: 'the_nghiep_vu', label: 'Màu tiêu đề môn nghiệp vụ', cssVar: '--aq-subject-title', kind: 'color', defaultValue: '#111827' },
+  { key: 'subject_title_hover_color', section: 'the_nghiep_vu', label: 'Màu tiêu đề môn khi rê chuột', cssVar: '--aq-subject-title-hover', kind: 'color', defaultValue: '#b22222' },
+  { key: 'subject_ribbon_bg', section: 'the_nghiep_vu', label: 'Nền nhãn góc số câu hỏi', cssVar: '--aq-subject-ribbon-bg', kind: 'color', defaultValue: '#b22222' },
+  { key: 'subject_ribbon_hover_bg', section: 'the_nghiep_vu', label: 'Nền nhãn góc số câu hỏi khi rê chuột', cssVar: '--aq-subject-ribbon-hover-bg', kind: 'color', defaultValue: '#991b1b' },
+  { key: 'subject_ribbon_text', section: 'the_nghiep_vu', label: 'Màu chữ nhãn góc số câu hỏi', cssVar: '--aq-subject-ribbon-text', kind: 'color', defaultValue: '#ffffff' },
+  { key: 'subject_ribbon_radius', section: 'the_nghiep_vu', label: 'Bo góc trên bên trái nhãn số câu hỏi', cssVar: '--aq-subject-ribbon-radius', kind: 'length', defaultValue: '16px' },
+
+  // Hộp thoại vào ôn tập & thi thử
+  { key: 'modal_header_start', section: 'hop_thoai', label: 'Màu bắt đầu nền tiêu đề hộp thoại', cssVar: '--aq-modal-header-start', kind: 'color', defaultValue: '#8b0000' },
+  { key: 'modal_header_mid', section: 'hop_thoai', label: 'Màu giữa nền tiêu đề hộp thoại', cssVar: '--aq-modal-header-mid', kind: 'color', defaultValue: '#b22222' },
+  { key: 'modal_header_end', section: 'hop_thoai', label: 'Màu kết thúc nền tiêu đề hộp thoại', cssVar: '--aq-modal-header-end', kind: 'color', defaultValue: '#991b1b' },
+  { key: 'modal_header_text', section: 'hop_thoai', label: 'Màu chữ tiêu đề hộp thoại', cssVar: '--aq-modal-header-text', kind: 'color', defaultValue: '#ffffff' },
+  { key: 'modal_header_badge_bg', section: 'hop_thoai', label: 'Nền nhãn kỳ thi trong đầu hộp thoại', cssVar: '--aq-modal-header-badge-bg', kind: 'color', defaultValue: 'rgba(255, 255, 255, 0.2)' },
+  { key: 'modal_header_badge_text', section: 'hop_thoai', label: 'Màu chữ nhãn kỳ thi trong đầu hộp thoại', cssVar: '--aq-modal-header-badge-text', kind: 'color', defaultValue: '#ffffff' },
+  { key: 'modal_close_bg', section: 'hop_thoai', label: 'Nền nút đóng (X) hộp thoại', cssVar: '--aq-modal-close-bg', kind: 'color', defaultValue: 'rgba(0, 0, 0, 0.1)' },
+  { key: 'modal_close_hover_bg', section: 'hop_thoai', label: 'Nền nút đóng (X) khi rê chuột', cssVar: '--aq-modal-close-hover-bg', kind: 'color', defaultValue: 'rgba(0, 0, 0, 0.2)' },
+  { key: 'modal_close_color', section: 'hop_thoai', label: 'Màu biểu tượng đóng (X)', cssVar: '--aq-modal-close-color', kind: 'color', defaultValue: '#ffffff' },
+
+  // Thanh cuộn trang (Scrollbar)
+  { key: 'scrollbar_width', section: 'thanh_cuon', label: 'Độ dày thanh cuộn', cssVar: '--aq-scrollbar-width', kind: 'length', defaultValue: '8px' },
+  { key: 'scrollbar_radius', section: 'thanh_cuon', label: 'Độ bo tròn thanh cuộn', cssVar: '--aq-scrollbar-radius', kind: 'length', defaultValue: '9999px' },
+  { key: 'scrollbar_track_bg', section: 'thanh_cuon', label: 'Màu nền rãnh cuộn', cssVar: '--aq-scrollbar-track-bg', kind: 'color', defaultValue: '#f3f4f6' },
+  { key: 'scrollbar_thumb_bg', section: 'thanh_cuon', label: 'Màu thanh kéo cuộn', cssVar: '--aq-scrollbar-thumb-bg', kind: 'color', defaultValue: '#c79ca0' },
+  { key: 'scrollbar_thumb_hover_bg', section: 'thanh_cuon', label: 'Màu thanh kéo khi rê chuột', cssVar: '--aq-scrollbar-thumb-hover-bg', kind: 'color', defaultValue: '#b22222' },
+  { key: 'scrollbar_thumb_active_bg', section: 'thanh_cuon', label: 'Màu thanh kéo khi nhấn giữ', cssVar: '--aq-scrollbar-thumb-active-bg', kind: 'color', defaultValue: '#991b1b' },
+
   // Trạng thái cảnh báo
   { key: 'warning_bg', section: 'trang_thai', label: 'Nền cảnh báo / đánh dấu', cssVar: '--aq-warning-bg', kind: 'color', defaultValue: '#fef3c7' },
   { key: 'warning_text', section: 'trang_thai', label: 'Chữ cảnh báo / biểu tượng', cssVar: '--aq-warning-text', kind: 'color', defaultValue: '#d97706' },
@@ -201,11 +248,72 @@ export const DEFAULT_SKIN: AqSkin = {
   id: DEFAULT_SKIN_ID,
   name: 'AQuiz Mặc định (Agribank Đỏ - Xanh)',
   author: 'AQuiz',
-  version: '1.1.0',
-  description: 'Giao diện mặc định hiện tại của hệ thống AQuiz bao gồm đầy đủ màu sắc, topmenu, icon và hiệu ứng rê chuột.',
+  version: '1.2.0',
+  description:
+    'Giao diện mặc định hiện tại của hệ thống AQuiz bao gồm đầy đủ màu sắc, topmenu, icon, hiệu ứng rê chuột, thẻ nghiệp vụ có nhãn góc số câu hỏi, đầu hộp thoại và thanh cuộn trang.',
   isBuiltIn: true,
   tokens: { ...DEFAULT_SKIN_TOKENS },
   customCss: '',
+};
+
+/**
+ * Derive sensible fallback values for newer/optional sections when a custom
+ * .aq file only defines base colors (e.g., primary/secondary/surface).
+ */
+const DERIVED_FALLBACK_MAP: Record<string, string> = {
+  subject_card_bg: 'surface_bg',
+  subject_card_border: 'primary_100',
+  subject_badge_bg: 'primary_50',
+  subject_badge_text: 'primary',
+  subject_badge_border: 'primary_200',
+  subject_title_color: 'text_primary',
+  subject_title_hover_color: 'primary',
+  subject_ribbon_bg: 'primary',
+  subject_ribbon_hover_bg: 'primary_hover',
+  modal_header_start: 'primary_dark',
+  modal_header_mid: 'primary',
+  modal_header_end: 'primary_hover',
+  scrollbar_track_bg: 'subtle_bg',
+  scrollbar_thumb_hover_bg: 'primary',
+  scrollbar_thumb_active_bg: 'primary_hover',
+  mock_badge_bg: 'primary',
+  logo_text_color: 'primary',
+  selection_bg: 'primary',
+  nav_link_active_bg: 'primary_50',
+  nav_link_active_text: 'primary',
+  nav_auth_btn_bg: 'primary',
+  nav_auth_btn_hover_bg: 'primary_hover',
+  nav_menu_icon_hover_bg: 'primary_50',
+  nav_menu_icon_hover_color: 'primary',
+  nav_feedback_hover_bg: 'secondary_50',
+  nav_feedback_hover_color: 'secondary',
+  nav_logout_hover_bg: 'primary_50',
+  nav_logout_hover_color: 'primary_600',
+  header_border: 'primary_100',
+  header_bg: 'surface_bg',
+  footer_bg: 'surface_bg',
+  row_hover_bg: 'page_bg',
+  option_hover_bg: 'subtle_bg',
+};
+
+const mergeTokensWithDerivedFallbacks = (rawTokens?: Record<string, string>): Record<string, string> => {
+  const input = rawTokens || {};
+  const result: Record<string, string> = {};
+  for (const f of SKIN_FIELDS) {
+    const explicit = input[f.key];
+    if (explicit && typeof explicit === 'string' && explicit.trim()) {
+      result[f.key] = explicit.trim();
+      continue;
+    }
+    const fallbackKey = DERIVED_FALLBACK_MAP[f.key];
+    const fallbackVal = fallbackKey ? input[fallbackKey] : undefined;
+    if (fallbackVal && typeof fallbackVal === 'string' && fallbackVal.trim()) {
+      result[f.key] = fallbackVal.trim();
+    } else {
+      result[f.key] = f.defaultValue;
+    }
+  }
+  return result;
 };
 
 const COLOR_RE = /^(#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(\s*,\s*(0|1|0?\.\d+))?\s*\)|transparent)$/;
@@ -272,15 +380,18 @@ export const serializeSkinToAq = (skin: AqSkin): string => {
     '# FILE GIAO DIEN AQUIZ (.aq) - MO & CHINH SUA BANG NOTEPAD',
     '# ============================================================',
     '# Bao gom day du: bang mau, topmenu, icon topmenu, hieu ung',
-    '# re chuot (hover), banner, khung thi thu, logo, font, bo goc.',
+    '# re chuot (hover), banner, khung thi thu, the nghiep vu &',
+    '# nhan goc so cau hoi, hop thoai, thanh cuon, logo, font, bo goc.',
     '# Luu file voi ma hoa UTF-8 khi chinh sua bang Notepad.',
+    '# Meo: Xoa hoac them dau # truoc mot dong tuy chon neu muon',
+    '# he thong tu dong dong bo mau theo mau chinh (primary).',
     '# ============================================================',
     '',
     '[thong_tin]',
     `id = ${skin.id || 'custom_skin'}`,
     `name = ${skin.name || 'Giao diện tùy chỉnh'}`,
     `author = ${skin.author || 'AQuiz'}`,
-    `version = ${skin.version || '1.1.0'}`,
+    `version = ${skin.version || '1.2.0'}`,
     `description = ${skin.description || ''}`,
     '',
   ];
@@ -327,7 +438,7 @@ export const parseAqToSkin = (
 
   let currentSection = '';
   const meta: Record<string, string> = {};
-  const tokens: Record<string, string> = { ...DEFAULT_SKIN_TOKENS };
+  const explicitTokens: Record<string, string> = {};
   const customCssLines: string[] = [];
   let matchedAnyKey = false;
 
@@ -385,12 +496,11 @@ export const parseAqToSkin = (
     matchedAnyKey = true;
 
     if (!rawVal) {
-      tokens[field.key] = field.defaultValue;
       return;
     }
 
     if (isValidFieldValue(field.kind, rawVal)) {
-      tokens[field.key] = rawVal;
+      explicitTokens[field.key] = rawVal;
     } else {
       warnings.push(`Dòng ${lineNum}: giá trị không hợp lệ cho "${rawKey}" (${rawVal}), giữ mặc định.`);
     }
@@ -409,12 +519,13 @@ export const parseAqToSkin = (
 
   const id = sanitizeId(meta.id || meta.name || `custom_${Date.now()}`);
   const finalId = id === DEFAULT_SKIN_ID ? `${id}_custom_${Date.now().toString(36)}` : id;
+  const tokens = mergeTokensWithDerivedFallbacks(explicitTokens);
 
   const skin: AqSkin = {
     id: finalId,
     name: (meta.name || id).trim().slice(0, 120),
     author: (meta.author || 'Tùy chỉnh').trim().slice(0, 80),
-    version: (meta.version || '1.1.0').trim().slice(0, 30),
+    version: (meta.version || '1.2.0').trim().slice(0, 30),
     description: (meta.description || '').trim().slice(0, 500),
     isBuiltIn: false,
     tokens,
@@ -444,7 +555,7 @@ export const applySkinToDocument = (skin: AqSkin | null): void => {
   }
 
   root.dataset.aqSkinActive = '1';
-  const merged = { ...DEFAULT_SKIN_TOKENS, ...(skin.tokens || {}) };
+  const merged = mergeTokensWithDerivedFallbacks(skin.tokens);
 
   for (const f of SKIN_FIELDS) {
     const val = merged[f.key] ?? f.defaultValue;
@@ -490,13 +601,14 @@ export const normalizeSkin = (raw: unknown): AqSkin | null => {
   if (!id || !name || id === DEFAULT_SKIN_ID) return null;
 
   const rawTokens = r.tokens && typeof r.tokens === 'object' ? (r.tokens as Record<string, unknown>) : {};
-  const tokens: Record<string, string> = { ...DEFAULT_SKIN_TOKENS };
+  const explicitTokens: Record<string, string> = {};
   for (const f of SKIN_FIELDS) {
     const v = rawTokens[f.key];
     if (typeof v === 'string' && v.trim() && isValidFieldValue(f.kind, v.trim())) {
-      tokens[f.key] = v.trim();
+      explicitTokens[f.key] = v.trim();
     }
   }
+  const tokens = mergeTokensWithDerivedFallbacks(explicitTokens);
 
   const { safeCss } = sanitizeCustomCss(typeof r.customCss === 'string' ? r.customCss : '');
 
@@ -504,7 +616,7 @@ export const normalizeSkin = (raw: unknown): AqSkin | null => {
     id,
     name: name.slice(0, 120),
     author: typeof r.author === 'string' ? r.author.slice(0, 80) : 'Tùy chỉnh',
-    version: typeof r.version === 'string' ? r.version.slice(0, 30) : '1.1.0',
+    version: typeof r.version === 'string' ? r.version.slice(0, 30) : '1.2.0',
     description: typeof r.description === 'string' ? r.description.slice(0, 500) : '',
     isBuiltIn: false,
     tokens,
