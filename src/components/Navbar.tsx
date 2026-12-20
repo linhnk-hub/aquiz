@@ -2,10 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { User, AqSkin } from '../types';
 import {
   User as UserIcon,
-  LogOut,
-  MessageSquare,
   ChevronDown,
-  Palette,
   Check,
 } from 'lucide-react';
 import { DEFAULT_SKIN, DEFAULT_SKIN_ID } from '../utils/skinHelper';
@@ -354,9 +351,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                         setSkinSubmenuOpen(false);
                         onOpenProfile();
                       }}
-                      className="w-full px-3.5 py-2 text-left text-xs sm:text-sm font-semibold text-gray-700 hover:bg-gray-100 flex items-center gap-2.5 transition-colors"
+                      className="w-full px-4 py-2 text-left text-xs sm:text-sm font-semibold text-gray-700 hover:bg-gray-100 flex items-center transition-colors"
                     >
-                      <UserIcon className="w-4 h-4 text-gray-500 shrink-0" />
                       <span>Tài khoản</span>
                     </button>
 
@@ -368,9 +364,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                         setSkinSubmenuOpen(false);
                         onOpenFeedback();
                       }}
-                      className="aq-nav-icon-feedback w-full px-3.5 py-2 text-left text-xs sm:text-sm font-semibold text-gray-700 hover:text-[#006837] hover:bg-emerald-50 flex items-center gap-2.5 transition-colors"
+                      className="aq-nav-icon-feedback w-full px-4 py-2 text-left text-xs sm:text-sm font-semibold text-gray-700 hover:text-[#006837] hover:bg-emerald-50 flex items-center transition-colors"
                     >
-                      <MessageSquare className="w-4 h-4 shrink-0" />
                       <span>Liên hệ</span>
                     </button>
 
@@ -380,12 +375,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                         role="menuitem"
                         aria-expanded={skinSubmenuOpen}
                         onClick={() => setSkinSubmenuOpen((prev) => !prev)}
-                        className="w-full px-3.5 py-2 text-left text-xs sm:text-sm font-semibold text-gray-700 hover:bg-gray-100 flex items-center justify-between gap-2 transition-colors"
+                        className="w-full px-4 py-2 text-left text-xs sm:text-sm font-semibold text-gray-700 hover:bg-gray-100 flex items-center justify-between gap-2 transition-colors"
                       >
-                        <span className="flex items-center gap-2.5 min-w-0">
-                          <Palette className="w-4 h-4 text-gray-500 shrink-0" />
-                          <span>Giao diện</span>
-                        </span>
+                        <span className="truncate">Giao diện</span>
                         <ChevronDown
                           className={`w-4 h-4 text-gray-400 shrink-0 transition-transform ${
                             skinSubmenuOpen ? 'rotate-180' : ''
@@ -459,9 +451,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                         setSkinSubmenuOpen(false);
                         onLogout();
                       }}
-                      className="aq-nav-icon-logout w-full px-3.5 py-2 text-left text-xs sm:text-sm font-semibold text-gray-700 hover:text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors"
+                      className="aq-nav-icon-logout w-full px-4 py-2 text-left text-xs sm:text-sm font-semibold text-gray-700 hover:text-red-600 hover:bg-red-50 flex items-center transition-colors"
                     >
-                      <LogOut className="w-4 h-4 shrink-0" />
                       <span>Đăng xuất</span>
                     </button>
                   </div>
