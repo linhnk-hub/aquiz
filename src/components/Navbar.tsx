@@ -88,13 +88,13 @@ export const Navbar: React.FC<NavbarProps> = ({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') handleSelectTab('home');
               }}
-              className="aq-logo-wrap flex items-center gap-0.5 cursor-pointer select-none transition-opacity"
+              className="aq-logo-wrap flex h-full items-center py-1.5 cursor-pointer select-none transition-opacity shrink-0"
             >
-            <img 
-              src="/aquiz_logo.png" 
-              alt="AQuiz Logo" 
-              className="aq-logo-img h-9 w-auto max-w-[160px] object-contain shrink-0" 
-            />
+              <img
+                src="/aquiz_logo.png"
+                alt="AQuiz Logo"
+                className="aq-logo-img block h-full w-auto max-w-[220px] object-contain"
+              />
             </div>
 
           {/* Desktop Navigation Links */}
