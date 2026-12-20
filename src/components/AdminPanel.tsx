@@ -1279,7 +1279,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           }`}
         >
           <Upload className="w-4 h-4" />
-          <span>Dữ liệu câu hỏi</span>
+          <span>Câu hỏi</span>
         </button>
         <button
           onClick={() => setActiveTab('periods')}
