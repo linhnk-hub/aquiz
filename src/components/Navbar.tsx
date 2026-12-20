@@ -116,12 +116,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') handleSelectTab('home');
             }}
-            className="aq-logo-wrap flex h-10 items-center pr-2 bg-transparent border-0 cursor-pointer select-none transition-opacity hover:opacity-90 shrink-0"
+            className="aq-logo-wrap flex h-9 sm:h-10 items-center pr-2 bg-transparent border-0 cursor-pointer select-none transition-opacity hover:opacity-90 shrink-0"
           >
             <img
               src={logoSrc}
               alt="AQuiz Logo"
-              className="aq-logo-img block h-10 w-auto max-w-[260px] object-contain"
+              className="aq-logo-img block h-9 sm:h-10 w-auto max-w-[260px] object-contain"
             />
           </div>
 
@@ -199,19 +199,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                       return next;
                     });
                   }}
-                  className="aq-nav-username flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-gray-800 leading-tight transition-colors cursor-pointer"
+                  className="aq-nav-username flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-bold text-gray-800 leading-tight transition-colors cursor-pointer"
                 >
                   <span className="text-right">
                     <span className="sm:hidden block">
                       {(() => {
                         const rawName = (currentUser.fullName || '').trim();
-                        if (Array.from(rawName).length <= 12) return rawName;
+                        if (Array.from(rawName).length <= 20) {
+                          return <span className="block whitespace-nowrap">{rawName}</span>;
+                        }
                         const words = rawName.split(/\s+/).filter(Boolean);
                         if (words.length <= 1) {
                           const chars = Array.from(rawName);
                           const chunks: string[] = [];
-                          for (let i = 0; i < chars.length; i += 12) {
-                            chunks.push(chars.slice(i, i + 12).join(''));
+                          for (let i = 0; i < chars.length; i += 20) {
+                            chunks.push(chars.slice(i, i + 20).join(''));
                           }
                           return chunks.map((line, idx) => (
                             <span key={idx} className="block whitespace-nowrap">
@@ -230,7 +232,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           const len1 = Array.from(l1).length;
                           const len2 = Array.from(l2).length;
 
-                          if (len1 <= 12 && len2 <= 12) {
+                          if (len1 <= 20 && len2 <= 20) {
                             bestFitK = k;
                           }
 
