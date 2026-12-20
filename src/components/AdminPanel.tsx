@@ -1386,18 +1386,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
           <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="space-y-1 text-center md:text-left">
-              <div className="text-sm font-bold text-gray-800">Upload file Excel ngân hàng câu hỏi</div>
+              <div className="text-sm font-bold text-gray-800">Upload file excel câu hỏi</div>
             </div>
 
             <div className="flex flex-wrap justify-center gap-3">
-              <button
-                type="button"
-                onClick={openCopyQuestionsModal}
-                className="bg-white hover:bg-emerald-50 text-[#006837] border border-emerald-300 font-bold px-4 py-2.5 rounded-xl text-xs shadow-xs flex items-center space-x-2 transition-all"
-              >
-                <Copy className="w-4 h-4" />
-                <span>Sao chép từ đợt khác</span>
-              </button>
               <label className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-5 py-2.5 rounded-xl text-xs cursor-pointer shadow-md flex items-center space-x-2 transition-all">
                 <Upload className="w-4 h-4" />
                 <span>{importing ? 'Đang phân tích file...' : 'Upload file'}</span>
