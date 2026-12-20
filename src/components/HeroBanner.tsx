@@ -67,7 +67,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
       </svg>
 
       <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-        <div className="max-w-2xl">
+        <div className="w-full md:w-auto max-w-2xl">
           {badge && <div className="mb-3">{badge}</div>}
           <h1 className="aq-hero-title text-[1.2rem] md:text-[1.8rem] font-black tracking-tight text-white mb-2 drop-shadow-sm">
             {title}
@@ -77,7 +77,11 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
               {subtitle}
             </p>
           )}
-          {stats && <div className="mt-3 flex flex-wrap items-center gap-2.5">{stats}</div>}
+          {stats && (
+            <div className="mt-3 grid grid-cols-2 md:flex md:flex-wrap items-stretch md:items-center justify-center md:justify-start gap-2.5 w-full md:w-auto">
+              {stats}
+            </div>
+          )}
         </div>
 
         {actions && (

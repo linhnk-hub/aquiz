@@ -106,11 +106,11 @@ export const Home: React.FC<HomeProps> = ({
         title="Hỗ trợ ôn thi trắc nghiệm kiến thức nghiệp vụ"
         stats={
           <>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 border border-white/25 backdrop-blur-xs text-white text-xs sm:text-sm font-bold shadow-xs tabular-nums">
+            <span className="inline-flex items-center justify-center gap-1.5 min-w-0 px-2 sm:px-3 py-1.5 rounded-lg bg-white/15 border border-white/25 backdrop-blur-xs text-white text-xs sm:text-sm font-bold shadow-xs tabular-nums whitespace-nowrap">
               <BookOpen className="w-3.5 h-3.5 shrink-0 opacity-90" />
               <span>{totalSubjectsLabel} nghiệp vụ</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 border border-white/25 backdrop-blur-xs text-white text-xs sm:text-sm font-bold shadow-xs tabular-nums">
+            <span className="inline-flex items-center justify-center gap-1.5 min-w-0 px-2 sm:px-3 py-1.5 rounded-lg bg-white/15 border border-white/25 backdrop-blur-xs text-white text-xs sm:text-sm font-bold shadow-xs tabular-nums whitespace-nowrap">
               <HelpCircle className="w-3.5 h-3.5 shrink-0 opacity-90" />
               <span>{totalQuestionsLabel} câu hỏi</span>
             </span>
