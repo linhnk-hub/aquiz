@@ -76,27 +76,24 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="bg-white border-b border-red-100 shadow-sm sticky top-0 z-40">
-      {/* Main navigation */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16 items-center">
-          {/* Logo & Title */}
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => handleSelectTab('home')}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') handleSelectTab('home');
-              }}
-              className="aq-logo-wrap flex h-full items-center py-1.5 cursor-pointer select-none transition-opacity shrink-0"
-            >
-              <img
-                src="/aquiz_logo.png"
-                alt="AQuiz Logo"
-                className="aq-logo-img block h-full w-auto max-w-[220px] object-contain"
-              />
+        <header className="bg-white border-b border-red-100 shadow-sm sticky top-0 z-40">
+          {/* Main navigation */}
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex justify-between h-16 items-center">
+              {/* Logo & Title */}
+              <button
+                type="button"
+                onClick={() => handleSelectTab('home')}
+                className="aq-logo-wrap flex h-full items-center py-1.5 pr-2 bg-transparent border-0 cursor-pointer select-none transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700/40 rounded-md shrink-0"
+              >
+                <img
+                  src="/aquiz_logo.png"
+                  alt="AQuiz Logo"
+                  className="aq-logo-img block h-full w-auto max-w-[220px] object-contain"
+                />
+              </button>
             </div>
-
+        
           {/* Desktop Navigation Links */}
           <div className="hidden md:flex items-center space-x-1">
             <button
