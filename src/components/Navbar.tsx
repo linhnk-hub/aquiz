@@ -25,6 +25,7 @@ interface NavbarProps {
   onOpenProfile: () => void;
   onOpenFeedback: () => void;
   onLogout: () => void;
+  unreadFeedbackCount?: number;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -39,6 +40,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenProfile,
   onOpenFeedback,
   onLogout,
+  unreadFeedbackCount = 0,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -170,13 +172,21 @@ export const Navbar: React.FC<NavbarProps> = ({
             {currentUser?.role === 'admin' && (
               <button
                 onClick={() => handleSelectTab('admin')}
-                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                className={`relative px-4 py-2 rounded-lg text-sm font-semibold transition-colors inline-flex items-center gap-1.5 ${
                   activeTab === 'admin'
                     ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
                     : 'aq-nav-link text-gray-700 hover:bg-gray-100'
                 }`}
               >
-                Hệ thống
+                <span>Hệ thống</span>
+                {unreadFeedbackCount > 0 && (
+                  <span
+                    className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none tabular-nums shadow-xs"
+                    title={`${unreadFeedbackCount} tin nhắn liên hệ mới`}
+                  >
+                    {unreadFeedbackCount > 99 ? '99+' : unreadFeedbackCount}
+                  </span>
+                )}
               </button>
             )}
           </div>
@@ -193,9 +203,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               }}
               aria-label="Mở menu điều hướng"
               aria-expanded={mobileMenuOpen}
-              className="aq-nav-mobile-toggle md:hidden h-10 w-10 flex items-center justify-center rounded-lg text-gray-700 hover:bg-red-50 hover:text-[#b22222] border border-gray-200 transition-colors"
+              className="aq-nav-mobile-toggle relative md:hidden h-10 w-10 flex items-center justify-center rounded-lg text-gray-700 hover:bg-red-50 hover:text-[#b22222] border border-gray-200 transition-colors"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {currentUser?.role === 'admin' && unreadFeedbackCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-600 ring-2 ring-white"
+                />
+              )}
             </button>
 
             {currentUser ? (
@@ -459,13 +475,18 @@ export const Navbar: React.FC<NavbarProps> = ({
           {currentUser?.role === 'admin' && (
             <button
               onClick={() => handleSelectTab('admin')}
-              className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+              className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors flex items-center justify-between gap-2 ${
                 activeTab === 'admin'
                   ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
                   : 'aq-nav-link text-gray-700 hover:bg-gray-100'
               }`}
             >
-              Hệ thống
+              <span>Hệ thống</span>
+              {unreadFeedbackCount > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-[11px] font-bold leading-none tabular-nums">
+                  {unreadFeedbackCount > 99 ? '99+' : unreadFeedbackCount}
+                </span>
+              )}
             </button>
           )}
         </nav>

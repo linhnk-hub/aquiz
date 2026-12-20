@@ -21,7 +21,7 @@ import {
   TARGET_AUDIENCE_SINGLE,
   TARGET_AUDIENCE_GROUP_LABEL,
 } from '../data/initialData';
-import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil, GripVertical, Layers, Search, X, ArrowUpDown, Copy, Palette, QrCode } from 'lucide-react';
+import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil, GripVertical, Layers, Search, X, ArrowUpDown, Copy, Palette, QrCode, Check } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 import { useDialog } from './DialogModal';
 import { Pagination } from './Pagination';
@@ -47,6 +47,9 @@ interface AdminPanelProps {
   onUpdateUsers: (newUsers: User[]) => void;
   onDeleteUser: (userId: string) => void;
   onDeleteFeedback: (feedbackId: string) => void;
+  onMarkFeedbackRead?: (feedbackId: string) => Promise<void> | void;
+  requestedTab?: 'feedbacks' | null;
+  onClearRequestedTab?: () => void;
   onUpdateExamPeriods: (periods: ExamPeriod[]) => void;
   onUpdateAudiences: (audiences: string[]) => void;
   onReorderExams?: (exams: Exam[]) => void;
@@ -79,6 +82,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onUpdateUsers,
   onDeleteUser,
   onDeleteFeedback,
+  onMarkFeedbackRead,
+  requestedTab = null,
+  onClearRequestedTab,
   onUpdateExamPeriods,
   onUpdateAudiences,
   onReorderExams,
@@ -105,6 +111,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [selectedExamId, setSelectedExamId] = useState<string>(exams[0]?.id || '');
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState<{ type: 'success' | 'error' | 'warning'; text: string } | null>(null);
+
+  const unreadFeedbackCount = feedbacks.filter((f) => f.status !== 'resolved').length;
+
+  useEffect(() => {
+    if (requestedTab) {
+      setActiveTab(requestedTab);
+      onClearRequestedTab?.();
+    }
+  }, [requestedTab, onClearRequestedTab]);
 
   useEffect(() => {
     if (examPeriods.length === 0) return;
@@ -1337,6 +1352,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         >
           <MessageSquare className="w-4 h-4" />
           <span>Liên hệ</span>
+          {unreadFeedbackCount > 0 && (
+            <span
+              className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none tabular-nums"
+              title={`${unreadFeedbackCount} tin nhắn mới chưa xem`}
+            >
+              {unreadFeedbackCount > 99 ? '99+' : unreadFeedbackCount}
+            </span>
+          )}
         </button>
         <button
           onClick={() => setActiveTab('users')}
@@ -2660,32 +2683,63 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <p className="text-sm font-semibold text-gray-600">Chưa có tin nhắn.</p>
               </div>
             ) : (
-              paginatedFeedbacks.map((fb) => (
-                <div key={fb.id} className="bg-gray-50 border border-gray-200 rounded-xl p-5 space-y-2">
-                  <div className="flex justify-between items-center">
-                    <div className="flex items-center space-x-2">
-                      <span className={`px-2 py-0.5 rounded text-xs font-bold ${
-                        fb.type === 'bug' ? 'bg-red-100 text-[#b22222]' : 'bg-emerald-100 text-[#006837]'
-                      }`}>
-                        {fb.type === 'bug' ? 'Báo lỗi' : 'Góp ý'}
-                      </span>
-                      <span className="text-xs font-bold text-gray-800">{fb.userName}</span>
-                      <span className="text-xs text-gray-500 font-mono">({fb.userEmail})</span>
+              paginatedFeedbacks.map((fb) => {
+                const isUnread = fb.status !== 'resolved';
+                return (
+                  <div
+                    key={fb.id}
+                    className={`rounded-xl p-5 space-y-2 border transition-colors ${
+                      isUnread
+                        ? 'bg-red-50/40 border-red-200 shadow-xs'
+                        : 'bg-gray-50 border-gray-200'
+                    }`}
+                  >
+                    <div className="flex flex-wrap justify-between items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <span className={`px-2 py-0.5 rounded text-xs font-bold ${
+                          fb.type === 'bug' ? 'bg-red-100 text-[#b22222]' : 'bg-emerald-100 text-[#006837]'
+                        }`}>
+                          {fb.type === 'bug' ? 'Báo lỗi' : 'Góp ý'}
+                        </span>
+                        {isUnread && (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-600 text-white">
+                            Mới
+                          </span>
+                        )}
+                        <span className="text-xs font-bold text-gray-800">{fb.userName}</span>
+                        <span className="text-xs text-gray-500 font-mono">({fb.userEmail})</span>
+                      </div>
+                      <div className="flex items-center space-x-2 shrink-0">
+                        <span className="text-xs text-gray-500">{fb.createdAt}</span>
+                        {isUnread ? (
+                          <button
+                            type="button"
+                            onClick={() => void onMarkFeedbackRead?.(fb.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#006837] hover:bg-[#00522b] text-white shadow-xs transition-colors"
+                            title="Đánh dấu đã xem tin nhắn này"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Đã xem</span>
+                          </button>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold text-[#006837] bg-emerald-50 border border-emerald-200">
+                            <CheckCircle className="w-3 h-3" />
+                            <span>Đã xem</span>
+                          </span>
+                        )}
+                        <button
+                          onClick={() => onDeleteFeedback(fb.id)}
+                          className="text-gray-400 hover:text-red-600 p-1"
+                          title="Xóa góp ý"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center space-x-3">
-                      <span className="text-xs text-gray-500">{fb.createdAt}</span>
-                      <button
-                        onClick={() => onDeleteFeedback(fb.id)}
-                        className="text-gray-400 hover:text-red-600 p-1"
-                        title="Xóa góp ý"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
+                    <p className="text-sm text-gray-700 bg-white p-3 rounded-lg border border-gray-200 leading-relaxed">{fb.content}</p>
                   </div>
-                  <p className="text-sm text-gray-700 bg-white p-3 rounded-lg border border-gray-200 leading-relaxed">{fb.content}</p>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
           <Pagination

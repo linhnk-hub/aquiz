@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { User, Exam, Question, TestAttempt, Feedback, ExamPeriod, MockExamConfig, GeneralKnowledgeGroup, ExamDraft, AqSkin } from './types';
-import { AlertTriangle, PlayCircle, X } from 'lucide-react';
+import { AlertTriangle, PlayCircle, X, MessageSquare } from 'lucide-react';
 import {
   INITIAL_EXAMS,
   INITIAL_QUESTIONS,
@@ -308,6 +308,20 @@ function AppContent() {
   });
   const [donateSyncLocalOnly, setDonateSyncLocalOnly] = useState(false);
 
+  const [newFeedbackToast, setNewFeedbackToast] = useState<Feedback | null>(null);
+  const [adminRequestedTab, setAdminRequestedTab] = useState<'feedbacks' | null>(null);
+  const seenFeedbackIdsRef = useRef<Set<string> | null>(null);
+  const currentUserRoleRef = useRef<string | undefined>(currentUser?.role);
+
+  useEffect(() => {
+    currentUserRoleRef.current = currentUser?.role;
+    if (currentUser?.role !== 'admin') {
+      setNewFeedbackToast(null);
+    }
+  }, [currentUser?.role]);
+
+  const unreadFeedbackCount = feedbacks.filter((f) => f.status !== 'resolved').length;
+
   const userSelectedSkinId = (currentUser?.selectedSkinId || '').trim();
   const isUserSelectedSkinValid =
     Boolean(userSelectedSkinId) &&
@@ -467,8 +481,28 @@ function AppContent() {
           (snap) => {
             if (snap.metadata.fromCache && snap.empty) return;
             const list = snap.docs
-              .map((d) => d.data() as Feedback)
-              .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+              .map((d) => ({ ...d.data(), id: d.id } as Feedback))
+              .sort((a, b) => {
+                const dateCmp = (b.createdAt || '').localeCompare(a.createdAt || '');
+                if (dateCmp !== 0) return dateCmp;
+                return (b.id || '').localeCompare(a.id || '');
+              });
+
+            const nextIds = new Set(list.map((f) => f.id));
+            if (seenFeedbackIdsRef.current === null) {
+              if (!snap.metadata.fromCache || list.length > 0) {
+                seenFeedbackIdsRef.current = nextIds;
+              }
+            } else {
+              const newlyArrived = list.find(
+                (f) => !seenFeedbackIdsRef.current!.has(f.id) && f.status !== 'resolved'
+              );
+              seenFeedbackIdsRef.current = nextIds;
+              if (newlyArrived && currentUserRoleRef.current === 'admin') {
+                setNewFeedbackToast(newlyArrived);
+              }
+            }
+
             setFeedbacks(list);
           },
           (err) => reportSyncFailure(err, OperationType.LIST, 'feedbacks')
@@ -1475,6 +1509,21 @@ function AppContent() {
     }
   };
 
+  const handleMarkFeedbackRead = async (feedbackId: string) => {
+    setFeedbacks((prev) =>
+      prev.map((f) => (f.id === feedbackId ? { ...f, status: 'resolved' } : f))
+    );
+    setNewFeedbackToast((prev) => (prev?.id === feedbackId ? null : prev));
+    try {
+      await updateDoc(doc(db, 'feedbacks', feedbackId), {
+        status: 'resolved',
+      });
+      setCloudSyncError(null);
+    } catch (err) {
+      logAndFlagWriteError(err, OperationType.UPDATE, `feedbacks/${feedbackId}`);
+    }
+  };
+
   const handleDeleteFeedback = async (feedbackId: string) => {
     const confirmed = await showConfirm({
       title: 'Xác nhận xóa góp ý',
@@ -1484,6 +1533,7 @@ function AppContent() {
     });
     if (confirmed) {
       setFeedbacks((prev) => prev.filter((f) => f.id !== feedbackId));
+      setNewFeedbackToast((prev) => (prev?.id === feedbackId ? null : prev));
       deleteDoc(doc(db, 'feedbacks', feedbackId)).catch((err) =>
         logAndFlagWriteError(err, OperationType.DELETE, `feedbacks/${feedbackId}`)
       );
@@ -1558,6 +1608,7 @@ function AppContent() {
         onOpenProfile={() => setIsProfileOpen(true)}
         onOpenFeedback={() => setIsFeedbackOpen(true)}
         onLogout={handleLogout}
+        unreadFeedbackCount={currentUser?.role === 'admin' ? unreadFeedbackCount : 0}
       />
 
       <main className="flex-grow">
@@ -1633,6 +1684,9 @@ function AppContent() {
             onUpdateUsers={handleUpdateUsers}
             onDeleteUser={handleDeleteUser}
             onDeleteFeedback={handleDeleteFeedback}
+            onMarkFeedbackRead={handleMarkFeedbackRead}
+            requestedTab={adminRequestedTab}
+            onClearRequestedTab={() => setAdminRequestedTab(null)}
             onUpdateExamPeriods={handleUpdateExamPeriods}
             onUpdateAudiences={handleUpdateAudiences}
             onReorderExams={handleReorderExams}
@@ -1809,6 +1863,63 @@ function AppContent() {
             donateQrUrl={donateQrUrl}
           />
         </>
+      )}
+
+      {currentUser?.role === 'admin' && newFeedbackToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 z-50 w-[calc(100vw-2.5rem)] max-w-sm bg-white border border-red-200 rounded-2xl shadow-2xl p-4 space-y-2.5 animate-fadeIn"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-8 h-8 rounded-full bg-red-50 text-[#b22222] flex items-center justify-center shrink-0">
+                <MessageSquare className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-black text-gray-900">Có tin nhắn liên hệ mới</p>
+                <p className="text-[11px] text-gray-500 truncate">
+                  {newFeedbackToast.type === 'bug' ? 'Báo lỗi' : 'Góp ý'} • {newFeedbackToast.userName}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setNewFeedbackToast(null)}
+              className="text-gray-400 hover:text-gray-700 p-1 rounded-full transition-colors shrink-0"
+              aria-label="Đóng thông báo"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <p className="text-xs text-gray-700 line-clamp-2 bg-gray-50 rounded-lg px-2.5 py-2 border border-gray-100">
+            {newFeedbackToast.content}
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setNewFeedbackToast(null)}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:bg-gray-100 transition-colors"
+            >
+              Để sau
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setNewFeedbackToast(null);
+                setCurrentExam(null);
+                setResumedDraft(null);
+                setLastAttempt(null);
+                setLastCompletedExam(null);
+                setActiveTab('admin');
+                setAdminRequestedTab('feedbacks');
+              }}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#b22222] hover:bg-[#991b1b] text-white shadow-xs transition-colors"
+            >
+              Xem ngay
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );
