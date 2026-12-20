@@ -263,7 +263,7 @@ export const Home: React.FC<HomeProps> = ({
                   </div>
 
                   <div className="flex justify-end mt-auto pt-1">
-                    <div className="aq-subject-ribbon relative pl-10 pr-6 py-2 text-white text-xs font-bold whitespace-nowrap select-none">
+                    <div className="aq-subject-ribbon relative w-[120px] h-9 pl-6 pr-2 flex items-center justify-center text-white text-xs font-bold tabular-nums whitespace-nowrap select-none">
                       <span
                         aria-hidden="true"
                         className="aq-subject-ribbon-bg absolute inset-y-0 -right-6 left-3 bg-[#b22222] group-hover:brightness-90 rounded-tl-2xl -skew-x-[32deg] transition-all"
