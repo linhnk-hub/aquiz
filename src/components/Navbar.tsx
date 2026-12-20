@@ -4,8 +4,6 @@ import {
   User as UserIcon,
   LogOut,
   MessageSquare,
-  Menu,
-  X,
   ChevronDown,
   Palette,
   Check,
@@ -42,7 +40,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   onLogout,
   unreadFeedbackCount = 0,
 }) => {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [skinSubmenuOpen, setSkinSubmenuOpen] = useState(false);
   const [logoSrc, setLogoSrc] = useState<string>('/aquiz_logo.png');
@@ -105,7 +102,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const handleSelectTab = (tab: 'home' | 'periods' | 'admin' | 'history') => {
     setActiveTab(tab);
-    setMobileMenuOpen(false);
     setUserMenuOpen(false);
     setSkinSubmenuOpen(false);
   };
@@ -191,29 +187,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </div>
 
-          {/* Mobile Hamburger + User profile / Auth */}
+          {/* User profile / Auth */}
           <div className="flex items-center space-x-2 sm:space-x-3">
-            {/* Mobile 3-bar Menu Button */}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen((prev) => !prev);
-                setUserMenuOpen(false);
-                setSkinSubmenuOpen(false);
-              }}
-              aria-label="Mở menu điều hướng"
-              aria-expanded={mobileMenuOpen}
-              className="aq-nav-mobile-toggle relative md:hidden h-10 w-10 flex items-center justify-center rounded-lg text-gray-700 hover:bg-red-50 hover:text-[#b22222] border border-gray-200 transition-colors"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-              {currentUser?.role === 'admin' && unreadFeedbackCount > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-600 ring-2 ring-white"
-                />
-              )}
-            </button>
-
             {currentUser ? (
               <div ref={userMenuRef} className="relative flex items-center">
                 <button
@@ -221,7 +196,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                   aria-haspopup="menu"
                   aria-expanded={userMenuOpen}
                   onClick={() => {
-                    setMobileMenuOpen(false);
                     setUserMenuOpen((prev) => {
                       const next = !prev;
                       if (!next) setSkinSubmenuOpen(false);
@@ -287,11 +261,19 @@ export const Navbar: React.FC<NavbarProps> = ({
                       {currentUser.fullName}
                     </span>
                   </span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-gray-500 shrink-0 transition-transform ${
-                      userMenuOpen ? 'rotate-180' : ''
-                    }`}
-                  />
+                  <span className="relative inline-flex items-center shrink-0">
+                    <ChevronDown
+                      className={`w-4 h-4 text-gray-500 transition-transform ${
+                        userMenuOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                    {currentUser.role === 'admin' && unreadFeedbackCount > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="md:hidden absolute -top-1 -right-1 w-2 h-2 rounded-full bg-red-600 ring-2 ring-white"
+                      />
+                    )}
+                  </span>
                 </button>
 
                 {userMenuOpen && (
@@ -299,6 +281,71 @@ export const Navbar: React.FC<NavbarProps> = ({
                     role="menu"
                     className="absolute right-0 top-full mt-2 w-60 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-xl border border-gray-200 py-1.5 z-50 animate-fadeIn"
                   >
+                    {/* Mobile navigation menu items */}
+                    <div className="md:hidden px-1.5 space-y-0.5">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => handleSelectTab('home')}
+                        className={`w-full px-2.5 py-2 rounded-lg text-left text-xs font-semibold transition-colors ${
+                          activeTab === 'home'
+                            ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
+                            : 'aq-nav-link text-gray-700 hover:bg-gray-100'
+                        }`}
+                      >
+                        Trang chủ
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => handleSelectTab('periods')}
+                        className={`w-full px-2.5 py-2 rounded-lg text-left text-xs font-semibold transition-colors ${
+                          activeTab === 'periods'
+                            ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
+                            : 'aq-nav-link text-gray-700 hover:bg-gray-100'
+                        }`}
+                      >
+                        Kỳ thi
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => handleSelectTab('history')}
+                        className={`w-full px-2.5 py-2 rounded-lg text-left text-xs font-semibold transition-colors ${
+                          activeTab === 'history'
+                            ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
+                            : 'aq-nav-link text-gray-700 hover:bg-gray-100'
+                        }`}
+                      >
+                        Thống kê
+                      </button>
+
+                      {currentUser.role === 'admin' && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => handleSelectTab('admin')}
+                          className={`w-full px-2.5 py-2 rounded-lg text-left text-xs font-semibold transition-colors flex items-center justify-between gap-2 ${
+                            activeTab === 'admin'
+                              ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
+                              : 'aq-nav-link text-gray-700 hover:bg-gray-100'
+                          }`}
+                        >
+                          <span>Hệ thống</span>
+                          {unreadFeedbackCount > 0 && (
+                            <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none tabular-nums">
+                              {unreadFeedbackCount > 99 ? '99+' : unreadFeedbackCount}
+                            </span>
+                          )}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="md:hidden my-1.5 border-t border-gray-100" />
+
+                    {/* Account actions */}
                     <button
                       type="button"
                       role="menuitem"
@@ -311,6 +358,20 @@ export const Navbar: React.FC<NavbarProps> = ({
                     >
                       <UserIcon className="w-4 h-4 text-gray-500 shrink-0" />
                       <span>Tài khoản</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        setSkinSubmenuOpen(false);
+                        onOpenFeedback();
+                      }}
+                      className="aq-nav-icon-feedback w-full px-3.5 py-2 text-left text-xs sm:text-sm font-semibold text-gray-700 hover:text-[#006837] hover:bg-emerald-50 flex items-center gap-2.5 transition-colors"
+                    >
+                      <MessageSquare className="w-4 h-4 shrink-0" />
+                      <span>Liên hệ</span>
                     </button>
 
                     <div>
@@ -388,27 +449,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                       })()}
                     </div>
 
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        setSkinSubmenuOpen(false);
-                        onOpenFeedback();
-                      }}
-                      className="aq-nav-icon-feedback w-full px-3.5 py-2 text-left text-xs sm:text-sm font-semibold text-gray-700 hover:text-[#006837] hover:bg-emerald-50 flex items-center gap-2.5 transition-colors"
-                    >
-                      <MessageSquare className="w-4 h-4 shrink-0" />
-                      <span>Liên hệ</span>
-                    </button>
-
                     <div className="my-1 border-t border-gray-100" />
 
                     <button
                       type="button"
                       role="menuitem"
                       onClick={() => {
-                        setMobileMenuOpen(false);
                         setUserMenuOpen(false);
                         setSkinSubmenuOpen(false);
                         onLogout();
@@ -433,64 +479,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
       </div>
-
-      {/* Mobile Dropdown Navigation Menu */}
-      {mobileMenuOpen && (
-        <nav className="md:hidden border-t border-red-100 bg-white px-4 py-2 space-y-1 shadow-md">
-          <button
-            onClick={() => handleSelectTab('home')}
-            className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
-              activeTab === 'home'
-                ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
-                : 'aq-nav-link text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            Trang chủ
-          </button>
-
-          <button
-            onClick={() => handleSelectTab('periods')}
-            className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
-              activeTab === 'periods'
-                ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
-                : 'aq-nav-link text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            Kỳ thi
-          </button>
-
-          {currentUser && (
-            <button
-              onClick={() => handleSelectTab('history')}
-              className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
-                activeTab === 'history'
-                  ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
-                  : 'aq-nav-link text-gray-700 hover:bg-gray-100'
-              }`}
-            >
-              Thống kê
-            </button>
-          )}
-
-          {currentUser?.role === 'admin' && (
-            <button
-              onClick={() => handleSelectTab('admin')}
-              className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors flex items-center justify-between gap-2 ${
-                activeTab === 'admin'
-                  ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
-                  : 'aq-nav-link text-gray-700 hover:bg-gray-100'
-              }`}
-            >
-              <span>Hệ thống</span>
-              {unreadFeedbackCount > 0 && (
-                <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-[11px] font-bold leading-none tabular-nums">
-                  {unreadFeedbackCount > 99 ? '99+' : unreadFeedbackCount}
-                </span>
-              )}
-            </button>
-          )}
-        </nav>
-      )}
     </header>
   );
 };
