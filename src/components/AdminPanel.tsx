@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Exam,
   Question,
@@ -21,7 +21,7 @@ import {
   TARGET_AUDIENCE_SINGLE,
   TARGET_AUDIENCE_GROUP_LABEL,
 } from '../data/initialData';
-import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil, GripVertical, Layers, Search, X, ArrowUpDown, Copy, Palette } from 'lucide-react';
+import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil, GripVertical, Layers, Search, X, ArrowUpDown, Copy, Palette, QrCode } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 import { useDialog } from './DialogModal';
 import { Pagination } from './Pagination';
@@ -57,6 +57,9 @@ interface AdminPanelProps {
   activeSkinId: string;
   onUpdateSkins: (nextSkins: AqSkin[], nextActiveId: string) => Promise<boolean> | void;
   skinSyncLocalOnly?: boolean;
+  donateQrUrl?: string;
+  onUpdateDonateQr?: (dataUrl: string) => Promise<boolean> | void;
+  donateSyncLocalOnly?: boolean;
 }
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
@@ -86,8 +89,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   activeSkinId,
   onUpdateSkins,
   skinSyncLocalOnly = false,
+  donateQrUrl = '',
+  onUpdateDonateQr,
+  donateSyncLocalOnly = false,
 }) => {
   const { showAlert, showConfirm } = useDialog();
+  const donateQrInputRef = useRef<HTMLInputElement | null>(null);
+  const [donateQrMessage, setDonateQrMessage] = useState<{
+    type: 'success' | 'warning' | 'error';
+    text: string;
+  } | null>(null);
+  const [isUpdatingDonateQr, setIsUpdatingDonateQr] = useState(false);
   const [activeTab, setActiveTab] = useState<'questions' | 'periods' | 'subjects' | 'mock' | 'attempts' | 'feedbacks' | 'users' | 'skins'>('questions');
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>(() => getDefaultActivePeriodId(examPeriods) || examPeriods[0]?.id || '');
   const [selectedExamId, setSelectedExamId] = useState<string>(exams[0]?.id || '');
@@ -2454,6 +2466,195 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* TAB 6: FEEDBACKS */}
       {activeTab === 'feedbacks' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
+          {/* Donate QR Code Management */}
+          <div className="pb-6 border-b border-gray-100 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-black text-gray-900">Ảnh QR Donate</h2>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Ảnh tải lên sẽ hiển thị trong mục Donate của khung Liên hệ.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={isUpdatingDonateQr}
+                  onClick={() => donateQrInputRef.current?.click()}
+                  className="bg-[#006837] hover:bg-[#00522b] disabled:opacity-50 text-white font-bold px-4 py-2 rounded-xl text-xs shadow-sm flex items-center gap-1.5 transition-colors"
+                >
+                  <Upload className="w-4 h-4" />
+                  <span>{donateQrUrl ? 'Đổi ảnh QR' : 'Tải ảnh QR'}</span>
+                </button>
+                {donateQrUrl && (
+                  <button
+                    type="button"
+                    disabled={isUpdatingDonateQr}
+                    onClick={async () => {
+                      const ok = await showConfirm({
+                        title: 'Xác nhận xóa ảnh QR',
+                        message: 'Bạn có chắc chắn muốn xóa ảnh QR Donate hiện tại?',
+                        confirmLabel: 'Xóa',
+                        tone: 'danger',
+                      });
+                      if (!ok) return;
+                      setIsUpdatingDonateQr(true);
+                      try {
+                        const synced = await onUpdateDonateQr?.('');
+                        setDonateQrMessage({
+                          type: synced === false ? 'warning' : 'success',
+                          text:
+                            synced === false
+                              ? 'Đã xóa ảnh QR trên trình duyệt này (chưa đồng bộ lên Firestore).'
+                              : 'Đã xóa ảnh QR Donate.',
+                        });
+                      } finally {
+                        setIsUpdatingDonateQr(false);
+                      }
+                    }}
+                    className="bg-red-50 hover:bg-red-100 disabled:opacity-50 text-[#b22222] border border-red-200 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>Xóa ảnh QR</span>
+                  </button>
+                )}
+                <input
+                  ref={donateQrInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+
+                    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+                    if (!allowedTypes.includes(file.type)) {
+                      setDonateQrMessage({
+                        type: 'error',
+                        text: 'Vui lòng chọn file ảnh định dạng PNG, JPG, WebP hoặc GIF.',
+                      });
+                      return;
+                    }
+                    if (file.size > 10 * 1024 * 1024) {
+                      setDonateQrMessage({
+                        type: 'error',
+                        text: 'Dung lượng ảnh quá lớn (tối đa 10MB).',
+                      });
+                      return;
+                    }
+
+                    setIsUpdatingDonateQr(true);
+                    try {
+                      const rawDataUrl = await new Promise<string>((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(String(reader.result || ''));
+                        reader.onerror = () => reject(new Error('read_failed'));
+                        reader.readAsDataURL(file);
+                      });
+
+                      let finalDataUrl = rawDataUrl;
+                      if (finalDataUrl.length > 750000) {
+                        finalDataUrl = await new Promise<string>((resolve, reject) => {
+                          const img = new Image();
+                          img.onload = () => {
+                            const maxDim = 900;
+                            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                            const canvas = document.createElement('canvas');
+                            canvas.width = Math.max(1, Math.round(img.width * scale));
+                            canvas.height = Math.max(1, Math.round(img.height * scale));
+                            const ctx = canvas.getContext('2d');
+                            if (!ctx) {
+                              reject(new Error('canvas_failed'));
+                              return;
+                            }
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fillRect(0, 0, canvas.width, canvas.height);
+                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                            const pngUrl = canvas.toDataURL('image/png');
+                            resolve(
+                              pngUrl.length <= 850000
+                                ? pngUrl
+                                : canvas.toDataURL('image/jpeg', 0.85)
+                            );
+                          };
+                          img.onerror = () => reject(new Error('img_load_failed'));
+                          img.src = rawDataUrl;
+                        });
+                      }
+
+                      if (finalDataUrl.length > 890000) {
+                        setDonateQrMessage({
+                          type: 'error',
+                          text: 'Ảnh sau khi nén vẫn vượt giới hạn lưu trữ. Vui lòng chọn ảnh nhẹ hơn.',
+                        });
+                        return;
+                      }
+
+                      const synced = await onUpdateDonateQr?.(finalDataUrl);
+                      setDonateQrMessage({
+                        type: synced === false ? 'warning' : 'success',
+                        text:
+                          synced === false
+                            ? 'Đã lưu ảnh QR trên trình duyệt này (chưa đồng bộ lên Firestore).'
+                            : 'Đã tải lên và lưu ảnh QR Donate thành công.',
+                      });
+                    } catch {
+                      setDonateQrMessage({
+                        type: 'error',
+                        text: 'Không thể đọc file ảnh QR. Vui lòng thử lại.',
+                      });
+                    } finally {
+                      setIsUpdatingDonateQr(false);
+                    }
+                  }}
+                />
+              </div>
+            </div>
+
+            {donateQrMessage && (
+              <div
+                className={`flex items-start gap-2 p-3 rounded-xl border text-xs font-medium ${
+                  donateQrMessage.type === 'success'
+                    ? 'bg-emerald-50 border-emerald-200 text-[#006837]'
+                    : donateQrMessage.type === 'warning'
+                    ? 'bg-amber-50 border-amber-200 text-amber-800'
+                    : 'bg-red-50 border-red-200 text-[#b22222]'
+                }`}
+              >
+                {donateQrMessage.type === 'success' ? (
+                  <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                )}
+                <span>{donateQrMessage.text}</span>
+              </div>
+            )}
+
+            {donateSyncLocalOnly && (
+              <div className="flex items-start gap-2 p-3 rounded-xl border bg-amber-50 border-amber-200 text-amber-800 text-xs">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>
+                  Ảnh QR đang được lưu cục bộ trên trình duyệt này. Để đồng bộ cho mọi người dùng, vui lòng cập nhật file <b>firestore.rules</b> mới lên Firebase Console (cho phép <code>system_meta/donate</code>).
+                </span>
+              </div>
+            )}
+
+            <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-4 flex items-center justify-center min-h-[140px]">
+              {donateQrUrl ? (
+                <img
+                  src={donateQrUrl}
+                  alt="Ảnh QR Donate hiện tại"
+                  className="max-h-56 w-auto max-w-full rounded-lg object-contain bg-white p-2 border border-gray-200 shadow-xs"
+                />
+              ) : (
+                <div className="text-center space-y-1.5 py-2">
+                  <QrCode className="w-9 h-9 text-gray-300 mx-auto" />
+                  <p className="text-xs font-semibold text-gray-500">Chưa có ảnh QR Donate nào được tải lên.</p>
+                </div>
+              )}
+            </div>
+          </div>
+
           <h2 className="text-lg font-black text-gray-900">Danh sách tin nhắn ({feedbacks.length})</h2>
           <div className="space-y-4">
             {feedbacks.length === 0 ? (

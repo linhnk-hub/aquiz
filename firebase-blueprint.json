@@ -59,6 +59,25 @@
       },
       "required": ["activeSkinId", "items", "updatedAt"]
     },
+    "DonateConfig": {
+      "title": "DonateConfig",
+      "description": "Donate bank transfer QR code image stored as base64 data URL in system_meta/donate.",
+      "type": "object",
+      "properties": {
+        "qrImageDataUrl": {
+          "type": "string",
+          "description": "Base64 image data URL for the donate QR code, or empty string when deleted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp when donate QR image was last updated.",
+          "minLength": 10,
+          "maxLength": 64
+        }
+      },
+      "required": ["qrImageDataUrl", "updatedAt"]
+    },
     "AudienceConfig": {
       "title": "AudienceConfig",
       "description": "Configurable list of exam target audience options synced across devices.",

@@ -237,7 +237,16 @@ service cloud.firestore {
         && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
     }
 
-    // One-time seed metadata, audience, mock exam, general knowledge group, skins & visit counter configuration
+    function isValidDonateConfig(data) {
+      return data.keys().hasAll(['qrImageDataUrl', 'updatedAt'])
+        && data.keys().hasOnly(['qrImageDataUrl', 'updatedAt'])
+        && data.qrImageDataUrl is string
+        && (data.qrImageDataUrl == '' || data.qrImageDataUrl.matches('^data:image/(png|jpeg|jpg|webp|gif);base64,.+$'))
+        && data.qrImageDataUrl.size() <= 900000
+        && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+    }
+
+    // One-time seed metadata, audience, mock exam, general knowledge group, skins, donate QR & visit counter configuration
     match /system_meta/{docId} {
       allow get: if isValidId(docId);
       allow create: if isValidId(docId)
@@ -247,6 +256,7 @@ service cloud.firestore {
           || docId == 'mock_exams'
           || docId == 'general_groups'
           || (docId == 'skins' && isValidSkinsConfig(incoming()))
+          || (docId == 'donate' && isValidDonateConfig(incoming()))
           || (docId == 'visit_stats' && isValidVisitStats(incoming()))
         );
       allow update: if isValidId(docId)
@@ -256,6 +266,7 @@ service cloud.firestore {
           || docId == 'mock_exams'
           || docId == 'general_groups'
           || (docId == 'skins' && isValidSkinsConfig(incoming()))
+          || (docId == 'donate' && isValidDonateConfig(incoming()))
           || (
             docId == 'visit_stats'
             && isValidVisitStats(incoming())

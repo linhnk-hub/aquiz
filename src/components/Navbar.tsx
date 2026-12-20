@@ -10,7 +10,7 @@ import {
   Palette,
   Check,
 } from 'lucide-react';
-import { DEFAULT_SKIN, DEFAULT_SKIN_ID, DEFAULT_SKIN_TOKENS } from '../utils/skinHelper';
+import { DEFAULT_SKIN, DEFAULT_SKIN_ID } from '../utils/skinHelper';
 
 interface NavbarProps {
   currentUser: User | null;
@@ -31,7 +31,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   setActiveTab,
   skins = [],
-  systemSkinId = DEFAULT_SKIN_ID,
   userSelectedSkinId = '',
   onSelectSkin,
   onOpenAuth,
@@ -288,10 +287,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                           Boolean(userSelectedSkinId) &&
                           (userSelectedSkinId === DEFAULT_SKIN_ID ||
                             skins.some((s) => s.id === userSelectedSkinId));
-                        const systemSkinObj =
-                          allSkins.find((s) => s.id === systemSkinId) || DEFAULT_SKIN;
-                        const systemPrimary =
-                          systemSkinObj.tokens?.primary || DEFAULT_SKIN_TOKENS.primary;
                         return (
                           <div className="mx-2 my-1 rounded-lg bg-gray-50 border border-gray-200 py-1 max-h-56 overflow-y-auto">
                             <button
@@ -307,14 +302,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                                   : 'text-gray-700 hover:bg-gray-100 font-medium'
                               }`}
                             >
-                              <span className="flex items-center gap-2 min-w-0">
-                                <span
-                                  aria-hidden="true"
-                                  className="w-2.5 h-2.5 rounded-full shrink-0 border border-black/10"
-                                  style={{ backgroundColor: systemPrimary }}
-                                />
-                                <span className="truncate">Theo hệ thống</span>
-                              </span>
+                              <span className="truncate">Theo hệ thống</span>
                               {!hasValidCustomSelection && (
                                 <Check className="w-3.5 h-3.5 text-[#006837] shrink-0" />
                               )}
@@ -323,8 +311,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                             {allSkins.map((skin) => {
                               const isSelected =
                                 hasValidCustomSelection && skin.id === userSelectedSkinId;
-                              const primaryColor =
-                                skin.tokens?.primary || DEFAULT_SKIN_TOKENS.primary;
                               return (
                                 <button
                                   key={skin.id}
@@ -340,14 +326,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                                       : 'text-gray-700 hover:bg-gray-100 font-medium'
                                   }`}
                                 >
-                                  <span className="flex items-center gap-2 min-w-0">
-                                    <span
-                                      aria-hidden="true"
-                                      className="w-2.5 h-2.5 rounded-full shrink-0 border border-black/10"
-                                      style={{ backgroundColor: primaryColor }}
-                                    />
-                                    <span className="truncate">{skin.name}</span>
-                                  </span>
+                                  <span className="truncate">{skin.name}</span>
                                   {isSelected && (
                                     <Check className="w-3.5 h-3.5 text-[#006837] shrink-0" />
                                   )}

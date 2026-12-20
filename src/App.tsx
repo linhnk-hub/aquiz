@@ -303,6 +303,11 @@ function AppContent() {
   });
   const [skinSyncLocalOnly, setSkinSyncLocalOnly] = useState(false);
 
+  const [donateQrUrl, setDonateQrUrl] = useState<string>(() => {
+    return safeGetStorageItem('aquiz_donate_qr') || '';
+  });
+  const [donateSyncLocalOnly, setDonateSyncLocalOnly] = useState(false);
+
   const userSelectedSkinId = (currentUser?.selectedSkinId || '').trim();
   const isUserSelectedSkinValid =
     Boolean(userSelectedSkinId) &&
@@ -579,6 +584,44 @@ function AppContent() {
           (err) => {
             if (isPermissionDeniedError(err) && isMounted) {
               setSkinSyncLocalOnly(true);
+            }
+          }
+        )
+      );
+
+      const donateRef = doc(db, 'system_meta', 'donate');
+      const applyRemoteDonate = (data: { qrImageDataUrl?: unknown } | undefined) => {
+        if (!isMounted) return;
+        setDonateSyncLocalOnly(false);
+        const nextUrl = typeof data?.qrImageDataUrl === 'string' ? data.qrImageDataUrl : '';
+        setDonateQrUrl(nextUrl);
+        safeSetStorageItem('aquiz_donate_qr', nextUrl);
+      };
+
+      getDoc(donateRef)
+        .then((snap) => {
+          if (snap.exists()) {
+            applyRemoteDonate(snap.data() as { qrImageDataUrl?: unknown });
+          }
+        })
+        .catch((err) => {
+          if (isPermissionDeniedError(err) && isMounted) {
+            setDonateSyncLocalOnly(true);
+          }
+        });
+
+      unsubscribes.push(
+        onSnapshot(
+          donateRef,
+          (snap) => {
+            if (snap.metadata.fromCache && !snap.exists()) return;
+            applyRemoteDonate(
+              snap.exists() ? (snap.data() as { qrImageDataUrl?: unknown }) : undefined
+            );
+          },
+          (err) => {
+            if (isPermissionDeniedError(err) && isMounted) {
+              setDonateSyncLocalOnly(true);
             }
           }
         )
@@ -1108,6 +1151,27 @@ function AppContent() {
     }
   };
 
+  const handleUpdateDonateQr = async (dataUrl: string): Promise<boolean> => {
+    const cleanUrl = dataUrl || '';
+    setDonateQrUrl(cleanUrl);
+    safeSetStorageItem('aquiz_donate_qr', cleanUrl);
+    try {
+      await setDoc(doc(db, 'system_meta', 'donate'), {
+        qrImageDataUrl: cleanUrl,
+        updatedAt: new Date().toISOString(),
+      });
+      setDonateSyncLocalOnly(false);
+      return true;
+    } catch (err) {
+      if (isPermissionDeniedError(err)) {
+        setDonateSyncLocalOnly(true);
+      } else {
+        logAndFlagWriteError(err, OperationType.WRITE, 'system_meta/donate');
+      }
+      return false;
+    }
+  };
+
   const handleStartMockConfig = (config: MockExamConfig, specializedExamId?: string) => {
     if (!currentUser) {
       setIsAuthOpen(true);
@@ -1579,6 +1643,9 @@ function AppContent() {
             activeSkinId={activeSkinId}
             onUpdateSkins={handleUpdateSkins}
             skinSyncLocalOnly={skinSyncLocalOnly}
+            donateQrUrl={donateQrUrl}
+            onUpdateDonateQr={handleUpdateDonateQr}
+            donateSyncLocalOnly={donateSyncLocalOnly}
           />
         ) : activeTab === 'periods' ? (
           <ExamPeriodsView
@@ -1739,6 +1806,7 @@ function AppContent() {
             onClose={() => setIsFeedbackOpen(false)}
             currentUser={currentUser}
             onAddFeedback={handleAddFeedback}
+            donateQrUrl={donateQrUrl}
           />
         </>
       )}

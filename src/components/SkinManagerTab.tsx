@@ -8,7 +8,7 @@ import {
   parseAqToSkin,
   serializeSkinToAq,
 } from '../utils/skinHelper';
-import { Upload, Download, CheckCircle, Trash2, AlertCircle, RotateCcw } from 'lucide-react';
+import { Upload, Download, CheckCircle, Trash2, AlertCircle, RotateCcw, Pencil, Check, X } from 'lucide-react';
 import { useDialog } from './DialogModal';
 
 interface SkinManagerTabProps {
@@ -30,6 +30,9 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
     type: 'success' | 'warning' | 'error';
     text: string;
   } | null>(null);
+  const [editingSkinId, setEditingSkinId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+  const [isRenaming, setIsRenaming] = useState(false);
 
   const allSkins: AqSkin[] = [DEFAULT_SKIN, ...skins.filter((s) => s.id !== DEFAULT_SKIN_ID)];
   const activeSkin = allSkins.find((s) => s.id === activeSkinId) || DEFAULT_SKIN;
@@ -131,10 +134,59 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
     const nextSkins = skins.filter((s) => s.id !== skin.id);
     const nextActiveId = activeSkinId === skin.id ? DEFAULT_SKIN_ID : activeSkinId;
     await onUpdateSkins(nextSkins, nextActiveId);
+    if (editingSkinId === skin.id) {
+      setEditingSkinId(null);
+      setEditingName('');
+    }
     setStatusMessage({
       type: 'success',
       text: `Đã xóa giao diện "${skin.name}".`,
     });
+  };
+
+  const handleStartRename = (skin: AqSkin) => {
+    if (skin.isBuiltIn || skin.id === DEFAULT_SKIN_ID) return;
+    setEditingSkinId(skin.id);
+    setEditingName(skin.name);
+    setStatusMessage(null);
+  };
+
+  const handleCancelRename = () => {
+    setEditingSkinId(null);
+    setEditingName('');
+  };
+
+  const handleSaveRename = async (skin: AqSkin) => {
+    if (isRenaming || skin.isBuiltIn || skin.id === DEFAULT_SKIN_ID) return;
+    const trimmed = editingName.trim().slice(0, 120);
+    if (!trimmed) {
+      setStatusMessage({
+        type: 'error',
+        text: 'Tên giao diện không được để trống.',
+      });
+      return;
+    }
+    if (trimmed === skin.name) {
+      handleCancelRename();
+      return;
+    }
+
+    setIsRenaming(true);
+    try {
+      const nextSkins = skins.map((s) => (s.id === skin.id ? { ...s, name: trimmed } : s));
+      const synced = await onUpdateSkins(nextSkins, activeSkinId);
+      setEditingSkinId(null);
+      setEditingName('');
+      setStatusMessage({
+        type: synced === false ? 'warning' : 'success',
+        text:
+          synced === false
+            ? `Đã đổi tên giao diện thành "${trimmed}" trên trình duyệt này (chưa đồng bộ lên Firestore).`
+            : `Đã đổi tên giao diện thành "${trimmed}".`,
+      });
+    } finally {
+      setIsRenaming(false);
+    }
   };
 
   return (
@@ -248,13 +300,53 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
                 </div>
 
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-black text-gray-900 truncate">{skin.name}</h3>
+                  <div className="min-w-0 flex-1">
+                    {editingSkinId === skin.id ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void handleSaveRename(skin);
+                        }}
+                        className="flex items-center gap-1.5"
+                      >
+                        <input
+                          type="text"
+                          value={editingName}
+                          onChange={(e) => setEditingName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') handleCancelRename();
+                          }}
+                          maxLength={120}
+                          autoFocus
+                          placeholder="Nhập tên giao diện..."
+                          className="flex-1 min-w-0 px-2.5 py-1 text-xs sm:text-sm font-bold text-gray-900 bg-white border border-[#b22222] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b22222]/25"
+                        />
+                        <button
+                          type="submit"
+                          disabled={isRenaming}
+                          className="p-1.5 rounded-lg bg-[#006837] hover:bg-[#00522b] text-white disabled:opacity-50 transition-colors shrink-0"
+                          title="Lưu tên"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleCancelRename}
+                          disabled={isRenaming}
+                          className="p-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-gray-600 disabled:opacity-50 transition-colors shrink-0"
+                          title="Hủy"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </form>
+                    ) : (
+                      <h3 className="text-sm font-black text-gray-900 truncate">{skin.name}</h3>
+                    )}
                     <div className="text-[11px] text-gray-500 mt-0.5">
                       Mã: <span className="font-mono">{skin.id}</span> • v{skin.version || '1.0.0'}
                     </div>
                   </div>
-                  {isActive && (
+                  {isActive && editingSkinId !== skin.id && (
                     <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-[#006837]">
                       <CheckCircle className="w-3 h-3" />
                       Đang dùng
@@ -291,6 +383,17 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
                     className="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-[#b22222] hover:bg-[#991b1b] text-white shadow-xs transition-colors"
                   >
                     Áp dụng
+                  </button>
+                )}
+
+                {!skin.isBuiltIn && skin.id !== DEFAULT_SKIN_ID && (
+                  <button
+                    type="button"
+                    onClick={() => handleStartRename(skin)}
+                    className="p-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-100 text-gray-700 transition-colors"
+                    title="Sửa tên giao diện"
+                  >
+                    <Pencil className="w-4 h-4" />
                   </button>
                 )}
 

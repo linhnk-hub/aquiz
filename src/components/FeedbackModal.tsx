@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { User, Feedback } from '../types';
-import { MessageSquare, X, Send } from 'lucide-react';
+import { MessageSquare, X, Send, QrCode } from 'lucide-react';
 
 interface FeedbackModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentUser: User;
   onAddFeedback: (fb: Feedback) => void;
+  donateQrUrl?: string;
 }
 
 export const FeedbackModal: React.FC<FeedbackModalProps> = ({
@@ -14,16 +15,19 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
   onClose,
   currentUser,
   onAddFeedback,
+  donateQrUrl = '',
 }) => {
   const [content, setContent] = useState('');
-  const [type, setType] = useState<'bug' | 'suggestion' | 'other'>('bug');
+  const [type, setType] = useState<'bug' | 'suggestion' | 'donate'>('bug');
   const [success, setSuccess] = useState(false);
 
   if (!isOpen) return null;
 
+  const isDonate = type === 'donate';
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!content.trim()) return;
+    if (isDonate || !content.trim()) return;
 
     const newFb: Feedback = {
       id: `fb_${Date.now()}`,
@@ -73,40 +77,77 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
             <label className="block text-xs font-bold text-gray-700 mb-1">Tiêu đề</label>
             <select
               value={type}
-              onChange={(e) => setType(e.target.value as any)}
+              onChange={(e) => setType(e.target.value as 'bug' | 'suggestion' | 'donate')}
               className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#006837]"
             >
               <option value="bug">Báo lỗi</option>
               <option value="suggestion">Góp ý</option>
+              <option value="donate">Ủng hộ</option>
             </select>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-gray-700 mb-1">Nội dung</label>
-            <textarea
-              required
-              rows={4}
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              className="w-full p-3 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#006837] outline-none"
-            />
+            {isDonate ? (
+              <div className="w-full p-4 border border-gray-300 rounded-lg bg-gray-50 flex flex-col items-center justify-center min-h-[220px]">
+                {donateQrUrl ? (
+                  <>
+                    <img
+                      src={donateQrUrl}
+                      alt="Mã QR chuyển khoản Donate"
+                      className="max-h-72 w-auto max-w-full rounded-lg object-contain bg-white p-2 border border-gray-200 shadow-xs"
+                    />
+                    <p className="mt-3 text-xs font-semibold text-gray-600 text-center">
+                      Ủng hộ AQuiz có thêm kinh phí duy trì hoạt động. <br />Trân trọng cảm ơn!
+                    </p>
+                  </>
+                ) : (
+                  <div className="text-center py-6 space-y-2">
+                    <QrCode className="w-10 h-10 text-gray-300 mx-auto" />
+                    <p className="text-xs font-semibold text-gray-500">
+                      Chưa có ảnh mã QR chuyển khoản.
+                    </p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <textarea
+                required
+                rows={4}
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                className="w-full p-3 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#006837] outline-none"
+              />
+            )}
           </div>
 
           <div className="flex space-x-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              className="flex-1 bg-[#006837] hover:bg-[#00522b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md flex items-center justify-center space-x-1.5"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>Gửi</span>
-            </button>
+            {isDonate ? (
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs"
+              >
+                Đóng
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 bg-[#006837] hover:bg-[#00522b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md flex items-center justify-center space-x-1.5"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Gửi</span>
+                </button>
+              </>
+            )}
           </div>
         </form>
       </div>
