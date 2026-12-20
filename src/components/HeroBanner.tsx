@@ -4,6 +4,7 @@ interface HeroBannerProps {
   title: React.ReactNode;
   subtitle?: string;
   badge?: React.ReactNode;
+  stats?: React.ReactNode;
   actions?: React.ReactNode;
 }
 
@@ -11,6 +12,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   title,
   subtitle,
   badge,
+  stats,
   actions,
 }) => {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '') || 'hero';
@@ -75,6 +77,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
               {subtitle}
             </p>
           )}
+          {stats && <div className="mt-3 flex flex-wrap items-center gap-2.5">{stats}</div>}
         </div>
 
         {actions && (

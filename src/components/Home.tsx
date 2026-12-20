@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Exam, User, Question, MockExamConfig, ExamPeriod, GeneralKnowledgeGroup } from '../types';
-import { Search, Play, FileText, X } from 'lucide-react';
+import { Search, Play, FileText, X, BookOpen, HelpCircle } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 import {
   sortExamPeriodsByLatest,
@@ -93,10 +93,29 @@ export const Home: React.FC<HomeProps> = ({
     return getQuestionsForPeriodExam(questions, exam, selectedPeriodId || undefined, examPeriods).length;
   };
 
+  const totalSubjectsCount = exams.filter((e) => !e.isHidden).length;
+  const totalQuestionsCount = questions.length;
+  const totalSubjectsLabel =
+    totalSubjectsCount > 0 ? `${totalSubjectsCount.toLocaleString('vi-VN')}+` : '0';
+  const totalQuestionsLabel =
+    totalQuestionsCount > 0 ? `${totalQuestionsCount.toLocaleString('vi-VN')}+` : '0';
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
       <HeroBanner
         title="Hỗ trợ ôn thi trắc nghiệm kiến thức nghiệp vụ"
+        stats={
+          <>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 border border-white/25 backdrop-blur-xs text-white text-xs sm:text-sm font-bold shadow-xs tabular-nums">
+              <BookOpen className="w-3.5 h-3.5 shrink-0 opacity-90" />
+              <span>{totalSubjectsLabel} nghiệp vụ</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 border border-white/25 backdrop-blur-xs text-white text-xs sm:text-sm font-bold shadow-xs tabular-nums">
+              <HelpCircle className="w-3.5 h-3.5 shrink-0 opacity-90" />
+              <span>{totalQuestionsLabel} câu hỏi</span>
+            </span>
+          </>
+        }
         actions={
           <div className="relative w-full sm:w-72 md:w-80">
             <Search className="absolute left-3.5 top-3 w-4 h-4 text-gray-400" />

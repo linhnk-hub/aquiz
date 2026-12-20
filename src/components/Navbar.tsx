@@ -262,7 +262,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   : 'aq-nav-link text-gray-700 hover:bg-gray-100'
               }`}
             >
-              Quản trị hệ thống
+              Hệ thống
             </button>
           )}
         </nav>
