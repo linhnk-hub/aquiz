@@ -81,21 +81,22 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
           {/* Logo & Title */}
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => handleSelectTab('home')}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') handleSelectTab('home');
-              }}
-              className="aq-logo-wrap flex h-14 items-center pr-2 bg-transparent border-0 cursor-pointer select-none transition-opacity hover:opacity-90 shrink-0"
-                  >
-                    <img
-                      src="/aquiz_logo.png"
-                      alt="AQuiz Logo"
-                      className="aq-logo-img block h-12 sm:h-13 w-auto max-w-[260px] object-contain"
-                      style={{ height: '48px', width: 'auto', maxWidth: '260px' }}
-                    />
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => handleSelectTab('home')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') handleSelectTab('home');
+            }}
+            className="aq-logo-wrap flex h-14 items-center pr-2 bg-transparent border-0 cursor-pointer select-none transition-opacity hover:opacity-90 shrink-0"
+          >
+            <img
+              src="/aquiz_logo.png"
+              alt="AQuiz Logo"
+              className="aq-logo-img block h-12 sm:h-13 w-auto max-w-[260px] object-contain"
+              style={{ height: '40px', width: 'auto', maxWidth: '260px' }}
+            />
+          </div>
 
           {/* Desktop Navigation Links */}
           <div className="hidden md:flex items-center space-x-1">
