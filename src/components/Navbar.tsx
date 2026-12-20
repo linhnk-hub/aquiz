@@ -11,6 +11,7 @@ import {
   Check,
 } from 'lucide-react';
 import { DEFAULT_SKIN, DEFAULT_SKIN_ID } from '../utils/skinHelper';
+import { getThemedLogoUrl } from '../utils/logoColorizer';
 
 interface NavbarProps {
   currentUser: User | null;
@@ -31,6 +32,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   setActiveTab,
   skins = [],
+  systemSkinId = DEFAULT_SKIN_ID,
   userSelectedSkinId = '',
   onSelectSkin,
   onOpenAuth,
@@ -41,9 +43,41 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [skinSubmenuOpen, setSkinSubmenuOpen] = useState(false);
+  const [logoSrc, setLogoSrc] = useState<string>('/aquiz_logo.png');
   const userMenuRef = useRef<HTMLDivElement | null>(null);
 
   const allSkins: AqSkin[] = [DEFAULT_SKIN, ...skins.filter((s) => s.id !== DEFAULT_SKIN_ID)];
+
+  const hasValidUserSkin =
+    Boolean(userSelectedSkinId) &&
+    (userSelectedSkinId === DEFAULT_SKIN_ID || skins.some((s) => s.id === userSelectedSkinId));
+  const effectiveSkinId = hasValidUserSkin ? userSelectedSkinId : systemSkinId;
+  const effectiveSkin =
+    effectiveSkinId === DEFAULT_SKIN_ID
+      ? DEFAULT_SKIN
+      : skins.find((s) => s.id === effectiveSkinId) || DEFAULT_SKIN;
+  const effectiveLogoColor =
+    effectiveSkin.id === DEFAULT_SKIN_ID
+      ? ''
+      : (effectiveSkin.tokens?.logo_text_color || effectiveSkin.tokens?.primary || '').trim();
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!effectiveLogoColor) {
+      setLogoSrc('/aquiz_logo.png');
+      return;
+    }
+    getThemedLogoUrl('/aquiz_logo.png', effectiveLogoColor)
+      .then((url) => {
+        if (!cancelled) setLogoSrc(url);
+      })
+      .catch(() => {
+        if (!cancelled) setLogoSrc('/aquiz_logo.png');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [effectiveLogoColor]);
 
   useEffect(() => {
     if (!userMenuOpen) return;
@@ -90,7 +124,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="aq-logo-wrap flex h-10 items-center pr-2 bg-transparent border-0 cursor-pointer select-none transition-opacity hover:opacity-90 shrink-0"
           >
             <img
-              src="/aquiz_logo.png"
+              src={logoSrc}
               alt="AQuiz Logo"
               className="aq-logo-img block h-10 w-auto max-w-[260px] object-contain"
             />

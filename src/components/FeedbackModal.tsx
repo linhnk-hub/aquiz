@@ -98,7 +98,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                       className="max-h-72 w-auto max-w-full rounded-lg object-contain bg-white p-2 border border-gray-200 shadow-xs"
                     />
                     <p className="mt-3 text-xs font-semibold text-gray-600 text-center">
-                      Ủng hộ AQuiz có thêm kinh phí duy trì hoạt động. <br />Trân trọng cảm ơn!
+                      Ủng hộ AQuiz có thêm kinh phí vận hành. <br />Trân trọng cảm ơn!
                     </p>
                   </>
                 ) : (
