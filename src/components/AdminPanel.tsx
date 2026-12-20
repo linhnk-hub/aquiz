@@ -1424,7 +1424,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <h3 className="font-bold text-gray-800 text-sm">
                 Danh sách câu hỏi: <br /><b className="text-[#b22222]">{currentPeriod?.title}</b>{' '}
                 {exams.find((e) => e.id === effectiveExamId) && (
-                  <>— <b className="text-[#006837]">{exams.find((e) => e.id === effectiveExamId)?.title}</b>{' '}</>
+                  <><br />Nghiệp vụ: <b className="text-[#006837]">{exams.find((e) => e.id === effectiveExamId)?.title}</b>{' '}</>
                 )}
                 ({currentPeriodQuestions.length} câu)
               </h3>
