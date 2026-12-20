@@ -240,31 +240,35 @@ export const Home: React.FC<HomeProps> = ({
                       handleOpenExam();
                     }
                   }}
-                  className="aq-subject-card bg-white hover:bg-red-50/50 active:scale-[0.99] rounded-2xl shadow-sm hover:shadow-md border border-red-100 hover:border-red-300 overflow-hidden transition-all flex flex-col justify-between group cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#b22222]"
+                  className="aq-subject-card relative bg-white hover:bg-red-50/50 active:scale-[0.99] rounded-2xl shadow-sm hover:shadow-md border border-red-100 hover:border-red-300 overflow-hidden transition-all flex flex-col justify-between group cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#b22222]"
                 >
-                  <div className="p-6 flex-1 flex flex-col justify-between gap-4">
-                    <div className="space-y-3">
-                      {linkedPeriod && (
-                        <div className="flex justify-between items-start">
-                          <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
-                            {linkedPeriod.title}
-                          </span>
-                        </div>
-                      )}
+                  <div className="p-6 pb-3 flex-1 flex flex-col gap-3">
+                    {linkedPeriod && (
+                      <div className="flex justify-between items-start">
+                        <span className="bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
+                          {linkedPeriod.title}
+                        </span>
+                      </div>
+                    )}
 
-                      <h3 className="text-base font-black text-gray-900 group-hover:text-[#b22222] transition-colors line-clamp-2">
-                        {exam.title}
-                      </h3>
+                    <h3 className="text-base font-black text-gray-900 group-hover:text-[#b22222] transition-colors line-clamp-2">
+                      {exam.title}
+                    </h3>
 
-                      {exam.description && exam.description.trim() !== '' && (
-                        <p className="text-xs text-gray-600 line-clamp-3 leading-relaxed">
-                          {exam.description}
-                        </p>
-                      )}
-                    </div>
+                    {exam.description && exam.description.trim() !== '' && (
+                      <p className="text-xs text-gray-600 line-clamp-3 leading-relaxed">
+                        {exam.description}
+                      </p>
+                    )}
+                  </div>
 
-                    <div className="bg-gray-50/80 group-hover:bg-white/60 rounded-xl p-3 text-xs text-gray-700 transition-colors mt-auto">
-                      <span className="font-bold text-[#b22222]">Số lượng câu hỏi: {qCount}</span>
+                  <div className="flex justify-end mt-auto pt-1">
+                    <div className="relative pl-10 pr-6 py-2 text-white text-xs font-bold whitespace-nowrap select-none">
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-y-0 -right-6 left-3 bg-[#b22222] group-hover:brightness-90 rounded-tl-2xl -skew-x-[32deg] transition-all"
+                      />
+                      <span className="relative z-10">{qCount} câu</span>
                     </div>
                   </div>
                 </div>

@@ -1585,25 +1585,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                     <h3 className="text-base font-black text-gray-900">{period.title}</h3>
                     <p className="text-xs text-gray-600">
-                      Nghiệp vụ áp dụng: <b>{linkedExams.length} môn</b> • Câu hỏi đã nạp:{' '}
-                      <b className="text-[#006837]">{periodQuestionTotal} câu</b>
+                      Số lượng nghiệp vụ: <b>{linkedExams.length}</b><br />
+                      Số lượng câu hỏi:{' '}
+                      <b className="text-[#006837]">{periodQuestionTotal}</b>
                     </p>
-
-                    <div className="bg-white p-3 rounded-xl border border-gray-200 text-xs space-y-1 text-gray-700">
-                      <p>
-                        • Thời gian:{' '}
-                        {period.startDate && period.endDate ? (
-                          <><b>{period.startDate}</b> đến <b>{period.endDate}</b></>
-                        ) : period.startDate ? (
-                          <>Từ <b>{period.startDate}</b></>
-                        ) : period.endDate ? (
-                          <>Đến <b>{period.endDate}</b></>
-                        ) : (
-                          <b>Không giới hạn thời gian</b>
-                        )}
-                      </p>
-                      {period.notes && <p>• Ghi chú: {period.notes}</p>}
-                    </div>
+                    {period.notes && (
+                      <p className="text-xs text-gray-600">Ghi chú: {period.notes}</p>
+                    )}
                   </div>
 
                   <div className="pt-2">
