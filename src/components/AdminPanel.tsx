@@ -28,8 +28,55 @@ import { useDialog } from './DialogModal';
 import { Pagination } from './Pagination';
 import { SkinManagerTab } from './SkinManagerTab';
 import { AqSkin } from '../types';
+import { safeGetStorageJson, safeSetStorageJson } from '../utils/storage';
 
 const ADMIN_PAGE_SIZE = 10;
+
+type AdminTabId = 'questions' | 'periods' | 'subjects' | 'mock' | 'attempts' | 'feedbacks' | 'users' | 'skins';
+
+const ADMIN_TAB_STORAGE_KEY = 'aquiz_admin_tab_order';
+
+const DEFAULT_ADMIN_TAB_ORDER: AdminTabId[] = [
+  'questions',
+  'periods',
+  'subjects',
+  'mock',
+  'attempts',
+  'feedbacks',
+  'users',
+  'skins',
+];
+
+const ADMIN_TAB_LABELS: Record<AdminTabId, string> = {
+  questions: 'Câu hỏi',
+  periods: 'Ôn thi',
+  subjects: 'Nghiệp vụ',
+  mock: 'Thi thử',
+  attempts: 'Dữ liệu thi',
+  feedbacks: 'Tin nhắn',
+  users: 'Tài khoản',
+  skins: 'Giao diện',
+};
+
+const normalizeAdminTabOrder = (raw: unknown): AdminTabId[] => {
+  if (!Array.isArray(raw)) return DEFAULT_ADMIN_TAB_ORDER;
+  const validSet = new Set<AdminTabId>(DEFAULT_ADMIN_TAB_ORDER);
+  const seen = new Set<AdminTabId>();
+  const result: AdminTabId[] = [];
+  raw.forEach((item) => {
+    if (typeof item === 'string' && validSet.has(item as AdminTabId) && !seen.has(item as AdminTabId)) {
+      seen.add(item as AdminTabId);
+      result.push(item as AdminTabId);
+    }
+  });
+  DEFAULT_ADMIN_TAB_ORDER.forEach((id) => {
+    if (!seen.has(id)) {
+      seen.add(id);
+      result.push(id);
+    }
+  });
+  return result;
+};
 
 interface AdminPanelProps {
   exams: Exam[];
@@ -111,7 +158,50 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     text: string;
   } | null>(null);
   const [isUpdatingDonateQr, setIsUpdatingDonateQr] = useState(false);
-  const [activeTab, setActiveTab] = useState<'questions' | 'periods' | 'subjects' | 'mock' | 'attempts' | 'feedbacks' | 'users' | 'skins'>('questions');
+  const [adminTabOrder, setAdminTabOrder] = useState<AdminTabId[]>(() =>
+    normalizeAdminTabOrder(safeGetStorageJson<unknown>(ADMIN_TAB_STORAGE_KEY, DEFAULT_ADMIN_TAB_ORDER))
+  );
+  const [draggedAdminTab, setDraggedAdminTab] = useState<AdminTabId | null>(null);
+  const [dragOverAdminTab, setDragOverAdminTab] = useState<AdminTabId | null>(null);
+  const [activeTab, setActiveTab] = useState<AdminTabId>(() => {
+    const initialOrder = normalizeAdminTabOrder(
+      safeGetStorageJson<unknown>(ADMIN_TAB_STORAGE_KEY, DEFAULT_ADMIN_TAB_ORDER)
+    );
+    return initialOrder[0] || 'questions';
+  });
+
+  const handleAdminTabDragStart = (e: React.DragEvent, tabId: AdminTabId) => {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', tabId);
+    setDraggedAdminTab(tabId);
+  };
+
+  const handleAdminTabDragOver = (e: React.DragEvent, tabId: AdminTabId) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (tabId !== dragOverAdminTab) {
+      setDragOverAdminTab(tabId);
+    }
+  };
+
+  const handleAdminTabDrop = (e: React.DragEvent, targetTabId: AdminTabId) => {
+    e.preventDefault();
+    const sourceTabId = (draggedAdminTab || e.dataTransfer.getData('text/plain')) as AdminTabId;
+    if (sourceTabId && sourceTabId !== targetTabId) {
+      setAdminTabOrder((prev) => {
+        const oldIdx = prev.indexOf(sourceTabId);
+        const newIdx = prev.indexOf(targetTabId);
+        if (oldIdx === -1 || newIdx === -1) return prev;
+        const next = [...prev];
+        const [moved] = next.splice(oldIdx, 1);
+        next.splice(newIdx, 0, moved);
+        safeSetStorageJson(ADMIN_TAB_STORAGE_KEY, next);
+        return next;
+      });
+    }
+    setDraggedAdminTab(null);
+    setDragOverAdminTab(null);
+  };
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>(() => getDefaultActivePeriodId(examPeriods) || examPeriods[0]?.id || '');
   const [selectedExamId, setSelectedExamId] = useState<string>(exams[0]?.id || '');
   const [importing, setImporting] = useState(false);
@@ -1357,79 +1447,46 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       />
 
       {/* Tabs */}
-      <div className="flex border-b border-gray-200 space-x-6 overflow-x-auto">
-        <button
-          onClick={() => setActiveTab('questions')}
-          className={`pb-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
-            activeTab === 'questions' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
-          }`}
-        >
-          <span>Câu hỏi</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('periods')}
-          className={`pb-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
-            activeTab === 'periods' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
-          }`}
-        >
-          <span>Ôn thi</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('subjects')}
-          className={`pb-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
-            activeTab === 'subjects' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
-          }`}
-        >
-          <span>Nghiệp vụ</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('mock')}
-          className={`pb-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
-            activeTab === 'mock' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
-          }`}
-        >
-          <span>Thi thử</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('attempts')}
-          className={`pb-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
-            activeTab === 'attempts' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
-          }`}
-        >
-          <span>Dữ liệu thi</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('feedbacks')}
-          className={`pb-3 font-bold text-sm border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap ${
-            activeTab === 'feedbacks' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
-          }`}
-        >
-          <span>Tin nhắn</span>
-          {unreadFeedbackCount > 0 && (
-            <span
-              className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none tabular-nums"
-              title={`${unreadFeedbackCount} tin nhắn mới chưa xem`}
+      <div className="flex border-b border-gray-200 space-x-2 overflow-x-auto">
+        {adminTabOrder.map((tabId) => {
+          const isDragging = draggedAdminTab === tabId;
+          const isDragOver = dragOverAdminTab === tabId && draggedAdminTab !== tabId;
+          return (
+            <button
+              key={tabId}
+              type="button"
+              draggable={true}
+              onDragStart={(e) => handleAdminTabDragStart(e, tabId)}
+              onDragOver={(e) => handleAdminTabDragOver(e, tabId)}
+              onDrop={(e) => handleAdminTabDrop(e, tabId)}
+              onDragEnd={() => {
+                setDraggedAdminTab(null);
+                setDragOverAdminTab(null);
+              }}
+              onClick={() => setActiveTab(tabId)}
+              title="Bấm để mở hoặc kéo thả để thay đổi vị trí mục"
+              className={`px-3 pb-3 pt-1 font-bold text-sm border-b-2 transition-all whitespace-nowrap select-none cursor-grab active:cursor-grabbing ${
+                tabId === 'feedbacks' ? 'flex items-center space-x-2 ' : ''
+              }${
+                activeTab === tabId
+                  ? 'border-[#b22222] text-[#b22222]'
+                  : 'border-transparent text-gray-500 hover:text-gray-800'
+              } ${isDragging ? 'opacity-40 scale-95' : ''} ${
+                isDragOver ? 'bg-red-50/90 text-[#b22222] ring-2 ring-[#b22222]/40 rounded-t-lg' : ''
+              }`}
             >
-              {unreadFeedbackCount > 99 ? '99+' : unreadFeedbackCount}
-            </span>
-          )}
-        </button>
-        <button
-          onClick={() => setActiveTab('users')}
-          className={`pb-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
-            activeTab === 'users' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
-          }`}
-        >
-          <span>Tài khoản</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('skins')}
-          className={`pb-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
-            activeTab === 'skins' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
-          }`}
-        >
-          <span>Giao diện</span>
-        </button>
+              <span>{ADMIN_TAB_LABELS[tabId]}</span>
+              {tabId === 'feedbacks' && unreadFeedbackCount > 0 && (
+                <span
+                  className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none tabular-nums"
+                  title={`${unreadFeedbackCount} tin nhắn mới chưa xem`}
+                >
+                  {unreadFeedbackCount > 99 ? '99+' : unreadFeedbackCount}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* TAB 1: QUESTIONS & EXCEL UPLOAD BY EXAM PERIOD */}
@@ -1724,7 +1781,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           : 'text-[#006837] border-emerald-200 hover:bg-emerald-50'
                       }`}
                     >
-                      {period.status === 'active' ? 'Đóng nhanh' : 'Mở nhanh'}
+                      {period.status === 'active' ? 'Đóng' : 'Mở'}
                     </button>
                   </div>
                 </div>
@@ -2024,7 +2081,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           }}
                           className="text-[11px] font-bold text-gray-600 hover:text-[#b22222] px-2.5 py-1 rounded-lg border border-gray-200 bg-white shadow-xs transition-colors"
                         >
-                          {cfg.isHidden ? 'Hiện trang chủ' : 'Ẩn trang chủ'}
+                          {cfg.isHidden ? 'Hiện' : 'Ẩn'}
                         </button>
                       </div>
                     </div>
