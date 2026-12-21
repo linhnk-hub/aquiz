@@ -21,7 +21,7 @@ import {
   TARGET_AUDIENCE_SINGLE,
   TARGET_AUDIENCE_GROUP_LABEL,
 } from '../data/initialData';
-import { Upload, Plus, Trash2, Users, FileText, CheckCircle, BarChart3, AlertCircle, MessageSquare, Calendar, Pencil, GripVertical, Layers, Search, X, ArrowUpDown, Copy, Palette, QrCode, Check } from 'lucide-react';
+import { Upload, Plus, Trash2, Users, FileText, CheckCircle, AlertCircle, MessageSquare, Pencil, GripVertical, Layers, Search, X, ArrowUpDown, QrCode, Check } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 import { useDialog } from './DialogModal';
 import { Pagination } from './Pagination';
@@ -1303,47 +1303,42 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       <div className="flex border-b border-gray-200 space-x-6 overflow-x-auto">
         <button
           onClick={() => setActiveTab('questions')}
-          className={`pb-3 font-bold text-sm border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap ${
+          className={`pb-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
             activeTab === 'questions' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
           }`}
         >
-          <Upload className="w-4 h-4" />
           <span>Câu hỏi</span>
         </button>
         <button
           onClick={() => setActiveTab('periods')}
-          className={`pb-3 font-bold text-sm border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap ${
+          className={`pb-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
             activeTab === 'periods' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
           }`}
         >
-          <Calendar className="w-4 h-4" />
           <span>Ôn thi</span>
         </button>
         <button
           onClick={() => setActiveTab('subjects')}
-          className={`pb-3 font-bold text-sm border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap ${
+          className={`pb-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
             activeTab === 'subjects' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
           }`}
         >
-          <FileText className="w-4 h-4" />
           <span>Nghiệp vụ</span>
         </button>
         <button
           onClick={() => setActiveTab('mock')}
-          className={`pb-3 font-bold text-sm border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap ${
+          className={`pb-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
             activeTab === 'mock' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
           }`}
         >
-          <FileText className="w-4 h-4" />
           <span>Thi thử</span>
         </button>
         <button
           onClick={() => setActiveTab('attempts')}
-          className={`pb-3 font-bold text-sm border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap ${
+          className={`pb-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
             activeTab === 'attempts' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
           }`}
         >
-          <BarChart3 className="w-4 h-4" />
           <span>Dữ liệu thi</span>
         </button>
         <button
@@ -1352,7 +1347,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             activeTab === 'feedbacks' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
           }`}
         >
-          <MessageSquare className="w-4 h-4" />
           <span>Tin nhắn</span>
           {unreadFeedbackCount > 0 && (
             <span
@@ -1365,20 +1359,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </button>
         <button
           onClick={() => setActiveTab('users')}
-          className={`pb-3 font-bold text-sm border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap ${
+          className={`pb-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
             activeTab === 'users' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
           }`}
         >
-          <Users className="w-4 h-4" />
           <span>Tài khoản</span>
         </button>
         <button
           onClick={() => setActiveTab('skins')}
-          className={`pb-3 font-bold text-sm border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap ${
+          className={`pb-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
             activeTab === 'skins' ? 'border-[#b22222] text-[#b22222]' : 'border-transparent text-gray-500 hover:text-gray-800'
           }`}
         >
-          <Palette className="w-4 h-4" />
           <span>Giao diện</span>
         </button>
       </div>
@@ -2898,9 +2890,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-red-100 p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center pb-3 border-b border-gray-100">
-              <h3 className="text-lg font-black text-gray-900 flex items-center space-x-2">
-                <Users className="w-5 h-5 text-[#b22222]" />
-                <span>Thiết lập đối tượng</span>
+              <h3 className="text-lg font-black text-gray-900">
+                Thiết lập đối tượng
               </h3>
               <button
                 type="button"
@@ -3150,9 +3141,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
             <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-emerald-100 p-6 space-y-5 max-h-[92vh] overflow-y-auto">
               <div className="flex justify-between items-center pb-4 border-b border-gray-100">
-                <h3 className="text-lg font-black text-gray-900 flex items-center space-x-2">
-                  <Layers className="w-5 h-5 text-emerald-600" />
-                  <span>Quản lý Nhóm kiến thức chung</span>
+                <h3 className="text-lg font-black text-gray-900">
+                  Quản lý Nhóm kiến thức chung
                 </h3>
                 <button
                   type="button"
@@ -3563,9 +3553,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
             <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-red-100 p-6 space-y-4 max-h-[92vh] overflow-y-auto">
               <div className="flex justify-between items-center pb-3 border-b border-gray-100">
-                <h3 className="text-lg font-black text-gray-900 flex items-center space-x-2">
-                  <Copy className="w-5 h-5 text-[#006837]" />
-                  <span>Sao chép câu hỏi từ đợt khác</span>
+                <h3 className="text-lg font-black text-gray-900">
+                  Sao chép câu hỏi từ đợt khác
                 </h3>
                 <button
                   type="button"
