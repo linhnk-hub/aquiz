@@ -624,3 +624,52 @@ export const normalizeSkin = (raw: unknown): AqSkin | null => {
     updatedAt: typeof r.updatedAt === 'string' ? r.updatedAt : new Date().toISOString(),
   };
 };
+
+export const getOrderedSkins = (skins: AqSkin[]): AqSkin[] => {
+  const seen = new Set<string>();
+  const result: AqSkin[] = [];
+  let hasDefault = false;
+
+  for (const s of skins) {
+    if (!s || !s.id || seen.has(s.id)) continue;
+    seen.add(s.id);
+    if (s.id === DEFAULT_SKIN_ID) {
+      hasDefault = true;
+      result.push(DEFAULT_SKIN);
+    } else {
+      result.push(s);
+    }
+  }
+
+  if (!hasDefault) {
+    result.unshift(DEFAULT_SKIN);
+  }
+  return result;
+};
+
+export const normalizeSkinsList = (rawItems: unknown): AqSkin[] => {
+  if (!Array.isArray(rawItems)) return [];
+  const seen = new Set<string>();
+  const result: AqSkin[] = [];
+
+  for (const raw of rawItems) {
+    if (!raw || typeof raw !== 'object') continue;
+    const id =
+      typeof (raw as Record<string, unknown>).id === 'string'
+        ? String((raw as Record<string, unknown>).id).trim()
+        : '';
+    if (!id || seen.has(id)) continue;
+    if (id === DEFAULT_SKIN_ID) {
+      seen.add(id);
+      result.push(DEFAULT_SKIN);
+    } else {
+      const normalized = normalizeSkin(raw);
+      if (normalized) {
+        seen.add(normalized.id);
+        result.push(normalized);
+      }
+    }
+  }
+
+  return result;
+};

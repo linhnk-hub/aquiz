@@ -5,7 +5,7 @@ import {
   ChevronDown,
   Check,
 } from 'lucide-react';
-import { DEFAULT_SKIN, DEFAULT_SKIN_ID } from '../utils/skinHelper';
+import { DEFAULT_SKIN, DEFAULT_SKIN_ID, getOrderedSkins } from '../utils/skinHelper';
 import { getThemedLogoUrl } from '../utils/logoColorizer';
 
 interface NavbarProps {
@@ -42,7 +42,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [logoSrc, setLogoSrc] = useState<string>('/aquiz_logo.png');
   const userMenuRef = useRef<HTMLDivElement | null>(null);
 
-  const allSkins: AqSkin[] = [DEFAULT_SKIN, ...skins.filter((s) => s.id !== DEFAULT_SKIN_ID)];
+  const allSkins: AqSkin[] = getOrderedSkins(skins);
 
   const hasValidUserSkin =
     Boolean(userSelectedSkinId) &&

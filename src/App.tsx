@@ -22,7 +22,7 @@ import { HistoryView } from './components/HistoryView';
 import { DialogProvider, useDialog } from './components/DialogModal';
 import { findMatchingExamByTopic } from './utils/generalTopicMatcher';
 import { getDefaultActivePeriodId, getQuestionsForMockPool } from './utils/examPeriodHelper';
-import { DEFAULT_SKIN, DEFAULT_SKIN_ID, applySkinToDocument, normalizeSkin } from './utils/skinHelper';
+import { DEFAULT_SKIN, DEFAULT_SKIN_ID, applySkinToDocument, normalizeSkinsList } from './utils/skinHelper';
 import { db, auth } from './firebase/firebase';
 import { signOut } from 'firebase/auth';
 import {
@@ -295,8 +295,7 @@ function AppContent() {
 
   const [skins, setSkins] = useState<AqSkin[]>(() => {
     const parsed = safeGetStorageJson<unknown>('aquiz_skins', []);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.map(normalizeSkin).filter((s): s is AqSkin => Boolean(s));
+    return normalizeSkinsList(parsed);
   });
   const [activeSkinId, setActiveSkinId] = useState<string>(() => {
     return safeGetStorageItem('aquiz_active_skin_id') || DEFAULT_SKIN_ID;
@@ -584,7 +583,7 @@ function AppContent() {
           return;
         }
         if (Array.isArray(data.items)) {
-          setSkins(data.items.map(normalizeSkin).filter((s): s is AqSkin => Boolean(s)));
+          setSkins(normalizeSkinsList(data.items));
         }
         if (typeof data.activeSkinId === 'string' && data.activeSkinId.trim()) {
           setActiveSkinId(data.activeSkinId.trim());
@@ -1163,14 +1162,19 @@ function AppContent() {
   };
 
   const handleUpdateSkins = async (nextSkins: AqSkin[], nextActiveId: string): Promise<boolean> => {
-    const cleanSkins = nextSkins.map(normalizeSkin).filter((s): s is AqSkin => Boolean(s));
+    const cleanSkins = normalizeSkinsList(nextSkins);
     const safeActiveId = nextActiveId || DEFAULT_SKIN_ID;
     setSkins(cleanSkins);
     setActiveSkinId(safeActiveId);
+    const firestoreItems = cleanSkins.map((s) =>
+      s.id === DEFAULT_SKIN_ID
+        ? { id: DEFAULT_SKIN_ID, name: DEFAULT_SKIN.name, isBuiltIn: true }
+        : s
+    );
     try {
       await setDoc(doc(db, 'system_meta', 'skins'), {
         activeSkinId: safeActiveId,
-        items: cleanSkins,
+        items: firestoreItems,
         updatedAt: new Date().toISOString(),
       });
       setSkinSyncLocalOnly(false);

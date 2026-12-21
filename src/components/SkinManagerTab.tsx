@@ -5,10 +5,11 @@ import {
   DEFAULT_SKIN_ID,
   DEFAULT_SKIN_TOKENS,
   downloadAqFile,
+  getOrderedSkins,
   parseAqToSkin,
   serializeSkinToAq,
 } from '../utils/skinHelper';
-import { Upload, Download, CheckCircle, Trash2, AlertCircle, RotateCcw, Pencil, Check, X } from 'lucide-react';
+import { Upload, Download, CheckCircle, Trash2, AlertCircle, RotateCcw, Pencil, Check, X, GripVertical } from 'lucide-react';
 import { useDialog } from './DialogModal';
 
 interface SkinManagerTabProps {
@@ -33,8 +34,10 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
   const [editingSkinId, setEditingSkinId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const [isRenaming, setIsRenaming] = useState(false);
+  const [draggingSkinId, setDraggingSkinId] = useState<string | null>(null);
+  const [dragOverSkinId, setDragOverSkinId] = useState<string | null>(null);
 
-  const allSkins: AqSkin[] = [DEFAULT_SKIN, ...skins.filter((s) => s.id !== DEFAULT_SKIN_ID)];
+  const allSkins: AqSkin[] = getOrderedSkins(skins);
   const activeSkin = allSkins.find((s) => s.id === activeSkinId) || DEFAULT_SKIN;
 
   const handleExportSkin = (skin: AqSkin, filename?: string) => {
@@ -84,15 +87,15 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
       }
 
       const nextSkins = exists
-        ? skins.map((s) => (s.id === finalSkin.id ? finalSkin : s))
-        : [...skins, finalSkin];
+        ? allSkins.map((s) => (s.id === finalSkin.id ? finalSkin : s))
+        : [...allSkins, finalSkin];
 
       const synced = await onUpdateSkins(nextSkins, finalSkin.id);
 
       if (warnings.length > 0) {
         setStatusMessage({
           type: 'warning',
-          text: `Đã nhập và áp dụng "${finalSkin.name}"${synced === false ? ' (lưu cục bộ)' : ' cho toàn bộ người dùng'} (${warnings.length} cảnh báo nhỏ: ${warnings[0]})`,
+          text: `Đã nhập và đặt "${finalSkin.name}" làm mặc định${synced === false ? ' (lưu cục bộ)' : ' cho toàn bộ người dùng'} (${warnings.length} cảnh báo nhỏ: ${warnings[0]})`,
         });
       } else {
         setStatusMessage({
@@ -100,7 +103,7 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
           text:
             synced === false
               ? `Đã nhập "${finalSkin.name}" trên trình duyệt này (chưa đồng bộ lên Firestore).`
-              : `Đã nhập và áp dụng giao diện "${finalSkin.name}" cho toàn bộ người dùng.`,
+              : `Đã nhập và đặt giao diện "${finalSkin.name}" làm mặc định cho toàn bộ người dùng.`,
         });
       }
     } catch {
@@ -111,13 +114,37 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
   const handleActivateSkin = async (skinId: string) => {
     const target = allSkins.find((s) => s.id === skinId);
     if (!target) return;
-    const synced = await onUpdateSkins(skins, skinId);
+    const synced = await onUpdateSkins(allSkins, skinId);
     setStatusMessage({
       type: synced === false ? 'warning' : 'success',
       text:
         synced === false
-          ? `Đã chuyển sang "${target.name}" trên trình duyệt này (chưa đồng bộ lên Firestore).`
-          : `Đã áp dụng giao diện "${target.name}" cho toàn bộ người dùng.`,
+          ? `Đã đặt "${target.name}" làm mặc định trên trình duyệt này (chưa đồng bộ lên Firestore).`
+          : `Đã đặt giao diện "${target.name}" làm mặc định cho toàn bộ người dùng.`,
+    });
+  };
+
+  const handleDropSkin = async (targetSkinId: string) => {
+    const sourceSkinId = draggingSkinId;
+    setDraggingSkinId(null);
+    setDragOverSkinId(null);
+    if (!sourceSkinId || sourceSkinId === targetSkinId) return;
+
+    const fromIndex = allSkins.findIndex((s) => s.id === sourceSkinId);
+    const toIndex = allSkins.findIndex((s) => s.id === targetSkinId);
+    if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) return;
+
+    const reordered = [...allSkins];
+    const [moved] = reordered.splice(fromIndex, 1);
+    reordered.splice(toIndex, 0, moved);
+
+    const synced = await onUpdateSkins(reordered, activeSkin.id);
+    setStatusMessage({
+      type: synced === false ? 'warning' : 'success',
+      text:
+        synced === false
+          ? 'Đã cập nhật thứ tự giao diện trên trình duyệt này (chưa đồng bộ lên Firestore).'
+          : 'Đã cập nhật thứ tự giao diện và đồng bộ lên menu.',
     });
   };
 
@@ -131,7 +158,7 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
     });
     if (!confirmed) return;
 
-    const nextSkins = skins.filter((s) => s.id !== skin.id);
+    const nextSkins = allSkins.filter((s) => s.id !== skin.id);
     const nextActiveId = activeSkinId === skin.id ? DEFAULT_SKIN_ID : activeSkinId;
     await onUpdateSkins(nextSkins, nextActiveId);
     if (editingSkinId === skin.id) {
@@ -173,7 +200,7 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
 
     setIsRenaming(true);
     try {
-      const nextSkins = skins.map((s) => (s.id === skin.id ? { ...s, name: trimmed } : s));
+      const nextSkins = allSkins.map((s) => (s.id === skin.id ? { ...s, name: trimmed } : s));
       const synced = await onUpdateSkins(nextSkins, activeSkinId);
       setEditingSkinId(null);
       setEditingName('');
@@ -194,6 +221,9 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 pb-6 border-b border-gray-100">
         <div>
           <h2 className="text-lg font-black text-gray-900">Danh sách giao diện ({allSkins.length})</h2>
+          <p className="text-xs text-gray-500 mt-0.5">
+            Kéo thả các thẻ để sắp xếp thứ tự hiển thị trên menu Giao diện.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -204,7 +234,7 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
               className="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 font-bold px-3.5 py-2 rounded-xl text-xs shadow-sm flex items-center gap-1.5 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Về mặc định</span>
+              <span>Về giao diện gốc</span>
             </button>
           )}
           <button
@@ -256,12 +286,49 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {allSkins.map((skin) => {
           const isActive = skin.id === activeSkin.id;
+          const isDragging = draggingSkinId === skin.id;
+          const isDragOver = dragOverSkinId === skin.id && draggingSkinId !== skin.id;
           const t = { ...DEFAULT_SKIN_TOKENS, ...(skin.tokens || {}) };
           return (
             <div
               key={skin.id}
+              draggable={editingSkinId !== skin.id}
+              onDragStart={(e) => {
+                if (editingSkinId === skin.id) {
+                  e.preventDefault();
+                  return;
+                }
+                setDraggingSkinId(skin.id);
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', skin.id);
+              }}
+              onDragOver={(e) => {
+                if (!draggingSkinId || draggingSkinId === skin.id) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                if (dragOverSkinId !== skin.id) {
+                  setDragOverSkinId(skin.id);
+                }
+              }}
+              onDragLeave={() => {
+                if (dragOverSkinId === skin.id) {
+                  setDragOverSkinId(null);
+                }
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                void handleDropSkin(skin.id);
+              }}
+              onDragEnd={() => {
+                setDraggingSkinId(null);
+                setDragOverSkinId(null);
+              }}
               className={`rounded-2xl border p-5 flex flex-col justify-between gap-4 transition-all ${
-                isActive
+                isDragging
+                  ? 'opacity-50 scale-[0.98] border-dashed border-[#b22222] bg-red-50/30'
+                  : isDragOver
+                  ? 'ring-2 ring-[#b22222] border-[#b22222] bg-red-50/50 scale-[1.01] shadow-lg'
+                  : isActive
                   ? 'bg-red-50/40 border-[#b22222] shadow-md'
                   : 'bg-gray-50 border-gray-200 hover:border-red-200'
               }`}
@@ -300,56 +367,66 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
                 </div>
 
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    {editingSkinId === skin.id ? (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          void handleSaveRename(skin);
-                        }}
-                        className="flex items-center gap-1.5"
+                  <div className="flex items-start gap-1.5 min-w-0 flex-1">
+                    {editingSkinId !== skin.id && (
+                      <span
+                        className="mt-0.5 text-gray-400 hover:text-gray-600 cursor-grab active:cursor-grabbing shrink-0"
+                        title="Kéo thả để sắp xếp vị trí"
                       >
-                        <input
-                          type="text"
-                          value={editingName}
-                          onChange={(e) => setEditingName(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Escape') handleCancelRename();
-                          }}
-                          maxLength={120}
-                          autoFocus
-                          placeholder="Nhập tên giao diện..."
-                          className="flex-1 min-w-0 px-2.5 py-1 text-xs sm:text-sm font-bold text-gray-900 bg-white border border-[#b22222] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b22222]/25"
-                        />
-                        <button
-                          type="submit"
-                          disabled={isRenaming}
-                          className="p-1.5 rounded-lg bg-[#006837] hover:bg-[#00522b] text-white disabled:opacity-50 transition-colors shrink-0"
-                          title="Lưu tên"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleCancelRename}
-                          disabled={isRenaming}
-                          className="p-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-gray-600 disabled:opacity-50 transition-colors shrink-0"
-                          title="Hủy"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </form>
-                    ) : (
-                      <h3 className="text-sm font-black text-gray-900 truncate">{skin.name}</h3>
+                        <GripVertical className="w-4 h-4" />
+                      </span>
                     )}
-                    <div className="text-[11px] text-gray-500 mt-0.5">
-                      Mã: <span className="font-mono">{skin.id}</span> • v{skin.version || '1.0.0'}
+                    <div className="min-w-0 flex-1">
+                      {editingSkinId === skin.id ? (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            void handleSaveRename(skin);
+                          }}
+                          className="flex items-center gap-1.5"
+                        >
+                          <input
+                            type="text"
+                            value={editingName}
+                            onChange={(e) => setEditingName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') handleCancelRename();
+                            }}
+                            maxLength={120}
+                            autoFocus
+                            placeholder="Nhập tên giao diện..."
+                            className="flex-1 min-w-0 px-2.5 py-1 text-xs sm:text-sm font-bold text-gray-900 bg-white border border-[#b22222] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b22222]/25"
+                          />
+                          <button
+                            type="submit"
+                            disabled={isRenaming}
+                            className="p-1.5 rounded-lg bg-[#006837] hover:bg-[#00522b] text-white disabled:opacity-50 transition-colors shrink-0"
+                            title="Lưu tên"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCancelRename}
+                            disabled={isRenaming}
+                            className="p-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-gray-600 disabled:opacity-50 transition-colors shrink-0"
+                            title="Hủy"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </form>
+                      ) : (
+                        <h3 className="text-sm font-black text-gray-900 truncate">{skin.name}</h3>
+                      )}
+                      <div className="text-[11px] text-gray-500 mt-0.5">
+                        Mã: <span className="font-mono">{skin.id}</span> • v{skin.version || '1.0.0'}
+                      </div>
                     </div>
                   </div>
                   {isActive && editingSkinId !== skin.id && (
                     <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-[#006837]">
                       <CheckCircle className="w-3 h-3" />
-                      Đang dùng
+                      Mặc định
                     </span>
                   )}
                 </div>
@@ -373,16 +450,16 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
 
               <div className="flex items-center gap-2 pt-3 border-t border-gray-200/70">
                 {isActive ? (
-                  <span className="flex-1 text-center py-2 px-3 rounded-xl text-xs font-bold bg-emerald-50 text-[#006837] border border-emerald-200">
-                    Đang áp dụng
+                  <span className="flex-1 text-center py-2 px-3 rounded-xl text-xs font-bold bg-emerald-50 text-[#006837] border border-emerald-200 whitespace-nowrap">
+                    Đang là mặc định
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => handleActivateSkin(skin.id)}
-                    className="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-[#b22222] hover:bg-[#991b1b] text-white shadow-xs transition-colors"
+                    className="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-[#b22222] hover:bg-[#991b1b] text-white shadow-xs transition-colors whitespace-nowrap"
                   >
-                    Áp dụng
+                    Đặt mặc định
                   </button>
                 )}
 
