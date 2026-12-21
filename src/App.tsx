@@ -170,6 +170,7 @@ const normalizeMockConfig = (raw: Partial<MockExamConfig> & Record<string, any>)
   timeLimitMinutes: Number.isFinite(Number(raw.timeLimitMinutes)) ? Number(raw.timeLimitMinutes) : 45,
   passingScore: Number.isFinite(Number(raw.passingScore)) ? Number(raw.passingScore) : 50,
   isHidden: Boolean(raw.isHidden),
+  status: raw.status === 'closed' || raw.status === 'upcoming' || raw.status === 'active' ? raw.status : 'active',
 });
 
 const getDraftStorageKey = (userId: string) => `aquiz_exam_draft_${userId}`;
@@ -822,8 +823,18 @@ function AppContent() {
     }
 
     if (pendingExam) {
-      setConfigExam(pendingExam);
-      setActivePracticePeriodId(pendingPeriodId ?? getDefaultActivePeriodId(examPeriods));
+      const targetPeriodId = pendingPeriodId ?? getDefaultActivePeriodId(examPeriods);
+      const targetPeriod = examPeriods.find((p) => p.id === targetPeriodId);
+      if (targetPeriod?.status === 'closed') {
+        void showAlert({
+          title: 'Đợt ôn thi đã đóng',
+          message: 'Đợt ôn thi này hiện đang ở trạng thái Đã đóng nên không thể vào ôn tập.',
+          tone: 'warning',
+        });
+      } else {
+        setConfigExam(pendingExam);
+        setActivePracticePeriodId(targetPeriodId);
+      }
       setPendingExam(null);
       setPendingPeriodId(undefined);
     }
@@ -1119,6 +1130,15 @@ function AppContent() {
 
   const handleStartExam = (exam: Exam, periodId?: string) => {
     const resolvedPeriodId = periodId || exam.periodId || getDefaultActivePeriodId(examPeriods) || undefined;
+    const targetPeriod = examPeriods.find((p) => p.id === resolvedPeriodId);
+    if (targetPeriod?.status === 'closed') {
+      void showAlert({
+        title: 'Đợt ôn thi đã đóng',
+        message: 'Đợt ôn thi này hiện đang ở trạng thái Đã đóng nên không thể vào ôn tập.',
+        tone: 'warning',
+      });
+      return;
+    }
     if (!currentUser) {
       setPendingExam(exam);
       setPendingPeriodId(resolvedPeriodId);
@@ -1267,6 +1287,14 @@ function AppContent() {
   };
 
   const handleStartMockConfig = (config: MockExamConfig, specializedExamId?: string) => {
+    if ((config.status || 'active') === 'closed') {
+      void showAlert({
+        title: 'Kỳ thi thử đã đóng',
+        message: 'Kỳ thi thử này hiện đang ở trạng thái Đã đóng nên không thể vào thi.',
+        tone: 'warning',
+      });
+      return;
+    }
     if (!currentUser) {
       setIsAuthOpen(true);
       return;
@@ -1880,6 +1908,17 @@ function AppContent() {
                 type="button"
                 onClick={() => {
                   const draft = pendingDraft;
+                  if (draft.mode === 'practice' && draft.selectedPeriodId) {
+                    const draftPeriod = examPeriods.find((p) => p.id === draft.selectedPeriodId);
+                    if (draftPeriod?.status === 'closed') {
+                      void showAlert({
+                        title: 'Đợt ôn thi đã đóng',
+                        message: 'Đợt ôn thi của bài ôn tập này hiện đã đóng nên không thể tiếp tục ôn tập.',
+                        tone: 'warning',
+                      });
+                      return;
+                    }
+                  }
                   setResumedDraft(draft);
                   setPendingDraft(null);
                   setActivePracticePeriodId(draft.mode === 'practice' ? draft.selectedPeriodId : undefined);

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ExamPeriod, Exam, User, MockExamConfig, GeneralKnowledgeGroup } from '../types';
-import { Calendar, Play, X } from 'lucide-react';
+import { Calendar, Play, X, Lock } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 
 interface ExamPeriodsViewProps {
@@ -67,6 +67,8 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {mockExamConfigs.map((cfg) => {
               const periodLabel = cfg.periodTitle || examPeriods.find((p) => p.id === cfg.periodId)?.title || '';
+              const mockStatus = cfg.status || 'active';
+              const isMockClosed = mockStatus === 'closed';
               const specIds = getMockSpecializedExamIds(cfg);
               const firstGroup = cfg.specializedGroups?.[0];
               const totalQ = firstGroup
@@ -77,16 +79,31 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
               return (
                 <div
                   key={cfg.id}
-                  className="bg-white rounded-2xl p-6 shadow-sm border border-red-100 flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow"
+                  className={`bg-white rounded-2xl p-6 shadow-sm border flex flex-col justify-between space-y-4 transition-shadow ${
+                    isMockClosed ? 'border-gray-200 opacity-85' : 'border-red-100 hover:shadow-md'
+                  }`}
                 >
                   <div className="space-y-3">
-                    {periodLabel && (
-                      <div className="mb-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      {periodLabel ? (
                         <span className="bg-red-100 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md">
                           {periodLabel}
                         </span>
-                      </div>
-                    )}
+                      ) : (
+                        <span />
+                      )}
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                          mockStatus === 'active'
+                            ? 'bg-emerald-100 text-[#006837]'
+                            : mockStatus === 'closed'
+                            ? 'bg-gray-200 text-gray-700'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {mockStatus === 'active' ? 'Đang mở' : mockStatus === 'closed' ? 'Đã đóng' : 'Sắp diễn ra'}
+                      </span>
+                    </div>
                     <h3 className="text-base font-black text-gray-900">
                       {cfg.title || `Thi thử: ${(cfg.targetAudience || '').replace(/^[+\-]\s*/, '')}`}
                     </h3>
@@ -113,7 +130,9 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
                     </button>
                     <button
                       type="button"
+                      disabled={isMockClosed}
                       onClick={() => {
+                        if (isMockClosed) return;
                         if (!currentUser) {
                           onOpenAuth();
                         } else {
@@ -121,10 +140,18 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
                           setSelectedSpecializedExamId(specIds[0] || specializedExams[0]?.id || '');
                         }
                       }}
-                      className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-1.5"
+                      className={`flex-1 font-bold py-2 rounded-xl text-xs transition-all flex items-center justify-center space-x-1.5 ${
+                        isMockClosed
+                          ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                          : 'bg-[#b22222] hover:bg-[#991b1b] text-white shadow-md'
+                      }`}
                     >
-                      <Play className="w-3.5 h-3.5 fill-current" />
-                      <span>Vào thi</span>
+                      {isMockClosed ? (
+                        <Lock className="w-3.5 h-3.5" />
+                      ) : (
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                      )}
+                      <span>{isMockClosed ? 'Đã đóng' : 'Vào thi'}</span>
                     </button>
                   </div>
                 </div>
@@ -197,9 +224,10 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
                     </button>
                     <button
                       type="button"
-                      disabled={!selectedSpecializedExamId}
+                      disabled={!selectedSpecializedExamId || (selectedMockConfigForTest.status || 'active') === 'closed'}
                       onClick={() => {
                         const cfg = selectedMockConfigForTest;
+                        if ((cfg.status || 'active') === 'closed') return;
                         const specId = selectedSpecializedExamId;
                         setSelectedMockConfigForTest(null);
                         if (onStartMockConfig) {

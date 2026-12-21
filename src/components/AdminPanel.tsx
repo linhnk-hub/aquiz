@@ -212,6 +212,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [mockSourcePeriodId, setMockSourcePeriodId] = useState('');
   const [mockTitle, setMockTitle] = useState('');
   const [mockAudience, setMockAudience] = useState(audienceOptions[0] || TARGET_AUDIENCE_SINGLE);
+  const [mockStatus, setMockStatus] = useState<'active' | 'upcoming' | 'closed'>('active');
   const [mockGeneralExamIds, setMockGeneralExamIds] = useState<string[]>([]);
   const [mockSubGroups, setMockSubGroups] = useState<MockSpecializedGroup[]>([]);
   const [mockGroupExamOrders, setMockGroupExamOrders] = useState<Record<string, string[]>>({});
@@ -241,6 +242,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setMockSourcePeriodId('');
     setMockTitle('Lao động giữ chức danh chức vụ');
     setMockAudience(TARGET_AUDIENCE_SINGLE);
+    setMockStatus('active');
     setMockGeneralExamIds(exams.filter((e) => e.isGeneral).map((e) => e.id));
     const defaultSpecIds = exams.filter((e) => !e.isGeneral && !e.isHiddenInMock).map((e) => e.id);
     const defaultGroupIdx = generalGroups.length > 1 ? 1 : 0;
@@ -258,6 +260,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setMockSourcePeriodId(cfg.sourcePeriodId || '');
     setMockTitle(cfg.title || cfg.targetAudience.replace(/^[+\-]\s*/, ''));
     setMockAudience(cfg.targetAudience);
+    setMockStatus(cfg.status || 'active');
     setMockGeneralExamIds(cfg.generalExamIds || exams.filter((e) => e.isGeneral).map((e) => e.id));
     if (cfg.specializedGroups && cfg.specializedGroups.length > 0) {
       setMockSubGroups(
@@ -486,6 +489,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         generalTopicsBreakdown: firstGroup.generalTopicsBreakdown || {},
       },
       ...(editingMockConfig?.isHidden ? { isHidden: true } : {}),
+      status: mockStatus,
       updatedAt: new Date().toISOString(),
     };
 
@@ -1693,7 +1697,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     )}
                   </div>
 
-                  <div className="pt-2">
+                  <div className="pt-2 flex justify-between items-center gap-2">
                     <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold ${
                       period.status === 'active'
                         ? 'bg-emerald-100 text-[#006837]'
@@ -1703,6 +1707,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     }`}>
                       {period.status === 'active' ? 'Đang mở' : period.status === 'closed' ? 'Đã đóng' : 'Sắp diễn ra'}
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextStatus: 'active' | 'closed' = period.status === 'active' ? 'closed' : 'active';
+                        onUpdateExamPeriods(
+                          orderedExamPeriods.map((p) =>
+                            p.id === period.id ? { ...p, status: nextStatus } : p
+                          )
+                        );
+                      }}
+                      title={period.status === 'active' ? 'Đóng nhanh đợt ôn thi' : 'Mở nhanh đợt ôn thi'}
+                      className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border bg-white shadow-xs transition-colors ${
+                        period.status === 'active'
+                          ? 'text-red-700 border-red-200 hover:bg-red-50'
+                          : 'text-[#006837] border-emerald-200 hover:bg-emerald-50'
+                      }`}
+                    >
+                      {period.status === 'active' ? 'Đóng nhanh' : 'Mở nhanh'}
+                    </button>
                   </div>
                 </div>
               );
@@ -1886,6 +1909,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {mockExamConfigs.map((cfg) => {
                 const periodLabel = cfg.periodTitle || examPeriods.find((p) => p.id === cfg.periodId)?.title || '';
+                const currentStatus = cfg.status || 'active';
                 const firstSub = cfg.specializedGroups?.[0];
                 const totalQ = firstSub
                   ? (firstSub.specializedQuestions || 0) + (firstSub.generalQuestions || 0)
@@ -1895,7 +1919,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <div
                     key={cfg.id}
                     className={`bg-gray-50 border rounded-2xl p-6 space-y-4 flex flex-col justify-between transition-all ${
-                      cfg.isHidden ? 'border-dashed border-gray-300 opacity-80' : 'border-gray-200'
+                      cfg.isHidden || currentStatus === 'closed' ? 'border-dashed border-gray-300 opacity-85' : 'border-gray-200'
                     }`}
                   >
                     <div className="space-y-3">
@@ -1948,25 +1972,61 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       </div>
                     </div>
 
-                    <div className="pt-2 flex justify-between items-center gap-2">
-                      <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold ${
-                        cfg.isHidden ? 'bg-gray-200 text-gray-700' : 'bg-emerald-100 text-[#006837]'
-                      }`}>
-                        {cfg.isHidden ? 'Đang ẩn trang chủ' : 'Đang hiển thị'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onUpdateMockExamConfigs(
-                            mockExamConfigs.map((c) =>
-                              c.id === cfg.id ? { ...c, isHidden: !c.isHidden } : c
-                            )
-                          );
-                        }}
-                        className="text-[11px] font-bold text-gray-600 hover:text-[#b22222] px-2.5 py-1 rounded-lg border border-gray-200 bg-white shadow-xs transition-colors"
-                      >
-                        {cfg.isHidden ? 'Hiện trang chủ' : 'Ẩn trang chủ'}
-                      </button>
+                    <div className="pt-2 flex flex-wrap justify-between items-center gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span
+                          className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold ${
+                            currentStatus === 'active'
+                              ? 'bg-emerald-100 text-[#006837]'
+                              : currentStatus === 'closed'
+                              ? 'bg-gray-200 text-gray-700'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {currentStatus === 'active' ? 'Đang mở' : currentStatus === 'closed' ? 'Đã đóng' : 'Sắp diễn ra'}
+                        </span>
+                        {cfg.isHidden && (
+                          <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-gray-200 text-gray-600">
+                            Đang ẩn
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextStatus: 'active' | 'closed' = currentStatus === 'active' ? 'closed' : 'active';
+                            onUpdateMockExamConfigs(
+                              mockExamConfigs.map((c) =>
+                                c.id === cfg.id
+                                  ? { ...c, status: nextStatus, updatedAt: new Date().toISOString() }
+                                  : c
+                              )
+                            );
+                          }}
+                          title={currentStatus === 'active' ? 'Đóng nhanh kỳ thi thử' : 'Mở nhanh kỳ thi thử'}
+                          className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border bg-white shadow-xs transition-colors ${
+                            currentStatus === 'active'
+                              ? 'text-red-700 border-red-200 hover:bg-red-50'
+                              : 'text-[#006837] border-emerald-200 hover:bg-emerald-50'
+                          }`}
+                        >
+                          {currentStatus === 'active' ? 'Đóng nhanh' : 'Mở nhanh'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onUpdateMockExamConfigs(
+                              mockExamConfigs.map((c) =>
+                                c.id === cfg.id ? { ...c, isHidden: !c.isHidden } : c
+                              )
+                            );
+                          }}
+                          className="text-[11px] font-bold text-gray-600 hover:text-[#b22222] px-2.5 py-1 rounded-lg border border-gray-200 bg-white shadow-xs transition-colors"
+                        >
+                          {cfg.isHidden ? 'Hiện trang chủ' : 'Ẩn trang chủ'}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -2035,25 +2095,40 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </div>
               </div>
 
-              {examPeriods.length > 0 && (
+              <div className={`grid grid-cols-1 ${examPeriods.length > 0 ? 'md:grid-cols-2' : ''} gap-4`}>
+                {examPeriods.length > 0 && (
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1">
+                      Nguồn ngân hàng câu hỏi (Đợt ôn thi)
+                    </label>
+                    <select
+                      value={mockSourcePeriodId}
+                      onChange={(e) => setMockSourcePeriodId(e.target.value)}
+                      className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
+                    >
+                      <option value="">Tự động lấy theo đợt ôn thi mới nhất có câu hỏi</option>
+                      {examPeriods.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.title} ({p.year})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">
-                    Nguồn ngân hàng câu hỏi (Đợt ôn thi)
-                  </label>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Trạng thái</label>
                   <select
-                    value={mockSourcePeriodId}
-                    onChange={(e) => setMockSourcePeriodId(e.target.value)}
+                    value={mockStatus}
+                    onChange={(e) => setMockStatus(e.target.value as 'active' | 'upcoming' | 'closed')}
                     className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
                   >
-                    <option value="">Tự động lấy theo đợt ôn thi mới nhất có câu hỏi</option>
-                    {examPeriods.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.title} ({p.year})
-                      </option>
-                    ))}
+                    <option value="active">Đang mở</option>
+                    <option value="upcoming">Sắp diễn ra</option>
+                    <option value="closed">Đã đóng</option>
                   </select>
                 </div>
-              )}
+              </div>
 
               {/* Multi-group configuration: each specialized group paired with its general knowledge group */}
               <div className="space-y-3">
@@ -3140,20 +3215,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </div>
               </div>
 
-              {editingPeriod && (
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Trạng thái</label>
-                  <select
-                    value={pStatus}
-                    onChange={(e) => setPStatus(e.target.value as 'active' | 'upcoming' | 'closed')}
-                    className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#006837]"
-                  >
-                    <option value="active">Đang mở</option>
-                    <option value="upcoming">Sắp diễn ra</option>
-                    <option value="closed">Đã đóng</option>
-                  </select>
-                </div>
-              )}
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Trạng thái</label>
+                <select
+                  value={pStatus}
+                  onChange={(e) => setPStatus(e.target.value as 'active' | 'upcoming' | 'closed')}
+                  className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#006837]"
+                >
+                  <option value="active">Đang mở</option>
+                  <option value="upcoming">Sắp diễn ra</option>
+                  <option value="closed">Đã đóng</option>
+                </select>
+              </div>
 
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-1">Ghi chú</label>

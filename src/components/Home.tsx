@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Exam, User, Question, MockExamConfig, ExamPeriod, GeneralKnowledgeGroup } from '../types';
-import { Search, Play, FileText, X, BookOpen, HelpCircle } from 'lucide-react';
+import { Search, Play, FileText, X, BookOpen, HelpCircle, Lock } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 import {
   sortExamPeriodsByLatest,
@@ -78,6 +78,7 @@ export const Home: React.FC<HomeProps> = ({
   };
 
   const activePeriod = examPeriods.find((p) => p.id === selectedPeriodId);
+  const isSelectedPeriodClosed = activePeriod?.status === 'closed';
 
   const filteredExams = exams.filter((exam) => {
     if (exam.isHidden && currentUser?.role !== 'admin') return false;
@@ -163,6 +164,8 @@ export const Home: React.FC<HomeProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 px-6 md:px-8">
               {visibleMockExamConfigs.map((cfg) => {
               const periodLabel = cfg.periodTitle || examPeriods.find((p) => p.id === cfg.periodId)?.title || '';
+              const mockStatus = cfg.status || 'active';
+              const isMockClosed = mockStatus === 'closed';
               const specIds = getMockSpecializedExamIds(cfg);
               const firstGroup = cfg.specializedGroups?.[0];
               const totalQ =
@@ -170,16 +173,38 @@ export const Home: React.FC<HomeProps> = ({
                   ? (firstGroup.specializedQuestions || 0) + (firstGroup.generalQuestions || 0)
                   : (cfg.structureBreakdown?.specializedQuestions || 75) + (cfg.structureBreakdown?.generalQuestions || 25);
               return (
-                <div key={cfg.id} className="aq-mock-card group bg-white hover:bg-red-50/50 rounded-2xl p-6 shadow-sm hover:shadow-md border border-red-100 hover:border-red-300 flex flex-col justify-between space-y-4 transition-all">
+                <div
+                  key={cfg.id}
+                  className={`aq-mock-card group bg-white rounded-2xl p-6 shadow-sm border flex flex-col justify-between space-y-4 transition-all ${
+                    isMockClosed
+                      ? 'border-gray-200 opacity-85'
+                      : 'hover:bg-red-50/50 hover:shadow-md border-red-100 hover:border-red-300'
+                  }`}
+                >
                   <div className="space-y-3">
-                    {periodLabel && (
-                      <div className="mb-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      {periodLabel ? (
                         <span className="bg-red-100 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md">
                           {periodLabel}
                         </span>
-                      </div>
-                    )}
-                    <h3 className="text-base font-black text-gray-900 group-hover:text-[#b22222] transition-colors">{cfg.title || `Thi thử: ${(cfg.targetAudience || '').replace(/^[+\-]\s*/, '')}`}</h3>
+                      ) : (
+                        <span />
+                      )}
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                          mockStatus === 'active'
+                            ? 'bg-emerald-100 text-[#006837]'
+                            : mockStatus === 'closed'
+                            ? 'bg-gray-200 text-gray-700'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {mockStatus === 'active' ? 'Đang mở' : mockStatus === 'closed' ? 'Đã đóng' : 'Sắp diễn ra'}
+                      </span>
+                    </div>
+                    <h3 className={`text-base font-black text-gray-900 transition-colors ${!isMockClosed ? 'group-hover:text-[#b22222]' : ''}`}>
+                      {cfg.title || `Thi thử: ${(cfg.targetAudience || '').replace(/^[+\-]\s*/, '')}`}
+                    </h3>
                     <div className="bg-gray-50 p-3.5 rounded-xl text-xs space-y-2 text-gray-700">
                       <p>• Số lượng câu hỏi: <b>{totalQ}</b></p>
                       <p>• Thời gian làm bài: <b>{cfg.timeLimitMinutes || 45} phút</b></p>
@@ -195,7 +220,10 @@ export const Home: React.FC<HomeProps> = ({
                       Cơ cấu đề thi
                     </button>
                     <button
+                      type="button"
+                      disabled={isMockClosed}
                       onClick={() => {
+                        if (isMockClosed) return;
                         if (!currentUser) {
                           onOpenAuth();
                         } else {
@@ -203,10 +231,18 @@ export const Home: React.FC<HomeProps> = ({
                           setSelectedSpecializedExamId(specIds[0] || specializedExams[0]?.id || '');
                         }
                       }}
-                      className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-1.5"
+                      className={`flex-1 font-bold py-2 rounded-xl text-xs transition-all flex items-center justify-center space-x-1.5 ${
+                        isMockClosed
+                          ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                          : 'bg-[#b22222] hover:bg-[#991b1b] text-white shadow-md'
+                      }`}
                     >
-                      <Play className="w-3.5 h-3.5 fill-current" />
-                      <span>Vào thi</span>
+                      {isMockClosed ? (
+                        <Lock className="w-3.5 h-3.5" />
+                      ) : (
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                      )}
+                      <span>{isMockClosed ? 'Đã đóng' : 'Vào thi'}</span>
                     </button>
                   </div>
                 </div>
@@ -240,12 +276,22 @@ export const Home: React.FC<HomeProps> = ({
                 {sortedExamPeriods.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.title}
+                    {p.status === 'closed' ? ' (Đã đóng)' : p.status === 'upcoming' ? ' (Sắp diễn ra)' : ''}
                   </option>
                 ))}
               </select>
             </div>
           )}
         </div>
+
+        {isSelectedPeriodClosed && activePeriod && (
+          <div className="mb-5 bg-gray-100 border border-gray-300 text-gray-700 rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold flex items-center gap-2.5">
+            <Lock className="w-4 h-4 text-gray-500 shrink-0" />
+            <span>
+              Đợt ôn thi <b>{activePeriod.title}</b> hiện đang ở trạng thái <b>Đã đóng</b> nên tạm thời không thể vào ôn tập.
+            </span>
+          </div>
+        )}
 
         {filteredExams.length === 0 ? (
           <div className="bg-white rounded-xl p-12 text-center border border-gray-200">
@@ -258,7 +304,9 @@ export const Home: React.FC<HomeProps> = ({
             {filteredExams.map((exam) => {
               const qCount = getQuestionCountForExam(exam);
               const linkedPeriod = activePeriod || examPeriods.find((p) => p.id === exam.periodId);
+              const isPeriodClosed = linkedPeriod?.status === 'closed';
               const handleOpenExam = () => {
+                if (isPeriodClosed) return;
                 if (!currentUser) {
                   onOpenAuth();
                 } else {
@@ -269,26 +317,38 @@ export const Home: React.FC<HomeProps> = ({
                 <div
                   key={exam.id}
                   role="button"
-                  tabIndex={0}
+                  tabIndex={isPeriodClosed ? -1 : 0}
+                  aria-disabled={isPeriodClosed}
                   onClick={handleOpenExam}
                   onKeyDown={(e) => {
+                    if (isPeriodClosed) return;
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       handleOpenExam();
                     }
                   }}
-                  className="aq-subject-card relative bg-white hover:bg-red-50/50 active:scale-[0.99] rounded-2xl shadow-sm hover:shadow-md border border-red-100 hover:border-red-300 overflow-hidden transition-all flex flex-col justify-between group cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#b22222]"
+                  className={`aq-subject-card relative rounded-2xl shadow-sm border overflow-hidden transition-all flex flex-col justify-between group focus:outline-none ${
+                    isPeriodClosed
+                      ? 'bg-gray-50 border-gray-200 opacity-75 cursor-not-allowed'
+                      : 'bg-white hover:bg-red-50/50 active:scale-[0.99] hover:shadow-md border-red-100 hover:border-red-300 cursor-pointer focus:ring-2 focus:ring-[#b22222]'
+                  }`}
                 >
                   <div className="p-6 pb-3 flex-1 flex flex-col gap-3">
                     {linkedPeriod && (
-                      <div className="flex justify-between items-start">
+                      <div className="flex justify-between items-start gap-2 flex-wrap">
                         <span className="aq-subject-badge bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
                           {linkedPeriod.title}
                         </span>
+                        {isPeriodClosed && (
+                          <span className="inline-flex items-center gap-1 bg-gray-200 text-gray-700 font-bold text-[11px] px-2 py-0.5 rounded-full">
+                            <Lock className="w-3 h-3" />
+                            <span>Đã đóng</span>
+                          </span>
+                        )}
                       </div>
                     )}
 
-                    <h3 className="aq-subject-title text-base font-black text-gray-900 group-hover:text-[#b22222] transition-colors line-clamp-2">
+                    <h3 className={`aq-subject-title text-base font-black text-gray-900 transition-colors line-clamp-2 ${!isPeriodClosed ? 'group-hover:text-[#b22222]' : ''}`}>
                       {exam.title}
                     </h3>
 
@@ -303,7 +363,9 @@ export const Home: React.FC<HomeProps> = ({
                     <div className="aq-subject-ribbon relative w-[120px] h-9 pl-6 pr-2 flex items-center justify-center text-white text-xs font-bold tabular-nums whitespace-nowrap select-none">
                       <span
                         aria-hidden="true"
-                        className="aq-subject-ribbon-bg absolute inset-y-0 -right-6 left-3 bg-[#b22222] group-hover:brightness-90 rounded-tl-2xl -skew-x-[32deg] transition-all"
+                        className={`aq-subject-ribbon-bg absolute inset-y-0 -right-6 left-3 rounded-tl-2xl -skew-x-[32deg] transition-all ${
+                          isPeriodClosed ? 'bg-gray-500' : 'bg-[#b22222] group-hover:brightness-90'
+                        }`}
                       />
                       <span className="relative z-10">{qCount} câu</span>
                     </div>
@@ -377,9 +439,10 @@ export const Home: React.FC<HomeProps> = ({
                   </button>
                   <button
                     type="button"
-                    disabled={!selectedSpecializedExamId}
+                    disabled={!selectedSpecializedExamId || (selectedMockConfigForTest.status || 'active') === 'closed'}
                     onClick={() => {
                       const cfg = selectedMockConfigForTest;
+                      if ((cfg.status || 'active') === 'closed') return;
                       const specId = selectedSpecializedExamId;
                       setSelectedMockConfigForTest(null);
                       if (onStartMockConfig) {

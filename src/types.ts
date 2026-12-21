@@ -112,6 +112,7 @@ export interface MockExamConfig {
     generalTopicsBreakdown: Record<string, number>;
   };
   isHidden?: boolean;
+  status?: 'active' | 'upcoming' | 'closed';
   updatedAt?: string;
 }
 

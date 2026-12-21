@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Exam, Question, ExamPeriod } from '../types';
-import { Play, X } from 'lucide-react';
+import { Play, X, Lock } from 'lucide-react';
 import { getQuestionsForPeriodExam } from '../utils/examPeriodHelper';
 
 interface ExamConfigModalProps {
@@ -22,6 +22,7 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
 }) => {
   const effectivePeriodId = selectedPeriodId || exam.periodId;
   const linkedPeriod = examPeriods.find((p) => p.id === effectivePeriodId);
+  const isPeriodClosed = linkedPeriod?.status === 'closed';
   const periodLabel = linkedPeriod?.title || exam.periodTitle || 'Ôn tập thi nghiệp vụ';
   const examPool = getQuestionsForPeriodExam(allQuestions, exam, effectivePeriodId, examPeriods);
   const totalAvailable = examPool.length > 0 ? examPool.length : (exam.totalQuestions || 100);
@@ -35,6 +36,7 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
   const [customMinutes, setCustomMinutes] = useState<number>(exam.timeLimitMinutes > 0 ? exam.timeLimitMinutes : 45);
 
   const handleConfirm = () => {
+    if (isPeriodClosed) return;
     let pool = examPool.length > 0 
       ? JSON.parse(JSON.stringify(examPool)) 
       : Array.from({ length: totalAvailable }, (_, i) => ({
@@ -249,6 +251,13 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
             </div>
           </div>
 
+          {isPeriodClosed && (
+            <div className="bg-gray-100 border border-gray-300 text-gray-700 rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2">
+              <Lock className="w-4 h-4 text-gray-500 shrink-0" />
+              <span>Đợt ôn thi này hiện đang ở trạng thái Đã đóng nên không thể vào ôn tập.</span>
+            </div>
+          )}
+
           {/* Actions */}
           <div className="flex space-x-3 pt-1">
             <button
@@ -260,11 +269,12 @@ export const ExamConfigModal: React.FC<ExamConfigModalProps> = ({
             </button>
             <button
               type="button"
+              disabled={isPeriodClosed}
               onClick={handleConfirm}
-              className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-2"
+              className="flex-1 bg-[#b22222] hover:bg-[#991b1b] disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed disabled:shadow-none text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-2"
             >
-              <Play className="w-4 h-4 fill-current" />
-              <span>Bắt đầu ôn tập</span>
+              {isPeriodClosed ? <Lock className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
+              <span>{isPeriodClosed ? 'Đợt đã đóng' : 'Bắt đầu ôn tập'}</span>
             </button>
           </div>
         </div>
