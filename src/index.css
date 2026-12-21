@@ -423,6 +423,18 @@ html[data-aq-skin-active="1"] button.bg-white.border-gray-300:not(.aq-demo-btn) 
   border-color: var(--aq-btn-outline-border, var(--aq-border-strong, #d1d5db));
 }
 
+html[data-aq-skin-active="1"] .aq-correct-option {
+  background-color: var(--aq-correct-option-bg, #ecfdf5);
+  border-color: var(--aq-correct-option-border, #10b981);
+  color: var(--aq-correct-option-text, #006837);
+}
+
+html[data-aq-skin-active="1"] .aq-correct-option-badge {
+  background-color: var(--aq-correct-option-badge-bg, #006837);
+  color: var(--aq-correct-option-badge-text, #ffffff);
+  border-color: transparent;
+}
+
 /* Isolate Skin Demo Studio panel so controls remain legible regardless of demo colors */
 .aq-demo-studio {
   --color-white: #ffffff;

@@ -1669,10 +1669,12 @@ function AppContent() {
             examPeriods={examPeriods}
             selectedPeriodId={activePracticePeriodId}
             initialDraft={resumedDraft}
-            onSaveDraft={handleSaveDraft}
+            onSaveDraft={currentExam.id === '__demo_practice__' ? undefined : handleSaveDraft}
             onFinishExam={handleFinishExam}
             onCancel={() => {
-              clearExamDraft(currentUser.id);
+              if (currentExam.id !== '__demo_practice__') {
+                clearExamDraft(currentUser.id);
+              }
               setCurrentExam(null);
               setActivePracticePeriodId(undefined);
               setActiveCustomQuestions(undefined);
@@ -1961,17 +1963,87 @@ function AppContent() {
         <SkinDemoStudio
           skin={demoSkin}
           activeSystemSkinId={activeSkinId}
-          currentPageTab={activeTab}
+          currentPageTab={currentExam ? 'practice' : activeTab}
           onNavigatePage={(tab) => {
+            if (tab === 'practice') {
+              const sampleExam = exams.find((e) => !e.isHidden) || exams[0];
+              const matchingQuestions = sampleExam
+                ? questions.filter((q) => q.examId === sampleExam.id).slice(0, 5)
+                : [];
+              const demoQuestions: Question[] =
+                matchingQuestions.length > 0
+                  ? matchingQuestions
+                  : questions.length > 0
+                  ? questions.slice(0, 5)
+                  : [
+                      {
+                        id: '__demo_q_1__',
+                        examId: '__demo_practice__',
+                        question:
+                          'Câu hỏi minh họa chế độ Ôn tập: Khi bật tự động đổi màu đáp án đúng, đáp án đúng sẽ hiển thị màu gì?',
+                        options: [
+                          'Đáp án chưa chọn',
+                          'Đáp án đúng đang được tô màu nổi bật (Xem thử & chỉnh sửa màu bên phải)',
+                          'Đáp án nhiễu',
+                          'Đáp án khác',
+                        ],
+                        correctAnswer: 1,
+                        explanation: 'Đây là đáp án minh họa cho chế độ tự động đổi màu đáp án đúng.',
+                        category: 'Demo',
+                        stt: 1,
+                      },
+                    ];
+              setResumedDraft(null);
+              setLastAttempt(null);
+              setLastCompletedExam(null);
+              setActivePracticePeriodId(undefined);
+              setActiveCustomTimeLimit(0);
+              setActiveShowCorrectOnSelect(true);
+              setActiveCustomQuestions(demoQuestions);
+              setCurrentExam({
+                id: '__demo_practice__',
+                title: sampleExam?.title || 'Ôn tập kiến thức nghiệp vụ (Demo)',
+                code: 'DEMO ÔN TẬP',
+                description: 'Xem thử chế độ tự động đổi màu đáp án đúng',
+                category: sampleExam?.category || 'Demo',
+                targetAudience: sampleExam?.targetAudience || '',
+                timeLimitMinutes: 0,
+                passingScore: 50,
+                totalQuestions: demoQuestions.length,
+                structure: sampleExam?.structure || {
+                  targetAudience: '',
+                  format: 'Trắc nghiệm',
+                  totalQuestions: demoQuestions.length,
+                  timeLimitMinutes: 0,
+                  passingScore: 50,
+                  breakdown: { specializedQuestions: demoQuestions.length, generalQuestions: 0 },
+                },
+                createdAt: new Date().toISOString(),
+                isGeneral: false,
+              });
+              setActiveTab('home');
+              return;
+            }
             setCurrentExam(null);
             setResumedDraft(null);
             setLastAttempt(null);
             setLastCompletedExam(null);
+            setActiveCustomQuestions(undefined);
+            setActiveCustomTimeLimit(undefined);
+            setActiveShowCorrectOnSelect(false);
             setActiveTab(tab);
           }}
           onPreviewChange={(draft) => setDemoSkin(draft)}
           onSaveSkin={handleSaveDemoSkin}
-          onClose={() => setDemoSkin(null)}
+          onClose={() => {
+            if (currentExam?.id === '__demo_practice__') {
+              setCurrentExam(null);
+              setActiveCustomQuestions(undefined);
+              setActiveCustomTimeLimit(undefined);
+              setActiveShowCorrectOnSelect(false);
+            }
+            setDemoSkin(null);
+          }}
         />
       )}
     </div>

@@ -97,6 +97,11 @@ export const SKIN_SECTIONS: SkinSectionMeta[] = [
     description: 'Áp dụng cho chữ Quiz cạnh logo và màu nền/chữ khi bôi đen văn bản.',
   },
   {
+    id: 'dap_an_dung',
+    title: 'Đáp án đúng khi tự động đổi màu trong phần ôn tập',
+    description: 'Áp dụng cho màu nền, viền, màu chữ và nhãn chữ cái của câu trả lời đúng khi bật tính năng tự động đổi màu đáp án đúng.',
+  },
+  {
     id: 'font_va_bo_goc',
     title: 'Phông chữ & độ bo góc',
     description: 'Áp dụng cho font chữ mặc định và bo tròn góc thẻ, nút bấm, ô nhập liệu.',
@@ -192,6 +197,9 @@ export const SKIN_FIELDS: SkinFieldMeta[] = [
   { key: 'hero_wave_2', section: 'banner_hero', label: 'Sóng đồ họa lớp 2', cssVar: '--aq-hero-wave-2', kind: 'color', defaultValue: '#fecaca' },
   { key: 'hero_wave_3', section: 'banner_hero', label: 'Sóng đồ họa lớp 3', cssVar: '--aq-hero-wave-3', kind: 'color', defaultValue: '#dc2626' },
   { key: 'hero_border', section: 'banner_hero', label: 'Viền khung banner', cssVar: '--aq-hero-border', kind: 'color', defaultValue: '#fee2e2' },
+  { key: 'hero_stats_bg', section: 'banner_hero', label: 'Nền các thẻ thống kê (nghiệp vụ, câu hỏi) trên banner', cssVar: '--aq-hero-stats-bg', kind: 'color', defaultValue: 'rgba(255, 255, 255, 0.15)', groups: ['bg'] },
+  { key: 'hero_stats_text', section: 'banner_hero', label: 'Màu chữ thống kê (nghiệp vụ, câu hỏi) trên banner', cssVar: '--aq-hero-stats-text', kind: 'color', defaultValue: '#ffffff', groups: ['text'] },
+  { key: 'hero_stats_border', section: 'banner_hero', label: 'Viền các thẻ thống kê trên banner', cssVar: '--aq-hero-stats-border', kind: 'color', defaultValue: 'rgba(255, 255, 255, 0.25)', groups: ['border'] },
 
   // Khung Thi thử trên Trang chủ
   { key: 'mock_from', section: 'khung_thi_thu', label: 'Nền chuyển sắc bắt đầu', cssVar: '--aq-mock-from', kind: 'color', defaultValue: '#fef2f2' },
@@ -256,6 +264,13 @@ export const SKIN_FIELDS: SkinFieldMeta[] = [
   { key: 'logo_text_color', section: 'logo_va_tieu_de', label: 'Màu chữ Quiz ở Logo', cssVar: '--aq-logo-color', kind: 'color', defaultValue: '#b22222' },
   { key: 'selection_bg', section: 'logo_va_tieu_de', label: 'Màu nền khi bôi đen chữ', cssVar: '--aq-selection-bg', kind: 'color', defaultValue: '#b22222' },
   { key: 'selection_text', section: 'logo_va_tieu_de', label: 'Màu chữ khi bôi đen', cssVar: '--aq-selection-text', kind: 'color', defaultValue: '#ffffff' },
+
+  // Đáp án đúng trong phần ôn tập
+  { key: 'correct_option_bg', section: 'dap_an_dung', label: 'Màu nền câu trả lời đúng', cssVar: '--aq-correct-option-bg', kind: 'color', defaultValue: '#ecfdf5', groups: ['bg'] },
+  { key: 'correct_option_border', section: 'dap_an_dung', label: 'Màu viền câu trả lời đúng', cssVar: '--aq-correct-option-border', kind: 'color', defaultValue: '#10b981', groups: ['border'] },
+  { key: 'correct_option_text', section: 'dap_an_dung', label: 'Màu chữ câu trả lời đúng', cssVar: '--aq-correct-option-text', kind: 'color', defaultValue: '#006837', groups: ['text'] },
+  { key: 'correct_option_badge_bg', section: 'dap_an_dung', label: 'Màu nền nhãn chữ cái (A, B, C, D) câu trả lời đúng', cssVar: '--aq-correct-option-badge-bg', kind: 'color', defaultValue: '#006837', groups: ['button', 'bg'] },
+  { key: 'correct_option_badge_text', section: 'dap_an_dung', label: 'Màu chữ nhãn chữ cái (A, B, C, D) câu trả lời đúng', cssVar: '--aq-correct-option-badge-text', kind: 'color', defaultValue: '#ffffff', groups: ['button', 'text'] },
 
   // Font & bo góc
   { key: 'font_family', section: 'font_va_bo_goc', label: 'Tên font chữ chính', cssVar: '--aq-font-family', kind: 'font', defaultValue: 'Be Vietnam Pro' },
@@ -331,6 +346,14 @@ const DERIVED_FALLBACK_MAP: Record<string, string> = {
   btn_outline_text: 'text_secondary',
   btn_outline_border: 'border_strong',
   option_hover_bg: 'subtle_bg',
+  hero_stats_bg: 'subtle_bg',
+  hero_stats_text: 'text_primary',
+  hero_stats_border: 'border_strong',
+  correct_option_bg: 'secondary_50',
+  correct_option_border: 'secondary_500',
+  correct_option_text: 'secondary',
+  correct_option_badge_bg: 'secondary',
+  correct_option_badge_text: 'btn_secondary_text',
 };
 
 const mergeTokensWithDerivedFallbacks = (rawTokens?: Record<string, string>): Record<string, string> => {

@@ -52,7 +52,13 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
       : 0;
 
   const [currentIndex, setCurrentIndex] = useState(initialIdx);
-  const [answers, setAnswers] = useState<Record<string, number>>(() => initialDraft?.answers || {});
+  const [answers, setAnswers] = useState<Record<string, number>>(() => {
+    if (initialDraft?.answers) return initialDraft.answers;
+    if (exam.id === '__demo_practice__' && examQuestions[0]) {
+      return { [examQuestions[0].id]: examQuestions[0].correctAnswer };
+    }
+    return {};
+  });
   const [flagged, setFlagged] = useState<Record<string, boolean>>(() => initialDraft?.flagged || {});
   const hasTimeLimit = (customTimeLimit ?? exam.timeLimitMinutes) && (customTimeLimit ?? exam.timeLimitMinutes!) > 0;
   const [timeLeft, setTimeLeft] = useState(() =>
@@ -260,7 +266,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
   const subjectDisplay = exam.subjectTitle || exam.title;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 animate-fadeIn">
+    <div className="aq-exam-room max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 animate-fadeIn">
       {/* Top Exam Header Bar */}
       <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-4 sm:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 sticky top-20 z-30">
         <div className="space-y-1">
@@ -338,8 +344,8 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
 
                   if (isSelected) {
                     if (showCorrectOnSelect && isCorrectOpt) {
-                      btnClass = 'bg-emerald-50 border-emerald-500 text-[#006837] font-bold shadow-sm';
-                      spanClass = 'bg-[#006837] text-white';
+                      btnClass = 'aq-correct-option bg-emerald-50 border-emerald-500 text-[#006837] font-bold shadow-sm';
+                      spanClass = 'aq-correct-option-badge bg-[#006837] text-white';
                     } else {
                       btnClass = 'bg-red-50 border-[#b22222] text-[#b22222] shadow-sm';
                       spanClass = 'bg-[#b22222] text-white';
@@ -351,7 +357,7 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
                       key={idx}
                       type="button"
                       onClick={() => handleSelectOption(currentQ.id, idx)}
-                      className={`w-full text-left p-4 rounded-xl border transition-all flex items-start space-x-3.5 group ${btnClass}`}
+                      className={`aq-exam-option w-full text-left p-4 rounded-xl border transition-all flex items-start space-x-3.5 group ${btnClass}`}
                     >
                       <span className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${spanClass}`}>
                         {optLetter}
