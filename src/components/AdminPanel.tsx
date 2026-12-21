@@ -2068,7 +2068,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               : 'text-[#006837] border-emerald-200 hover:bg-emerald-50'
                           }`}
                         >
-                          {currentStatus === 'active' ? 'Đóng nhanh' : 'Mở nhanh'}
+                          {currentStatus === 'active' ? 'Đóng' : 'Mở'}
                         </button>
                         <button
                           type="button"
