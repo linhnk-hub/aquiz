@@ -1168,7 +1168,7 @@ function AppContent() {
     setActiveSkinId(safeActiveId);
     const firestoreItems = cleanSkins.map((s) =>
       s.id === DEFAULT_SKIN_ID
-        ? { id: DEFAULT_SKIN_ID, name: DEFAULT_SKIN.name, isBuiltIn: true }
+        ? { id: DEFAULT_SKIN_ID, name: s.name || DEFAULT_SKIN.name, isBuiltIn: true }
         : s
     );
     try {

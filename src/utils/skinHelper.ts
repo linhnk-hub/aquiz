@@ -635,7 +635,11 @@ export const getOrderedSkins = (skins: AqSkin[]): AqSkin[] => {
     seen.add(s.id);
     if (s.id === DEFAULT_SKIN_ID) {
       hasDefault = true;
-      result.push(DEFAULT_SKIN);
+      const customName =
+        typeof s.name === 'string' && s.name.trim()
+          ? s.name.trim().slice(0, 120)
+          : DEFAULT_SKIN.name;
+      result.push({ ...DEFAULT_SKIN, name: customName });
     } else {
       result.push(s);
     }
@@ -654,14 +658,16 @@ export const normalizeSkinsList = (rawItems: unknown): AqSkin[] => {
 
   for (const raw of rawItems) {
     if (!raw || typeof raw !== 'object') continue;
-    const id =
-      typeof (raw as Record<string, unknown>).id === 'string'
-        ? String((raw as Record<string, unknown>).id).trim()
-        : '';
+    const r = raw as Record<string, unknown>;
+    const id = typeof r.id === 'string' ? r.id.trim() : '';
     if (!id || seen.has(id)) continue;
     if (id === DEFAULT_SKIN_ID) {
       seen.add(id);
-      result.push(DEFAULT_SKIN);
+      const customName =
+        typeof r.name === 'string' && r.name.trim()
+          ? r.name.trim().slice(0, 120)
+          : DEFAULT_SKIN.name;
+      result.push({ ...DEFAULT_SKIN, name: customName });
     } else {
       const normalized = normalizeSkin(raw);
       if (normalized) {

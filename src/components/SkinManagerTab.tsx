@@ -9,7 +9,21 @@ import {
   parseAqToSkin,
   serializeSkinToAq,
 } from '../utils/skinHelper';
-import { Upload, Download, CheckCircle, Trash2, AlertCircle, RotateCcw, Pencil, Check, X, GripVertical } from 'lucide-react';
+import {
+  Upload,
+  Download,
+  CheckCircle,
+  Trash2,
+  AlertCircle,
+  RotateCcw,
+  Pencil,
+  Check,
+  X,
+  GripVertical,
+  Code2,
+  ClipboardPaste,
+  FileText,
+} from 'lucide-react';
 import { useDialog } from './DialogModal';
 
 interface SkinManagerTabProps {
@@ -36,6 +50,10 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
   const [isRenaming, setIsRenaming] = useState(false);
   const [draggingSkinId, setDraggingSkinId] = useState<string | null>(null);
   const [dragOverSkinId, setDragOverSkinId] = useState<string | null>(null);
+  const [showPasteModal, setShowPasteModal] = useState(false);
+  const [pastedCode, setPastedCode] = useState('');
+  const [pasteError, setPasteError] = useState<string | null>(null);
+  const [isImportingCode, setIsImportingCode] = useState(false);
 
   const allSkins: AqSkin[] = getOrderedSkins(skins);
   const activeSkin = allSkins.find((s) => s.id === activeSkinId) || DEFAULT_SKIN;
@@ -47,6 +65,60 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
       type: 'success',
       text: `Đã xuất file "${filename || (skin.id === DEFAULT_SKIN_ID ? 'skin.aq' : `${skin.id}.aq`)}" thành công.`,
     });
+  };
+
+  const importSkinFromText = async (
+    text: string,
+    source: 'file' | 'code'
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const { skin, errors, warnings } = parseAqToSkin(text);
+    if (errors.length > 0 || !skin) {
+      const errorMsg =
+        errors[0] ||
+        (source === 'code'
+          ? 'Không tìm thấy cấu hình giao diện hợp lệ trong đoạn code đã dán.'
+          : 'Không thể đọc cấu hình giao diện từ file này.');
+      if (source === 'file') {
+        setStatusMessage({ type: 'error', text: errorMsg });
+      }
+      return { ok: false, error: errorMsg };
+    }
+
+    const exists = allSkins.some((s) => s.id === skin.id);
+    if (exists) {
+      const shouldReplace = await showConfirm({
+        title: 'Giao diện đã tồn tại',
+        message: `Đã có giao diện có mã "${skin.id}". Bạn muốn ghi đè giao diện cũ không?`,
+        confirmLabel: 'Ghi đè',
+        cancelLabel: 'Hủy',
+      });
+      if (!shouldReplace) {
+        return { ok: false };
+      }
+    }
+
+    const nextSkins = exists
+      ? allSkins.map((s) => (s.id === skin.id ? skin : s))
+      : [...allSkins, skin];
+
+    const synced = await onUpdateSkins(nextSkins, skin.id);
+
+    if (warnings.length > 0) {
+      setStatusMessage({
+        type: 'warning',
+        text: `Đã nhập và đặt "${skin.name}" làm mặc định${synced === false ? ' (lưu cục bộ)' : ' cho toàn bộ người dùng'} (${warnings.length} cảnh báo nhỏ: ${warnings[0]})`,
+      });
+    } else {
+      setStatusMessage({
+        type: synced === false ? 'warning' : 'success',
+        text:
+          synced === false
+            ? `Đã nhập "${skin.name}" trên trình duyệt này (chưa đồng bộ lên Firestore).`
+            : `Đã nhập và đặt giao diện "${skin.name}" làm mặc định cho toàn bộ người dùng.`,
+      });
+    }
+
+    return { ok: true };
   };
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -65,49 +137,80 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
 
     try {
       const text = await file.text();
-      const { skin, errors, warnings } = parseAqToSkin(text);
-      if (errors.length > 0 || !skin) {
-        setStatusMessage({
-          type: 'error',
-          text: errors[0] || 'Không thể đọc cấu hình giao diện từ file này.',
-        });
-        return;
-      }
-
-      const exists = skins.some((s) => s.id === skin.id);
-      let finalSkin = skin;
-      if (exists) {
-        const shouldReplace = await showConfirm({
-          title: 'Giao diện đã tồn tại',
-          message: `Đã có giao diện có mã "${skin.id}". Bạn muốn ghi đè giao diện cũ không?`,
-          confirmLabel: 'Ghi đè',
-          cancelLabel: 'Hủy',
-        });
-        if (!shouldReplace) return;
-      }
-
-      const nextSkins = exists
-        ? allSkins.map((s) => (s.id === finalSkin.id ? finalSkin : s))
-        : [...allSkins, finalSkin];
-
-      const synced = await onUpdateSkins(nextSkins, finalSkin.id);
-
-      if (warnings.length > 0) {
-        setStatusMessage({
-          type: 'warning',
-          text: `Đã nhập và đặt "${finalSkin.name}" làm mặc định${synced === false ? ' (lưu cục bộ)' : ' cho toàn bộ người dùng'} (${warnings.length} cảnh báo nhỏ: ${warnings[0]})`,
-        });
-      } else {
-        setStatusMessage({
-          type: synced === false ? 'warning' : 'success',
-          text:
-            synced === false
-              ? `Đã nhập "${finalSkin.name}" trên trình duyệt này (chưa đồng bộ lên Firestore).`
-              : `Đã nhập và đặt giao diện "${finalSkin.name}" làm mặc định cho toàn bộ người dùng.`,
-        });
-      }
+      await importSkinFromText(text, 'file');
     } catch {
       void showAlert({ message: 'Không thể đọc file giao diện. Vui lòng thử lại.' });
+    }
+  };
+
+  const handleOpenPasteModal = () => {
+    setPasteError(null);
+    setShowPasteModal(true);
+  };
+
+  const handleClosePasteModal = () => {
+    if (isImportingCode) return;
+    setShowPasteModal(false);
+    setPasteError(null);
+  };
+
+  const handlePasteFromClipboard = async () => {
+    setPasteError(null);
+    try {
+      if (!navigator.clipboard?.readText) {
+        setPasteError('Trình duyệt không hỗ trợ đọc tự động. Vui lòng nhấn giữ hoặc Ctrl+V / Cmd+V vào ô bên dưới.');
+        return;
+      }
+      const clipText = await navigator.clipboard.readText();
+      if (!clipText || !clipText.trim()) {
+        setPasteError('Clipboard hiện đang trống.');
+        return;
+      }
+      setPastedCode(clipText);
+    } catch {
+      setPasteError('Trình duyệt chưa cấp quyền đọc Clipboard. Vui lòng dán trực tiếp bằng Ctrl+V / Cmd+V hoặc chạm giữ vào ô nhập.');
+    }
+  };
+
+  const handleInsertSampleTemplate = () => {
+    setPasteError(null);
+    const suffix = Date.now().toString(36).slice(-4);
+    const templateSkin: AqSkin = {
+      ...DEFAULT_SKIN,
+      id: `custom_${suffix}`,
+      name: `Giao diện mới ${suffix.toUpperCase()}`,
+      author: 'Admin',
+      description: 'Giao diện được tạo từ mẫu code nhanh.',
+      isBuiltIn: false,
+      tokens: { ...DEFAULT_SKIN_TOKENS },
+    };
+    setPastedCode(serializeSkinToAq(templateSkin));
+  };
+
+  const handleSubmitPastedCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isImportingCode) return;
+
+    if (!pastedCode.trim()) {
+      setPasteError('Vui lòng dán nội dung code giao diện trước khi tạo.');
+      return;
+    }
+
+    setIsImportingCode(true);
+    setPasteError(null);
+    try {
+      const result = await importSkinFromText(pastedCode, 'code');
+      if (result.ok) {
+        setShowPasteModal(false);
+        setPastedCode('');
+        setPasteError(null);
+      } else if (result.error) {
+        setPasteError(result.error);
+      }
+    } catch {
+      setPasteError('Không thể xử lý đoạn code giao diện. Vui lòng kiểm tra lại cú pháp.');
+    } finally {
+      setIsImportingCode(false);
     }
   };
 
@@ -172,7 +275,6 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
   };
 
   const handleStartRename = (skin: AqSkin) => {
-    if (skin.isBuiltIn || skin.id === DEFAULT_SKIN_ID) return;
     setEditingSkinId(skin.id);
     setEditingName(skin.name);
     setStatusMessage(null);
@@ -184,7 +286,7 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
   };
 
   const handleSaveRename = async (skin: AqSkin) => {
-    if (isRenaming || skin.isBuiltIn || skin.id === DEFAULT_SKIN_ID) return;
+    if (isRenaming) return;
     const trimmed = editingName.trim().slice(0, 120);
     if (!trimmed) {
       setStatusMessage({
@@ -239,6 +341,14 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
           )}
           <button
             type="button"
+            onClick={handleOpenPasteModal}
+            className="bg-white hover:bg-red-50 text-[#b22222] border border-[#b22222]/40 font-bold px-3.5 py-2 rounded-xl text-xs shadow-sm flex items-center gap-1.5 transition-colors"
+          >
+            <Code2 className="w-4 h-4" />
+            <span>Dán code</span>
+          </button>
+          <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
             className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center gap-1.5 transition-colors"
           >
@@ -248,7 +358,6 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
           <input
             ref={fileInputRef}
             type="file"
-            accept=".aq,.txt"
             onChange={handleImportFile}
             className="hidden"
           />
@@ -463,16 +572,14 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
                   </button>
                 )}
 
-                {!skin.isBuiltIn && skin.id !== DEFAULT_SKIN_ID && (
-                  <button
-                    type="button"
-                    onClick={() => handleStartRename(skin)}
-                    className="p-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-100 text-gray-700 transition-colors"
-                    title="Sửa tên giao diện"
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => handleStartRename(skin)}
+                  className="p-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-100 text-gray-700 transition-colors"
+                  title="Sửa tên giao diện"
+                >
+                  <Pencil className="w-4 h-4" />
+                </button>
 
                 <button
                   type="button"
@@ -498,6 +605,129 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
           );
         })}
       </div>
+
+      {showPasteModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
+          onClick={handleClosePasteModal}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-red-100 overflow-hidden flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-gradient-to-r from-[#8b0000] via-[#b22222] to-[#991b1b] px-5 py-4 flex items-center justify-between gap-3 text-white">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                  <Code2 className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm sm:text-base font-black truncate">Dán code tạo giao diện mới</h3>
+                  <p className="text-[11px] text-white/80 truncate">
+                    Dán toàn bộ nội dung file .aq hoặc các dòng cấu hình màu sắc
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleClosePasteModal}
+                disabled={isImportingCode}
+                className="p-1.5 rounded-lg bg-black/15 hover:bg-black/25 text-white transition-colors disabled:opacity-50 shrink-0"
+                aria-label="Đóng"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitPastedCode} className="p-5 sm:p-6 space-y-4 overflow-y-auto">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handlePasteFromClipboard}
+                    disabled={isImportingCode}
+                    className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                  >
+                    <ClipboardPaste className="w-3.5 h-3.5 text-[#b22222]" />
+                    <span>Dán từ Clipboard</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleInsertSampleTemplate}
+                    disabled={isImportingCode}
+                    className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                  >
+                    <FileText className="w-3.5 h-3.5 text-[#006837]" />
+                    <span>Chèn mẫu đầy đủ</span>
+                  </button>
+                </div>
+                {pastedCode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPastedCode('');
+                      setPasteError(null);
+                    }}
+                    disabled={isImportingCode}
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-gray-500 hover:text-[#b22222] hover:bg-red-50 transition-colors disabled:opacity-50"
+                  >
+                    Xóa trắng
+                  </button>
+                )}
+              </div>
+
+              <div>
+                <textarea
+                  value={pastedCode}
+                  onChange={(e) => {
+                    setPastedCode(e.target.value);
+                    if (pasteError) setPasteError(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.stopPropagation();
+                      handleClosePasteModal();
+                    }
+                  }}
+                  spellCheck={false}
+                  autoFocus
+                  placeholder={`[thong_tin]\nid = giao_dien_moi\nname = Giao diện mới\nauthor = Admin\n\n[mau_thuong_hieu]\nprimary = #0f766e\nprimary_hover = #115e59\n...`}
+                  className="w-full h-64 sm:h-72 p-3.5 rounded-xl border border-gray-300 bg-gray-50/70 focus:bg-white focus:border-[#b22222] focus:outline-none focus:ring-2 focus:ring-[#b22222]/20 font-mono text-xs text-gray-800 leading-relaxed resize-y"
+                />
+                <p className="text-[11px] text-gray-500 mt-1.5">
+                  Chỉ cần nhập mục <code className="font-mono text-gray-700">[thong_tin]</code> và các màu chính như{' '}
+                  <code className="font-mono text-gray-700">primary</code>, hệ thống sẽ tự đồng bộ các màu phụ còn lại.
+                </p>
+              </div>
+
+              {pasteError && (
+                <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-[#b22222] text-xs font-medium">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{pasteError}</span>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={handleClosePasteModal}
+                  disabled={isImportingCode}
+                  className="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs sm:text-sm font-bold transition-colors disabled:opacity-50"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={isImportingCode || !pastedCode.trim()}
+                  className="px-5 py-2.5 rounded-xl bg-[#b22222] hover:bg-[#991b1b] text-white text-xs sm:text-sm font-bold shadow-md flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>{isImportingCode ? 'Đang tạo...' : 'Tạo & đặt mặc định'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

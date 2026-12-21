@@ -1,4 +1,4 @@
-import { doc, getDocFromServer } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from './firebase';
 
 export enum OperationType {
@@ -85,7 +85,7 @@ export function isOfflineError(error: unknown): boolean {
 
 export async function testFirestoreConnection(): Promise<{ permissionDenied: boolean; offline: boolean }> {
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
+    await getDoc(doc(db, 'test', 'connection'));
     return { permissionDenied: false, offline: false };
   } catch (error) {
     const offline = isOfflineError(error);
