@@ -138,16 +138,18 @@ export const Navbar: React.FC<NavbarProps> = ({
               Trang chủ
             </button>
 
-            <button
-              onClick={() => handleSelectTab('periods')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
-                activeTab === 'periods'
-                  ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
-                  : 'aq-nav-link text-gray-700 hover:bg-gray-100'
-              }`}
-            >
-              Kỳ thi
-            </button>
+            {currentUser && (
+              <button
+                onClick={() => handleSelectTab('periods')}
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                  activeTab === 'periods'
+                    ? 'aq-nav-link-active bg-red-50 text-[#b22222]'
+                    : 'aq-nav-link text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                Kỳ thi
+              </button>
+            )}
 
             {currentUser && (
               <button
