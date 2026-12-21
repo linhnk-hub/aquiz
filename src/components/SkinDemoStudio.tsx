@@ -367,7 +367,7 @@ export const SkinDemoStudio: React.FC<SkinDemoStudioProps> = ({
     });
   };
 
-  const handleSaveAndDownload = async () => {
+  const handleSaveToSystem = async () => {
     if (isSaving) return;
     setIsSaving(true);
     setStudioStatus(null);
@@ -378,23 +378,14 @@ export const SkinDemoStudio: React.FC<SkinDemoStudioProps> = ({
       updatedAt: new Date().toISOString(),
     };
 
-    const filename = skin.id === DEFAULT_SKIN_ID ? 'skin.aq' : `${skin.id}.aq`;
-    const aqContent = serializeSkinToAq(updatedSkin);
-
-    try {
-      downloadAqFile(filename, aqContent);
-    } catch {
-      // ignore download errors if blocked
-    }
-
     try {
       const synced = await onSaveSkin(updatedSkin, setAsDefaultOnSave);
       setSavedTokens({ ...draftTokens });
       setStudioStatus({
         type: synced ? 'success' : 'warning',
         text: synced
-          ? `Đã lưu cấu hình vào giao diện "${updatedSkin.name}" và tự động xuất file "${filename}".`
-          : `Đã lưu cấu hình trên trình duyệt này và tải file "${filename}" (chưa đồng bộ Firestore).`,
+          ? `Đã lưu cấu hình giao diện "${updatedSkin.name}" lên hệ thống thành công.`
+          : `Đã lưu cấu hình giao diện trên trình duyệt này (chưa đồng bộ Firestore).`,
       });
     } catch {
       setStudioStatus({
@@ -488,12 +479,12 @@ export const SkinDemoStudio: React.FC<SkinDemoStudioProps> = ({
 
           <button
             type="button"
-            onClick={() => void handleSaveAndDownload()}
+            onClick={() => void handleSaveToSystem()}
             disabled={isSaving}
             className="aq-demo-btn aq-demo-btn-primary px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 shadow-xs transition-colors disabled:opacity-50"
           >
             <Save className="w-3.5 h-3.5" />
-            <span>{isSaving ? 'Đang lưu...' : 'Lưu'}</span>
+            <span>{isSaving ? 'Đang lưu...' : 'Lưu lên hệ thống'}</span>
           </button>
 
           <button
@@ -934,7 +925,7 @@ export const SkinDemoStudio: React.FC<SkinDemoStudioProps> = ({
 
             <button
               type="button"
-              onClick={() => void handleSaveAndDownload()}
+              onClick={() => void handleSaveToSystem()}
               disabled={isSaving}
               className="aq-demo-btn aq-demo-btn-primary flex-1 py-2 px-3 rounded-xl text-xs font-bold shadow-md flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
             >
@@ -943,8 +934,7 @@ export const SkinDemoStudio: React.FC<SkinDemoStudioProps> = ({
               ) : (
                 <>
                   <Check className="w-3.5 h-3.5" />
-                  <span>Lưu vào file skin</span>
-                  <Download className="w-3.5 h-3.5 opacity-90" />
+                  <span>Lưu lên hệ thống</span>
                 </>
               )}
             </button>
