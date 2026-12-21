@@ -92,14 +92,25 @@ export const SkinDemoStudio: React.FC<SkinDemoStudioProps> = ({
     text: string;
   } | null>(null);
 
-  // Click & Edit inspection state
-  const [inspectMode, setInspectMode] = useState(false);
+  // Click & Edit inspection state (default active for instant click-and-edit)
+  const [inspectMode, setInspectMode] = useState(true);
   const [inspectedElementMeta, setInspectedElementMeta] = useState<{
     title: string;
     tagName: string;
     className: string;
     matchedFields: SkinFieldMeta[];
-  } | null>(null);
+  } | null>(() => {
+    // Default inspection target: surface background & primary brand color
+    const defaultFields = SKIN_FIELDS.filter((f) =>
+      ['surface_bg', 'page_bg', 'primary', 'secondary', 'text_primary', 'border_subtle'].includes(f.key)
+    );
+    return {
+      title: 'Khu vực chung trên trang',
+      tagName: 'div',
+      className: 'aq-page-wrapper',
+      matchedFields: defaultFields,
+    };
+  });
 
   const highlightOverlayRef = useRef<HTMLDivElement | null>(null);
 
@@ -160,12 +171,11 @@ export const SkinDemoStudio: React.FC<SkinDemoStudioProps> = ({
       e.preventDefault();
       e.stopPropagation();
 
-      // Analyze target element and find matching skin color tokens
       const tagName = target.tagName.toLowerCase();
       const className = target.className || '';
       const textContent = (target.textContent || '').trim().slice(0, 40);
 
-      // Determine relevant keys based on element type and classes
+      // Gather ALL relevant color tokens for the clicked region (text, bg, border, primary, secondary, shadows, hover)
       const matchedKeys: string[] = [];
 
       if (tagName === 'button' || target.closest('button')) {
@@ -179,7 +189,9 @@ export const SkinDemoStudio: React.FC<SkinDemoStudioProps> = ({
           'primary_hover',
           'secondary',
           'secondary_hover',
-          'radius_button'
+          'radius_button',
+          'nav_auth_btn_bg',
+          'nav_auth_btn_text'
         );
       } else if (tagName === 'table' || tagName === 'tr' || tagName === 'th' || tagName === 'td') {
         matchedKeys.push(
@@ -192,9 +204,10 @@ export const SkinDemoStudio: React.FC<SkinDemoStudioProps> = ({
           'table_header_text'
         );
       } else if (
-        className.includes('hero') ||
-        target.closest('.aq-hero-banner') ||
-        className.includes('bg-gradient')
+        typeof className === 'string' &&
+        (className.includes('hero') ||
+          target.closest('.aq-hero-banner') ||
+          className.includes('bg-gradient'))
       ) {
         matchedKeys.push(
           'hero_start',
@@ -202,9 +215,14 @@ export const SkinDemoStudio: React.FC<SkinDemoStudioProps> = ({
           'hero_end',
           'hero_text',
           'hero_subtitle',
-          'hero_border'
+          'hero_border',
+          'hero_wave_1',
+          'hero_wave_2'
         );
-      } else if (className.includes('nav') || target.closest('header')) {
+      } else if (
+        typeof className === 'string' &&
+        (className.includes('nav') || target.closest('header'))
+      ) {
         matchedKeys.push(
           'header_bg',
           'header_border',
@@ -213,19 +231,41 @@ export const SkinDemoStudio: React.FC<SkinDemoStudioProps> = ({
           'nav_link_active_text',
           'nav_username_color',
           'nav_auth_btn_bg',
-          'nav_auth_btn_text'
+          'nav_auth_btn_text',
+          'logo_text_color'
+        );
+      } else if (
+        typeof className === 'string' &&
+        (className.includes('card') ||
+          target.closest('.aq-subject-card') ||
+          target.closest('.aq-mock-card'))
+      ) {
+        matchedKeys.push(
+          'subject_card_bg',
+          'subject_card_border',
+          'subject_badge_bg',
+          'subject_badge_text',
+          'subject_title_color',
+          'subject_title_hover_color',
+          'card_hover_bg',
+          'card_hover_border',
+          'radius_card'
         );
       } else {
-        // General fallback covering text, bg, border, surface
+        // Universal region fallback: show all primary text, surface bg, page bg, border, and secondary color tokens
         matchedKeys.push(
+          'primary',
+          'secondary',
           'text_primary',
           'text_secondary',
           'text_muted',
           'surface_bg',
           'page_bg',
+          'subtle_bg',
           'border_subtle',
-          'primary',
-          'secondary'
+          'border_strong',
+          'warning_bg',
+          'warning_text'
         );
       }
 
@@ -233,13 +273,12 @@ export const SkinDemoStudio: React.FC<SkinDemoStudioProps> = ({
       const matchedFields = SKIN_FIELDS.filter((f) => uniqueKeys.includes(f.key));
 
       setInspectedElementMeta({
-        title: textContent ? `Phần tử: "${textContent}"` : `Thẻ <${tagName}>`,
+        title: textContent ? `Khu vực: "${textContent}"` : `Thẻ <${tagName}>`,
         tagName,
         className: typeof className === 'string' ? className : '',
         matchedFields,
       });
 
-      setInspectMode(false);
       if (highlightOverlayRef.current) {
         highlightOverlayRef.current.style.display = 'none';
       }
@@ -577,92 +616,82 @@ export const SkinDemoStudio: React.FC<SkinDemoStudioProps> = ({
         <div className="px-4 py-2 bg-red-50/70 border-b border-red-100 flex items-center justify-between gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => {
-              setInspectMode((prev) => !prev);
-              setInspectedElementMeta(null);
-            }}
+            onClick={() => setInspectMode((prev) => !prev)}
             className={`aq-demo-btn flex-1 py-1.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs ${
               inspectMode
-                ? 'bg-[#b22222] text-white animate-pulse'
+                ? 'bg-[#b22222] text-white'
                 : 'bg-white hover:bg-red-50 text-[#b22222] border border-[#b22222]/40'
             }`}
           >
             <MousePointerClick className="w-3.5 h-3.5" />
-            <span>{inspectMode ? 'Đang chọn phần tử trên trang...' : 'Click & Edit trực tiếp trên trang'}</span>
+            <span>{inspectMode ? 'Đang bật chế độ Click & Edit (Click khu vực bất kỳ)' : 'Bật Click & Edit'}</span>
           </button>
-          {inspectMode && (
-            <button
-              type="button"
-              onClick={() => setInspectMode(false)}
-              className="px-2 py-1 text-xs font-bold text-gray-500 hover:text-gray-800"
-            >
-              Hủy
-            </button>
-          )}
         </div>
 
-        {/* Filter Groups & Search */}
-        <div className="px-4 py-2.5 border-b border-gray-200 bg-white shrink-0 space-y-2.5">
-          <div className="flex flex-wrap gap-1.5">
-            {FILTER_TABS.map((tab) => {
-              const active = filterGroup === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setFilterGroup(tab.id)}
-                  className={`aq-demo-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
-                    active
-                      ? 'bg-gray-900 text-white border-gray-900'
-                      : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+        {/* Filter Groups & Search (Hidden when inspecting a specific element to focus purely on Click & Edit) */}
+        {!inspectedElementMeta && (
+          <div className="px-4 py-2.5 border-b border-gray-200 bg-white shrink-0 space-y-2.5">
+            <div className="flex flex-wrap gap-1.5">
+              {FILTER_TABS.map((tab) => {
+                const active = filterGroup === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setFilterGroup(tab.id)}
+                    className={`aq-demo-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                      active
+                        ? 'bg-gray-900 text-white border-gray-900'
+                        : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
 
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm tên dòng, nút, chữ, khung, nền..."
-                className="w-full pl-8 pr-7 py-1.5 text-xs bg-gray-50 border border-gray-300 rounded-lg text-gray-900 focus:bg-white focus:border-[#b22222] focus:outline-none"
-              />
-              {searchQuery && (
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Tìm tên dòng, nút, chữ, khung, nền..."
+                  className="w-full pl-8 pr-7 py-1.5 text-xs bg-gray-50 border border-gray-300 rounded-lg text-gray-900 focus:bg-white focus:border-[#b22222] focus:outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="aq-demo-btn absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {isDirty && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="aq-demo-btn absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+                  onClick={() => setOnlyModified((prev) => !prev)}
+                  className={`aq-demo-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold border whitespace-nowrap transition-colors ${
+                    onlyModified
+                      ? 'bg-amber-50 border-amber-300 text-amber-800'
+                      : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'
+                  }`}
+                  title="Chỉ hiện những thông số đã chỉnh sửa"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  Đã sửa ({modifiedKeys.size})
                 </button>
               )}
             </div>
-
-            {isDirty && (
-              <button
-                type="button"
-                onClick={() => setOnlyModified((prev) => !prev)}
-                className={`aq-demo-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold border whitespace-nowrap transition-colors ${
-                  onlyModified
-                    ? 'bg-amber-50 border-amber-300 text-amber-800'
-                    : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'
-                }`}
-                title="Chỉ hiện những thông số đã chỉnh sửa"
-              >
-                Đã sửa ({modifiedKeys.size})
-              </button>
-            )}
           </div>
-        </div>
+        )}
 
         {/* Scrollable Token Fields */}
-        <div className="flex-1 overflow-y-auto px-4 py-3 space-y-5 bg-gray-50/60">
+        <div className="flex-1 overflow-y-auto px-4 py-3 space-y-4 bg-gray-50/60">
           {studioStatus && (
             <div
               className={`p-2.5 rounded-xl border text-xs font-medium flex items-start gap-2 ${
@@ -678,38 +707,39 @@ export const SkinDemoStudio: React.FC<SkinDemoStudioProps> = ({
             </div>
           )}
 
-          {/* Inspected Element Quick Panel */}
+          {/* Inspected Element Focused Panel */}
           {inspectedElementMeta && (
-            <div className="bg-red-50 border border-red-200 rounded-xl p-3.5 space-y-2.5 animate-fadeIn">
-              <div className="flex items-start justify-between gap-2">
+            <div className="bg-red-50/90 border border-red-200 rounded-2xl p-4 space-y-3 shadow-xs animate-fadeIn">
+              <div className="flex items-start justify-between gap-2 pb-2 border-b border-red-200">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-6 h-6 rounded-lg bg-[#b22222] text-white flex items-center justify-center shrink-0">
-                    <Sparkles className="w-3.5 h-3.5" />
+                  <span className="w-7 h-7 rounded-xl bg-[#b22222] text-white flex items-center justify-center shrink-0">
+                    <Sparkles className="w-4 h-4" />
                   </span>
                   <div className="min-w-0">
                     <h4 className="text-xs font-black text-gray-900 truncate">
                       {inspectedElementMeta.title}
                     </h4>
                     <p className="text-[10px] text-gray-500 truncate font-mono">
-                      &lt;{inspectedElementMeta.tagName}&gt; • {inspectedElementMeta.className || 'element'}
+                      &lt;{inspectedElementMeta.tagName}&gt; • Click khu vực khác trên trang để đổi
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setInspectedElementMeta(null)}
-                  className="text-gray-400 hover:text-gray-700 p-1"
+                  className="text-gray-400 hover:text-gray-700 p-1 bg-white rounded-lg border border-red-200"
+                  title="Xem toàn bộ danh sách thông số"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="space-y-2 pt-1 border-t border-red-100">
-                <div className="text-[11px] font-bold text-[#b22222]">
-                  Các thuộc tính màu sắc liên quan:
+              <div className="space-y-2.5">
+                <div className="text-xs font-black text-[#b22222] uppercase tracking-wide">
+                  Các thuộc tính màu sắc của khu vực ({inspectedElementMeta.matchedFields.length}):
                 </div>
                 {inspectedElementMeta.matchedFields.length === 0 ? (
-                  <p className="text-[11px] text-gray-600 italic">Không tìm thấy thuộc tính màu chuyên biệt.</p>
+                  <p className="text-xs text-gray-600 italic">Không tìm thấy thuộc tính màu chuyên biệt.</p>
                 ) : (
                   inspectedElementMeta.matchedFields.map((field) => {
                     const currentVal = draftTokens[field.key] ?? field.defaultValue;
@@ -719,13 +749,13 @@ export const SkinDemoStudio: React.FC<SkinDemoStudioProps> = ({
                     return (
                       <div
                         key={field.key}
-                        className={`bg-white rounded-xl border p-2.5 space-y-1.5 shadow-xs ${
-                          isChangedFromSaved ? 'border-amber-300' : 'border-gray-200'
+                        className={`bg-white rounded-xl border p-3 space-y-1.5 shadow-xs ${
+                          isChangedFromSaved ? 'border-amber-300 bg-amber-50/10' : 'border-gray-200'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="text-xs font-bold text-gray-800 leading-snug">
+                            <div className="text-xs font-bold text-gray-900 leading-snug">
                               {field.label}
                             </div>
                             <div className="text-[10px] font-mono text-gray-400 truncate">
@@ -759,7 +789,7 @@ export const SkinDemoStudio: React.FC<SkinDemoStudioProps> = ({
                             value={currentVal}
                             onChange={(e) => updateDraftToken(field.key, e.target.value)}
                             spellCheck={false}
-                            className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono text-gray-900 bg-gray-50 border border-gray-300 rounded-lg focus:bg-white focus:border-[#b22222] focus:outline-none"
+                            className="flex-1 min-w-0 px-3 py-1.5 text-xs font-mono text-gray-900 bg-gray-50 border border-gray-300 rounded-lg focus:bg-white focus:border-[#b22222] focus:outline-none"
                           />
                         </div>
                       </div>
@@ -770,100 +800,101 @@ export const SkinDemoStudio: React.FC<SkinDemoStudioProps> = ({
             </div>
           )}
 
-          {filteredSections.length === 0 ? (
-            <div className="bg-white border border-gray-200 rounded-xl p-6 text-center text-xs text-gray-500">
-              Không tìm thấy thuộc tính màu phù hợp. Hãy thử đổi từ khóa hoặc chọn nhóm &ldquo;Tất cả&rdquo;.
+          {/* Fallback full section view when no specific element is inspected */}
+          {!inspectedElementMeta && (
+            <div className="bg-red-50/50 border border-red-200 rounded-xl p-3 text-xs text-gray-700 text-center">
+              👉 Hãy click vào bất kỳ khu vực nào trên trang web bên trái để xem đầy đủ thông số màu chữ, màu nền, khung viền...
             </div>
-          ) : (
-            filteredSections.map(({ section, fields }) => (
-              <div key={section.id} className="space-y-2">
-                <div className="sticky top-0 z-10 bg-gray-100/95 backdrop-blur-xs px-2.5 py-1.5 rounded-lg border border-gray-200">
-                  <h4 className="text-xs font-black text-gray-900">{section.title}</h4>
-                </div>
+          )}
 
-                <div className="space-y-2">
-                  {fields.map((field) => {
-                    const currentVal = draftTokens[field.key] ?? field.defaultValue;
-                    const savedVal = savedTokens[field.key] ?? field.defaultValue;
-                    const isChangedFromSaved = currentVal !== savedVal;
-                    const isChangedFromFactory = currentVal !== field.defaultValue;
+          {!inspectedElementMeta && filteredSections.map(({ section, fields }) => (
+            <div key={section.id} className="space-y-2">
+              <div className="sticky top-0 z-10 bg-gray-100/95 backdrop-blur-xs px-2.5 py-1.5 rounded-lg border border-gray-200">
+                <h4 className="text-xs font-black text-gray-900">{section.title}</h4>
+              </div>
 
-                    return (
-                      <div
-                        key={field.key}
-                        className={`bg-white rounded-xl border p-2.5 space-y-1.5 transition-colors ${
-                          isChangedFromSaved ? 'border-amber-300 bg-amber-50/20' : 'border-gray-200'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="text-xs font-bold text-gray-800 leading-snug">
-                              {field.label}
-                            </div>
-                            <div className="text-[10px] font-mono text-gray-400 truncate">
-                              {field.key}
-                            </div>
+              <div className="space-y-2">
+                {fields.map((field) => {
+                  const currentVal = draftTokens[field.key] ?? field.defaultValue;
+                  const savedVal = savedTokens[field.key] ?? field.defaultValue;
+                  const isChangedFromSaved = currentVal !== savedVal;
+                  const isChangedFromFactory = currentVal !== field.defaultValue;
+
+                  return (
+                    <div
+                      key={field.key}
+                      className={`bg-white rounded-xl border p-2.5 space-y-1.5 transition-colors ${
+                        isChangedFromSaved ? 'border-amber-300 bg-amber-50/20' : 'border-gray-200'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-gray-800 leading-snug">
+                            {field.label}
                           </div>
-
-                          <div className="flex items-center gap-1 shrink-0">
-                            {isChangedFromSaved && (
-                              <button
-                                type="button"
-                                onClick={() => updateDraftToken(field.key, savedVal)}
-                                className="aq-demo-btn p-1 rounded-md text-amber-700 hover:bg-amber-100 transition-colors"
-                                title={`Hoàn tác về giá trị đã lưu (${savedVal})`}
-                              >
-                                <Undo2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                            {isChangedFromFactory && (
-                              <button
-                                type="button"
-                                onClick={() => updateDraftToken(field.key, field.defaultValue)}
-                                className="aq-demo-btn p-1 rounded-md text-gray-500 hover:text-[#b22222] hover:bg-red-50 transition-colors"
-                                title={`Reset về màu gốc (${field.defaultValue})`}
-                              >
-                                <RotateCcw className="w-3.5 h-3.5" />
-                              </button>
-                            )}
+                          <div className="text-[10px] font-mono text-gray-400 truncate">
+                            {field.key}
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          {field.kind === 'color' && (
-                            <label
-                              className="relative w-9 h-8 rounded-lg border border-gray-300 overflow-hidden shrink-0 cursor-pointer shadow-xs"
-                              style={{ backgroundColor: currentVal }}
-                              title="Chọn màu trực quan"
+                        <div className="flex items-center gap-1 shrink-0">
+                          {isChangedFromSaved && (
+                            <button
+                              type="button"
+                              onClick={() => updateDraftToken(field.key, savedVal)}
+                              className="aq-demo-btn p-1 rounded-md text-amber-700 hover:bg-amber-100 transition-colors"
+                              title={`Hoàn tác về giá trị đã lưu (${savedVal})`}
                             >
-                              <input
-                                type="color"
-                                value={toHexColorInput(currentVal, toHexColorInput(field.defaultValue))}
-                                onChange={(e) =>
-                                  updateDraftToken(
-                                    field.key,
-                                    applyPickerColorPreservingAlpha(e.target.value, currentVal)
-                                  )
-                                }
-                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                              />
-                            </label>
+                              <Undo2 className="w-3.5 h-3.5" />
+                            </button>
                           )}
-                          <input
-                            type="text"
-                            value={currentVal}
-                            onChange={(e) => updateDraftToken(field.key, e.target.value)}
-                            spellCheck={false}
-                            className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono text-gray-900 bg-gray-50 border border-gray-300 rounded-lg focus:bg-white focus:border-[#b22222] focus:outline-none"
-                          />
+                          {isChangedFromFactory && (
+                            <button
+                              type="button"
+                              onClick={() => updateDraftToken(field.key, field.defaultValue)}
+                              className="aq-demo-btn p-1 rounded-md text-gray-500 hover:text-[#b22222] hover:bg-red-50 transition-colors"
+                              title={`Reset về màu gốc (${field.defaultValue})`}
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
+
+                      <div className="flex items-center gap-2">
+                        {field.kind === 'color' && (
+                          <label
+                            className="relative w-9 h-8 rounded-lg border border-gray-300 overflow-hidden shrink-0 cursor-pointer shadow-xs"
+                            style={{ backgroundColor: currentVal }}
+                            title="Chọn màu trực quan"
+                          >
+                            <input
+                              type="color"
+                              value={toHexColorInput(currentVal, toHexColorInput(field.defaultValue))}
+                              onChange={(e) =>
+                                updateDraftToken(
+                                  field.key,
+                                  applyPickerColorPreservingAlpha(e.target.value, currentVal)
+                                )
+                              }
+                              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                            />
+                          </label>
+                        )}
+                        <input
+                          type="text"
+                          value={currentVal}
+                          onChange={(e) => updateDraftToken(field.key, e.target.value)}
+                          spellCheck={false}
+                          className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono text-gray-900 bg-gray-50 border border-gray-300 rounded-lg focus:bg-white focus:border-[#b22222] focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            ))
-          )}
+            </div>
+          ))}
         </div>
 
         {/* Bottom Sticky Actions: Hoàn tác / Reset gốc / Lưu & Xuất file */}
