@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Exam,
   Question,
@@ -16,6 +16,7 @@ import {
   getDefaultActivePeriodId,
   isExamVisibleInPeriod,
   getQuestionsForPeriodExam,
+  sortExamPeriodsByLatest,
 } from '../utils/examPeriodHelper';
 import {
   TARGET_AUDIENCE_SINGLE,
@@ -51,6 +52,7 @@ interface AdminPanelProps {
   requestedTab?: 'feedbacks' | null;
   onClearRequestedTab?: () => void;
   onUpdateExamPeriods: (periods: ExamPeriod[]) => void;
+  onReorderExamPeriods?: (periods: ExamPeriod[]) => void;
   onUpdateAudiences: (audiences: string[]) => void;
   onReorderExams?: (exams: Exam[]) => void;
   onUpdateMockExamConfigs: (configs: MockExamConfig[]) => void;
@@ -87,6 +89,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   requestedTab = null,
   onClearRequestedTab,
   onUpdateExamPeriods,
+  onReorderExamPeriods,
   onUpdateAudiences,
   onReorderExams,
   onUpdateMockExamConfigs,
@@ -536,6 +539,50 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [pEndDate, setPEndDate] = useState('');
   const [pStatus, setPStatus] = useState<'active' | 'upcoming' | 'closed'>('upcoming');
   const [pNotes, setPNotes] = useState('');
+
+  // Ordered exam periods synced with Home page dropdown
+  const orderedExamPeriods = useMemo(
+    () => sortExamPeriodsByLatest(examPeriods, questions),
+    [examPeriods, questions]
+  );
+
+  // Drag and drop reordering for exam periods
+  const [draggedPeriodId, setDraggedPeriodId] = useState<string | null>(null);
+  const [dragOverPeriodId, setDragOverPeriodId] = useState<string | null>(null);
+
+  const handlePeriodDragStart = (e: React.DragEvent, id: string) => {
+    e.dataTransfer.setData('text/plain', id);
+    setDraggedPeriodId(id);
+  };
+
+  const handlePeriodDragOver = (e: React.DragEvent, id: string) => {
+    e.preventDefault();
+    if (id !== dragOverPeriodId) {
+      setDragOverPeriodId(id);
+    }
+  };
+
+  const handlePeriodDrop = (e: React.DragEvent, targetId: string) => {
+    e.preventDefault();
+    const sourceId = draggedPeriodId || e.dataTransfer.getData('text/plain');
+    if (sourceId && sourceId !== targetId) {
+      const oldIndex = orderedExamPeriods.findIndex((p) => p.id === sourceId);
+      const newIndex = orderedExamPeriods.findIndex((p) => p.id === targetId);
+      if (oldIndex !== -1 && newIndex !== -1) {
+        const updated = [...orderedExamPeriods];
+        const [moved] = updated.splice(oldIndex, 1);
+        updated.splice(newIndex, 0, moved);
+        const reindexed = updated.map((p, idx) => ({ ...p, order: idx }));
+        if (onReorderExamPeriods) {
+          onReorderExamPeriods(reindexed);
+        } else {
+          onUpdateExamPeriods(reindexed);
+        }
+      }
+    }
+    setDraggedPeriodId(null);
+    setDragOverPeriodId(null);
+  };
 
   // Drag and drop reordering for subjects
   const [draggedExamId, setDraggedExamId] = useState<string | null>(null);
@@ -1059,12 +1106,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         type: 'periodic',
         year: Number(pYear),
         ...(editingPeriod.examId ? { examId: editingPeriod.examId } : {}),
+        ...(typeof editingPeriod.order === 'number' ? { order: editingPeriod.order } : {}),
         startDate: pStartDate || '',
         endDate: pEndDate || '',
         status: pStatus,
         notes: pNotes.trim(),
       };
-      onUpdateExamPeriods(examPeriods.map((p) => (p.id === editingPeriod.id ? updatedPeriod : p)));
+      onUpdateExamPeriods(orderedExamPeriods.map((p) => (p.id === editingPeriod.id ? updatedPeriod : p)));
     } else {
       const newPeriod: ExamPeriod = {
         id: `period_${Date.now()}`,
@@ -1077,7 +1125,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         notes: pNotes.trim(),
       };
 
-      onUpdateExamPeriods([...examPeriods, newPeriod]);
+      const hasManualOrder = orderedExamPeriods.some((p) => typeof p.order === 'number');
+      const nextPeriods = hasManualOrder
+        ? [newPeriod, ...orderedExamPeriods].map((p, idx) => ({ ...p, order: idx }))
+        : [...orderedExamPeriods, newPeriod];
+
+      onUpdateExamPeriods(nextPeriods);
       setSelectedPeriodId(newPeriod.id);
     }
 
@@ -1485,9 +1538,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             {currentPeriodQuestions.length === 0 ? (
               <div className="text-center py-12 bg-gray-50 rounded-xl border border-dashed border-gray-300">
                 <FileText className="w-10 h-10 text-gray-300 mx-auto mb-2" />
-                <p className="text-sm font-semibold text-gray-600">Chưa có câu hỏi nào trong kỳ thi này.</p>
-                <p className="text-xs text-gray-400 mt-1">Hãy upload file Excel để nạp bộ câu hỏi cập nhật mới nhất cho kỳ thi.</p>
-              </div>
+                <p className="text-sm font-semibold text-gray-600">Chưa có câu hỏi.</p>
+               </div>
             ) : (
               <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
                 {currentPeriodQuestions.map((q, idx) => {
@@ -1567,7 +1619,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {examPeriods.map((period) => {
+            {orderedExamPeriods.map((period) => {
               const linkedExams = exams.filter(
                 (e) => !e.isHidden && isExamVisibleInPeriod(e, period.id)
               );
@@ -1576,12 +1628,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 0
               );
               return (
-                <div key={period.id} className="bg-gray-50 border border-gray-200 rounded-2xl p-6 space-y-4 flex flex-col justify-between">
+                <div
+                  key={period.id}
+                  draggable={true}
+                  onDragStart={(e) => handlePeriodDragStart(e, period.id)}
+                  onDragOver={(e) => handlePeriodDragOver(e, period.id)}
+                  onDrop={(e) => handlePeriodDrop(e, period.id)}
+                  onDragEnd={() => {
+                    setDraggedPeriodId(null);
+                    setDragOverPeriodId(null);
+                  }}
+                  className={`bg-gray-50 border border-gray-200 rounded-2xl p-6 space-y-4 flex flex-col justify-between transition-all duration-300 cursor-move ${
+                    draggedPeriodId === period.id ? 'opacity-40 scale-95 border-dashed border-2 border-[#b22222]' : ''
+                  } ${
+                    dragOverPeriodId === period.id ? 'scale-[1.03] -translate-y-1 shadow-xl border-2 border-[#b22222] bg-red-50/50' : ''
+                  }`}
+                >
                   <div className="space-y-2">
                     <div className="flex justify-between items-start gap-2">
-                      <span className="px-2.5 py-1 rounded text-xs font-bold bg-red-100 text-[#b22222]">
-                        {`Ôn thi năm ${period.year}`}
-                      </span>
+                      <div className="flex items-center space-x-1.5 cursor-grab active:cursor-grabbing" title="Kéo để sắp xếp thứ tự đợt ôn thi">
+                        <GripVertical className="w-4 h-4 text-gray-400 shrink-0" />
+                        <span className="px-2.5 py-1 rounded text-xs font-bold bg-red-100 text-[#b22222]">
+                          {`Ôn thi năm ${period.year}`}
+                        </span>
+                      </div>
                       <div className="flex items-center space-x-1 shrink-0">
                         <button
                           type="button"
@@ -1601,7 +1671,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               tone: 'danger',
                             });
                             if (confirmed) {
-                              onUpdateExamPeriods(examPeriods.filter((p) => p.id !== period.id));
+                              onUpdateExamPeriods(orderedExamPeriods.filter((p) => p.id !== period.id));
                             }
                           }}
                           title="Xóa đợt ôn thi"

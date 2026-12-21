@@ -56,6 +56,15 @@ export const sortExamPeriodsByLatest = (
   }
 
   return [...examPeriods].sort((a, b) => {
+    const aHasOrder = typeof a.order === 'number' && Number.isFinite(a.order);
+    const bHasOrder = typeof b.order === 'number' && Number.isFinite(b.order);
+    if (aHasOrder && bHasOrder && a.order !== b.order) {
+      return a.order! - b.order!;
+    }
+    if (aHasOrder !== bHasOrder) {
+      return aHasOrder ? -1 : 1;
+    }
+
     const tsDiff = (recencyMap.get(b.id) || 0) - (recencyMap.get(a.id) || 0);
     if (tsDiff !== 0) return tsDiff;
 

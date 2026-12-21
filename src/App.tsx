@@ -21,7 +21,7 @@ import { AdminPanel } from './components/AdminPanel';
 import { HistoryView } from './components/HistoryView';
 import { DialogProvider, useDialog } from './components/DialogModal';
 import { findMatchingExamByTopic } from './utils/generalTopicMatcher';
-import { getDefaultActivePeriodId, getQuestionsForMockPool } from './utils/examPeriodHelper';
+import { getDefaultActivePeriodId, getQuestionsForMockPool, sortExamPeriodsByLatest } from './utils/examPeriodHelper';
 import {
   DEFAULT_SKIN,
   DEFAULT_SKIN_ID,
@@ -215,6 +215,7 @@ function AppContent() {
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 
   const lastLocalReorderRef = useRef<number>(0);
+  const lastLocalPeriodReorderRef = useRef<number>(0);
 
   const [currentExam, setCurrentExam] = useState<Exam | null>(null);
   const [lastAttempt, setLastAttempt] = useState<TestAttempt | null>(null);
@@ -271,7 +272,7 @@ function AppContent() {
   });
 
   const [examPeriods, setExamPeriods] = useState<ExamPeriod[]>(() => {
-    return safeGetStorageJson<ExamPeriod[]>('aquiz_exam_periods', []);
+    return sortExamPeriodsByLatest(safeGetStorageJson<ExamPeriod[]>('aquiz_exam_periods', []));
   });
 
   const [audienceOptions, setAudienceOptions] = useState<string[]>(() => {
@@ -525,8 +526,9 @@ function AppContent() {
         onSnapshot(
           collection(db, 'exam_periods'),
           (snap) => {
+            if (Date.now() - lastLocalPeriodReorderRef.current < 2000) return;
             if (snap.metadata.fromCache && snap.empty) return;
-            setExamPeriods(snap.docs.map((d) => d.data() as ExamPeriod));
+            setExamPeriods(sortExamPeriodsByLatest(snap.docs.map((d) => d.data() as ExamPeriod)));
           },
           (err) => reportSyncFailure(err, OperationType.LIST, 'exam_periods')
         )
@@ -1062,6 +1064,7 @@ function AppContent() {
   }, [currentUser?.id]);
 
   const handleUpdateExamPeriods = async (newPeriods: ExamPeriod[]) => {
+    lastLocalPeriodReorderRef.current = Date.now();
     const normalizedPeriods = newPeriods.map((p) =>
       stripUndefined({
         ...p,
@@ -1077,7 +1080,7 @@ function AppContent() {
       return !prev || JSON.stringify(prev) !== JSON.stringify(p);
     });
 
-    setExamPeriods(normalizedPeriods);
+    setExamPeriods(sortExamPeriodsByLatest(normalizedPeriods, questions));
 
     try {
       const batch = writeBatch(db);
@@ -1087,6 +1090,30 @@ function AppContent() {
       setCloudSyncError(null);
     } catch (err) {
       logAndFlagWriteError(err, OperationType.WRITE, 'exam_periods');
+    }
+  };
+
+  const handleReorderExamPeriods = async (newPeriods: ExamPeriod[]) => {
+    lastLocalPeriodReorderRef.current = Date.now();
+    const orderedPeriods = newPeriods.map((p, idx) =>
+      stripUndefined({
+        ...p,
+        startDate: p.startDate ?? '',
+        endDate: p.endDate ?? '',
+        order: idx,
+      })
+    );
+    setExamPeriods(orderedPeriods);
+    safeSetStorageJson('aquiz_exam_periods', orderedPeriods);
+    try {
+      const batch = writeBatch(db);
+      orderedPeriods.forEach((p) => {
+        batch.set(doc(db, 'exam_periods', p.id), stripUndefined(p));
+      });
+      await batch.commit();
+      setCloudSyncError(null);
+    } catch (err) {
+      logAndFlagWriteError(err, OperationType.UPDATE, 'exam_periods/reorder');
     }
   };
 
@@ -1724,6 +1751,7 @@ function AppContent() {
             requestedTab={adminRequestedTab}
             onClearRequestedTab={() => setAdminRequestedTab(null)}
             onUpdateExamPeriods={handleUpdateExamPeriods}
+            onReorderExamPeriods={handleReorderExamPeriods}
             onUpdateAudiences={handleUpdateAudiences}
             onReorderExams={handleReorderExams}
             onUpdateMockExamConfigs={handleUpdateMockExamConfigs}

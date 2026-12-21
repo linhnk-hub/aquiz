@@ -72,6 +72,7 @@ export interface ExamPeriod {
   endDate?: string;
   status: 'active' | 'upcoming' | 'closed';
   notes?: string;
+  order?: number;
 }
 
 export interface GeneralKnowledgeGroup {
