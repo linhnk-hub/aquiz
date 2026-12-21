@@ -5,7 +5,7 @@ import {
   ChevronDown,
   Check,
 } from 'lucide-react';
-import { DEFAULT_SKIN, DEFAULT_SKIN_ID, getOrderedSkins } from '../utils/skinHelper';
+import { DEFAULT_SKIN, DEFAULT_SKIN_ID, getOrderedSkins, hasCustomSkinOverrides } from '../utils/skinHelper';
 import { getThemedLogoUrl } from '../utils/logoColorizer';
 
 interface NavbarProps {
@@ -15,6 +15,7 @@ interface NavbarProps {
   skins?: AqSkin[];
   systemSkinId?: string;
   userSelectedSkinId?: string;
+  demoSkin?: AqSkin | null;
   onSelectSkin?: (skinId: string | null) => void;
   onOpenAuth: () => void;
   onOpenProfile: () => void;
@@ -30,6 +31,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   skins = [],
   systemSkinId = DEFAULT_SKIN_ID,
   userSelectedSkinId = '',
+  demoSkin = null,
   onSelectSkin,
   onOpenAuth,
   onOpenProfile,
@@ -48,12 +50,13 @@ export const Navbar: React.FC<NavbarProps> = ({
     Boolean(userSelectedSkinId) &&
     (userSelectedSkinId === DEFAULT_SKIN_ID || skins.some((s) => s.id === userSelectedSkinId));
   const effectiveSkinId = hasValidUserSkin ? userSelectedSkinId : systemSkinId;
-  const effectiveSkin =
-    effectiveSkinId === DEFAULT_SKIN_ID
-      ? DEFAULT_SKIN
-      : skins.find((s) => s.id === effectiveSkinId) || DEFAULT_SKIN;
+  const matchedEffectiveSkin =
+    skins.find((s) => s.id === effectiveSkinId) ||
+    allSkins.find((s) => s.id === effectiveSkinId) ||
+    DEFAULT_SKIN;
+  const effectiveSkin = demoSkin || matchedEffectiveSkin;
   const effectiveLogoColor =
-    effectiveSkin.id === DEFAULT_SKIN_ID
+    effectiveSkin.id === DEFAULT_SKIN_ID && !hasCustomSkinOverrides(effectiveSkin)
       ? ''
       : (effectiveSkin.tokens?.logo_text_color || effectiveSkin.tokens?.primary || '').trim();
 

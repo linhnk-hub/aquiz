@@ -22,7 +22,15 @@ import { HistoryView } from './components/HistoryView';
 import { DialogProvider, useDialog } from './components/DialogModal';
 import { findMatchingExamByTopic } from './utils/generalTopicMatcher';
 import { getDefaultActivePeriodId, getQuestionsForMockPool } from './utils/examPeriodHelper';
-import { DEFAULT_SKIN, DEFAULT_SKIN_ID, applySkinToDocument, normalizeSkinsList } from './utils/skinHelper';
+import {
+  DEFAULT_SKIN,
+  DEFAULT_SKIN_ID,
+  applySkinToDocument,
+  getOrderedSkins,
+  hasCustomSkinOverrides,
+  normalizeSkinsList,
+} from './utils/skinHelper';
+import { SkinDemoStudio } from './components/SkinDemoStudio';
 import { db, auth } from './firebase/firebase';
 import { signOut } from 'firebase/auth';
 import {
@@ -301,6 +309,7 @@ function AppContent() {
     return safeGetStorageItem('aquiz_active_skin_id') || DEFAULT_SKIN_ID;
   });
   const [skinSyncLocalOnly, setSkinSyncLocalOnly] = useState(false);
+  const [demoSkin, setDemoSkin] = useState<AqSkin | null>(null);
 
   const [donateQrUrl, setDonateQrUrl] = useState<string>(() => {
     return safeGetStorageItem('aquiz_donate_qr') || '';
@@ -316,6 +325,7 @@ function AppContent() {
     currentUserRoleRef.current = currentUser?.role;
     if (currentUser?.role !== 'admin') {
       setNewFeedbackToast(null);
+      setDemoSkin(null);
     }
   }, [currentUser?.role]);
 
@@ -327,16 +337,19 @@ function AppContent() {
     (userSelectedSkinId === DEFAULT_SKIN_ID || skins.some((s) => s.id === userSelectedSkinId));
   const effectiveSkinId = isUserSelectedSkinValid ? userSelectedSkinId : activeSkinId;
 
-  // Apply effective skin CSS variables immediately (user personal choice overrides global system skin)
+  // Apply effective skin CSS variables immediately (demoSkin overrides everything during live preview)
   useEffect(() => {
-    const chosen =
-      effectiveSkinId === DEFAULT_SKIN_ID
-        ? DEFAULT_SKIN
-        : skins.find((s) => s.id === effectiveSkinId) || DEFAULT_SKIN;
-    applySkinToDocument(chosen);
+    if (demoSkin && currentUser?.role === 'admin') {
+      applySkinToDocument(demoSkin, { forceApply: true });
+    } else {
+      const chosen =
+        skins.find((s) => s.id === effectiveSkinId) ||
+        (effectiveSkinId === DEFAULT_SKIN_ID ? DEFAULT_SKIN : DEFAULT_SKIN);
+      applySkinToDocument(chosen);
+    }
     safeSetStorageJson('aquiz_skins', skins);
     safeSetStorageItem('aquiz_active_skin_id', activeSkinId);
-  }, [skins, activeSkinId, effectiveSkinId]);
+  }, [skins, activeSkinId, effectiveSkinId, demoSkin, currentUser?.role]);
 
   // Seed initial data once (only if never seeded before and collections are empty) + subscribe in real-time
   useEffect(() => {
@@ -1166,11 +1179,12 @@ function AppContent() {
     const safeActiveId = nextActiveId || DEFAULT_SKIN_ID;
     setSkins(cleanSkins);
     setActiveSkinId(safeActiveId);
-    const firestoreItems = cleanSkins.map((s) =>
-      s.id === DEFAULT_SKIN_ID
-        ? { id: DEFAULT_SKIN_ID, name: s.name || DEFAULT_SKIN.name, isBuiltIn: true }
-        : s
-    );
+    const firestoreItems = cleanSkins.map((s) => {
+      if (s.id === DEFAULT_SKIN_ID && !hasCustomSkinOverrides(s)) {
+        return { id: DEFAULT_SKIN_ID, name: s.name || DEFAULT_SKIN.name, isBuiltIn: true };
+      }
+      return s;
+    });
     try {
       await setDoc(doc(db, 'system_meta', 'skins'), {
         activeSkinId: safeActiveId,
@@ -1187,6 +1201,21 @@ function AppContent() {
       }
       return false;
     }
+  };
+
+  const handleSaveDemoSkin = async (
+    updatedSkin: AqSkin,
+    setAsSystemDefault: boolean
+  ): Promise<boolean> => {
+    const ordered = getOrderedSkins(skins);
+    const exists = ordered.some((s) => s.id === updatedSkin.id);
+    const nextSkins = exists
+      ? ordered.map((s) => (s.id === updatedSkin.id ? updatedSkin : s))
+      : [...ordered, updatedSkin];
+    const nextActiveId = setAsSystemDefault ? updatedSkin.id : activeSkinId;
+    const synced = await handleUpdateSkins(nextSkins, nextActiveId);
+    setDemoSkin(updatedSkin);
+    return synced;
   };
 
   const handleUpdateDonateQr = async (dataUrl: string): Promise<boolean> => {
@@ -1607,6 +1636,7 @@ function AppContent() {
         skins={skins}
         systemSkinId={activeSkinId}
         userSelectedSkinId={userSelectedSkinId}
+        demoSkin={currentUser?.role === 'admin' ? demoSkin : null}
         onSelectSkin={handleSelectUserSkin}
         onOpenAuth={() => setIsAuthOpen(true)}
         onOpenProfile={() => setIsProfileOpen(true)}
@@ -1700,6 +1730,7 @@ function AppContent() {
             skins={skins}
             activeSkinId={activeSkinId}
             onUpdateSkins={handleUpdateSkins}
+            onStartSkinDemo={(skin) => setDemoSkin(skin)}
             skinSyncLocalOnly={skinSyncLocalOnly}
             donateQrUrl={donateQrUrl}
             onUpdateDonateQr={handleUpdateDonateQr}
@@ -1924,6 +1955,24 @@ function AppContent() {
             </button>
           </div>
         </div>
+      )}
+
+      {currentUser?.role === 'admin' && demoSkin && (
+        <SkinDemoStudio
+          skin={demoSkin}
+          activeSystemSkinId={activeSkinId}
+          currentPageTab={activeTab}
+          onNavigatePage={(tab) => {
+            setCurrentExam(null);
+            setResumedDraft(null);
+            setLastAttempt(null);
+            setLastCompletedExam(null);
+            setActiveTab(tab);
+          }}
+          onPreviewChange={(draft) => setDemoSkin(draft)}
+          onSaveSkin={handleSaveDemoSkin}
+          onClose={() => setDemoSkin(null)}
+        />
       )}
     </div>
   );

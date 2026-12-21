@@ -23,6 +23,7 @@ import {
   Code2,
   ClipboardPaste,
   FileText,
+  Eye,
 } from 'lucide-react';
 import { useDialog } from './DialogModal';
 
@@ -30,6 +31,7 @@ interface SkinManagerTabProps {
   skins: AqSkin[];
   activeSkinId: string;
   onUpdateSkins: (nextSkins: AqSkin[], nextActiveId: string) => Promise<boolean> | void;
+  onStartSkinDemo?: (skin: AqSkin) => void;
   skinSyncLocalOnly?: boolean;
 }
 
@@ -37,6 +39,7 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
   skins,
   activeSkinId,
   onUpdateSkins,
+  onStartSkinDemo,
   skinSyncLocalOnly = false,
 }) => {
   const { showAlert, showConfirm } = useDialog();
@@ -569,6 +572,17 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
                     className="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-[#b22222] hover:bg-[#991b1b] text-white shadow-xs transition-colors whitespace-nowrap"
                   >
                     Đặt mặc định
+                  </button>
+                )}
+
+                {onStartSkinDemo && (
+                  <button
+                    type="button"
+                    onClick={() => onStartSkinDemo(skin)}
+                    className="p-2 rounded-xl border border-[#b22222]/30 bg-red-50/70 hover:bg-red-100 text-[#b22222] transition-colors"
+                    title="Demo toàn trang & chỉnh sửa màu sắc"
+                  >
+                    <Eye className="w-4 h-4" />
                   </button>
                 )}
 

@@ -59,6 +59,7 @@ interface AdminPanelProps {
   skins: AqSkin[];
   activeSkinId: string;
   onUpdateSkins: (nextSkins: AqSkin[], nextActiveId: string) => Promise<boolean> | void;
+  onStartSkinDemo?: (skin: AqSkin) => void;
   skinSyncLocalOnly?: boolean;
   donateQrUrl?: string;
   onUpdateDonateQr?: (dataUrl: string) => Promise<boolean> | void;
@@ -94,6 +95,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   skins,
   activeSkinId,
   onUpdateSkins,
+  onStartSkinDemo,
   skinSyncLocalOnly = false,
   donateQrUrl = '',
   onUpdateDonateQr,
@@ -1918,6 +1920,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           skins={skins}
           activeSkinId={activeSkinId}
           onUpdateSkins={onUpdateSkins}
+          onStartSkinDemo={onStartSkinDemo}
           skinSyncLocalOnly={skinSyncLocalOnly}
         />
       )}

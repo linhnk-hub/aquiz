@@ -2,6 +2,8 @@ import { AqSkin } from '../types';
 
 export const DEFAULT_SKIN_ID = 'default_aquiz';
 
+export type SkinFilterGroup = 'row' | 'button' | 'text' | 'border' | 'bg';
+
 export interface SkinFieldMeta {
   key: string;
   section: string;
@@ -9,6 +11,7 @@ export interface SkinFieldMeta {
   cssVar: string;
   kind: 'color' | 'length' | 'font' | 'shadow' | 'filter' | 'time' | 'number';
   defaultValue: string;
+  groups?: SkinFilterGroup[];
 }
 
 export interface SkinSectionMeta {
@@ -67,6 +70,16 @@ export const SKIN_SECTIONS: SkinSectionMeta[] = [
     id: 'hop_thoai',
     title: 'Hộp thoại vào ôn tập & thi thử',
     description: 'Áp dụng cho phần đầu chuyển sắc, nhãn tiêu đề và nút đóng của bảng vào ôn tập và bảng vào thi thử.',
+  },
+  {
+    id: 'nut_bam',
+    title: 'Nút bấm & màu nút bấm',
+    description: 'Áp dụng cho màu chữ nút chính, nút phụ và nền/chữ/viền các nút bấm phụ.',
+  },
+  {
+    id: 'mau_tung_dong',
+    title: 'Màu sắc từng dòng & bảng dữ liệu',
+    description: 'Áp dụng cho nền từng dòng, dòng xen kẽ, dòng rê chuột, chữ trong dòng, đường kẻ ngăn dòng và đầu bảng.',
   },
   {
     id: 'thanh_cuon',
@@ -211,6 +224,21 @@ export const SKIN_FIELDS: SkinFieldMeta[] = [
   { key: 'modal_close_hover_bg', section: 'hop_thoai', label: 'Nền nút đóng (X) khi rê chuột', cssVar: '--aq-modal-close-hover-bg', kind: 'color', defaultValue: 'rgba(0, 0, 0, 0.2)' },
   { key: 'modal_close_color', section: 'hop_thoai', label: 'Màu biểu tượng đóng (X)', cssVar: '--aq-modal-close-color', kind: 'color', defaultValue: '#ffffff' },
 
+  // Nút bấm & màu nút bấm
+  { key: 'btn_primary_text', section: 'nut_bam', label: 'Màu chữ nút bấm chính (Vào thi, Lưu, Tạo mới)', cssVar: '--aq-btn-primary-text', kind: 'color', defaultValue: '#ffffff', groups: ['button', 'text'] },
+  { key: 'btn_secondary_text', section: 'nut_bam', label: 'Màu chữ nút bấm phụ (Nộp bài, Hoàn thành)', cssVar: '--aq-btn-secondary-text', kind: 'color', defaultValue: '#ffffff', groups: ['button', 'text'] },
+  { key: 'btn_outline_bg', section: 'nut_bam', label: 'Màu nền nút bấm viền phụ (Cơ cấu, Hủy, Đóng)', cssVar: '--aq-btn-outline-bg', kind: 'color', defaultValue: '#ffffff', groups: ['button', 'bg'] },
+  { key: 'btn_outline_text', section: 'nut_bam', label: 'Màu chữ nút bấm viền phụ', cssVar: '--aq-btn-outline-text', kind: 'color', defaultValue: '#374151', groups: ['button', 'text'] },
+  { key: 'btn_outline_border', section: 'nut_bam', label: 'Màu khung viền nút bấm phụ', cssVar: '--aq-btn-outline-border', kind: 'color', defaultValue: '#d1d5db', groups: ['button', 'border'] },
+
+  // Màu sắc từng dòng & bảng dữ liệu
+  { key: 'row_bg', section: 'mau_tung_dong', label: 'Màu nền dòng dữ liệu (dòng lẻ / mặc định)', cssVar: '--aq-row-bg', kind: 'color', defaultValue: '#ffffff', groups: ['row', 'bg'] },
+  { key: 'row_alt_bg', section: 'mau_tung_dong', label: 'Màu nền dòng dữ liệu xen kẽ (dòng chẵn)', cssVar: '--aq-row-alt-bg', kind: 'color', defaultValue: '#ffffff', groups: ['row', 'bg'] },
+  { key: 'row_text_color', section: 'mau_tung_dong', label: 'Màu chữ trong từng dòng bảng', cssVar: '--aq-row-text', kind: 'color', defaultValue: '#374151', groups: ['row', 'text'] },
+  { key: 'row_border_color', section: 'mau_tung_dong', label: 'Màu đường kẻ ngăn cách từng dòng', cssVar: '--aq-row-border', kind: 'color', defaultValue: '#f3f4f6', groups: ['row', 'border'] },
+  { key: 'table_header_bg', section: 'mau_tung_dong', label: 'Màu nền dòng tiêu đề bảng', cssVar: '--aq-table-header-bg', kind: 'color', defaultValue: '#f3f4f6', groups: ['row', 'bg'] },
+  { key: 'table_header_text', section: 'mau_tung_dong', label: 'Màu chữ dòng tiêu đề bảng', cssVar: '--aq-table-header-text', kind: 'color', defaultValue: '#374151', groups: ['row', 'text'] },
+
   // Thanh cuộn trang (Scrollbar)
   { key: 'scrollbar_width', section: 'thanh_cuon', label: 'Độ dày thanh cuộn', cssVar: '--aq-scrollbar-width', kind: 'length', defaultValue: '8px' },
   { key: 'scrollbar_radius', section: 'thanh_cuon', label: 'Độ bo tròn thanh cuộn', cssVar: '--aq-scrollbar-radius', kind: 'length', defaultValue: '9999px' },
@@ -292,7 +320,16 @@ const DERIVED_FALLBACK_MAP: Record<string, string> = {
   header_border: 'primary_100',
   header_bg: 'surface_bg',
   footer_bg: 'surface_bg',
+  row_bg: 'surface_bg',
+  row_alt_bg: 'surface_bg',
   row_hover_bg: 'page_bg',
+  row_text_color: 'text_secondary',
+  row_border_color: 'border_light',
+  table_header_bg: 'subtle_bg',
+  table_header_text: 'text_secondary',
+  btn_outline_bg: 'surface_bg',
+  btn_outline_text: 'text_secondary',
+  btn_outline_border: 'border_strong',
   option_hover_bg: 'subtle_bg',
 };
 
@@ -538,13 +575,59 @@ export const parseAqToSkin = (
 
 const CUSTOM_STYLE_ELEMENT_ID = 'aq-custom-skin-css';
 
-export const applySkinToDocument = (skin: AqSkin | null): void => {
+export const hasCustomSkinOverrides = (skin: AqSkin | null | undefined): boolean => {
+  if (!skin) return false;
+  if (skin.customCss && skin.customCss.trim()) return true;
+  const tokens = skin.tokens || {};
+  return SKIN_FIELDS.some((f) => {
+    const val = tokens[f.key];
+    return typeof val === 'string' && val.trim() !== '' && val.trim() !== f.defaultValue;
+  });
+};
+
+export const toHexColorInput = (raw: string, fallback = '#000000'): string => {
+  const v = (raw || '').trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(v)) return v.toLowerCase();
+  if (/^#[0-9a-fA-F]{8}$/.test(v)) return v.slice(0, 7).toLowerCase();
+  if (/^#[0-9a-fA-F]{3}$/.test(v)) {
+    const r = v[1];
+    const g = v[2];
+    const b = v[3];
+    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
+  }
+  const rgbaMatch = v.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i);
+  if (rgbaMatch) {
+    const toHex = (n: number) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0');
+    return `#${toHex(Number(rgbaMatch[1]))}${toHex(Number(rgbaMatch[2]))}${toHex(Number(rgbaMatch[3]))}`;
+  }
+  return fallback;
+};
+
+export const applyPickerColorPreservingAlpha = (newHex: string, previousValue: string): string => {
+  const prev = (previousValue || '').trim();
+  const alphaMatch = prev.match(/^rgba\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*(0|1|0?\.\d+)\s*\)$/i);
+  if (alphaMatch && Number(alphaMatch[1]) < 1 && /^#[0-9a-fA-F]{6}$/.test(newHex)) {
+    const r = parseInt(newHex.slice(1, 3), 16);
+    const g = parseInt(newHex.slice(3, 5), 16);
+    const b = parseInt(newHex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alphaMatch[1]})`;
+  }
+  return newHex;
+};
+
+export const applySkinToDocument = (
+  skin: AqSkin | null,
+  options?: { forceApply?: boolean }
+): void => {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
 
   const existingStyle = document.getElementById(CUSTOM_STYLE_ELEMENT_ID);
 
-  if (!skin || skin.id === DEFAULT_SKIN_ID) {
+  const shouldUseDefaultRaw =
+    !skin || (skin.id === DEFAULT_SKIN_ID && !options?.forceApply && !hasCustomSkinOverrides(skin));
+
+  if (shouldUseDefaultRaw) {
     delete root.dataset.aqSkinActive;
     for (const f of SKIN_FIELDS) {
       root.style.removeProperty(f.cssVar);
@@ -639,7 +722,17 @@ export const getOrderedSkins = (skins: AqSkin[]): AqSkin[] => {
         typeof s.name === 'string' && s.name.trim()
           ? s.name.trim().slice(0, 120)
           : DEFAULT_SKIN.name;
-      result.push({ ...DEFAULT_SKIN, name: customName });
+      const tokens =
+        s.tokens && typeof s.tokens === 'object' && Object.keys(s.tokens).length > 0
+          ? mergeTokensWithDerivedFallbacks(s.tokens)
+          : { ...DEFAULT_SKIN_TOKENS };
+      result.push({
+        ...DEFAULT_SKIN,
+        name: customName,
+        tokens,
+        customCss: typeof s.customCss === 'string' ? s.customCss : '',
+        updatedAt: s.updatedAt,
+      });
     } else {
       result.push(s);
     }
@@ -667,7 +760,27 @@ export const normalizeSkinsList = (rawItems: unknown): AqSkin[] => {
         typeof r.name === 'string' && r.name.trim()
           ? r.name.trim().slice(0, 120)
           : DEFAULT_SKIN.name;
-      result.push({ ...DEFAULT_SKIN, name: customName });
+      const rawTokens =
+        r.tokens && typeof r.tokens === 'object' ? (r.tokens as Record<string, unknown>) : {};
+      const explicitTokens: Record<string, string> = {};
+      for (const f of SKIN_FIELDS) {
+        const v = rawTokens[f.key];
+        if (typeof v === 'string' && v.trim() && isValidFieldValue(f.kind, v.trim())) {
+          explicitTokens[f.key] = v.trim();
+        }
+      }
+      const tokens =
+        Object.keys(explicitTokens).length > 0
+          ? mergeTokensWithDerivedFallbacks(explicitTokens)
+          : { ...DEFAULT_SKIN_TOKENS };
+      const { safeCss } = sanitizeCustomCss(typeof r.customCss === 'string' ? r.customCss : '');
+      result.push({
+        ...DEFAULT_SKIN,
+        name: customName,
+        tokens,
+        customCss: safeCss,
+        updatedAt: typeof r.updatedAt === 'string' ? r.updatedAt : undefined,
+      });
     } else {
       const normalized = normalizeSkin(raw);
       if (normalized) {
@@ -678,4 +791,117 @@ export const normalizeSkinsList = (rawItems: unknown): AqSkin[] => {
   }
 
   return result;
+};
+
+const FIELD_GROUP_BY_KEY: Record<string, SkinFilterGroup[]> = {
+  // Buttons & Button colors
+  primary: ['button', 'bg'],
+  primary_hover: ['button', 'bg'],
+  primary_dark: ['button', 'bg'],
+  secondary: ['button', 'bg'],
+  secondary_hover: ['button', 'bg'],
+  nav_auth_btn_bg: ['button', 'bg'],
+  nav_auth_btn_text: ['button', 'text'],
+  nav_auth_btn_hover_bg: ['button', 'bg'],
+  modal_close_bg: ['button', 'bg'],
+  modal_close_hover_bg: ['button', 'bg'],
+  modal_close_color: ['button', 'text'],
+  radius_button: ['button'],
+
+  // Rows & Dividers
+  row_hover_bg: ['row', 'bg'],
+  option_hover_bg: ['row', 'bg'],
+  border_light: ['row', 'border'],
+  nav_divider_color: ['row', 'border'],
+
+  // Borders / Frames
+  primary_100: ['border', 'bg'],
+  primary_200: ['border'],
+  primary_300: ['border'],
+  secondary_200: ['border'],
+  secondary_300: ['border'],
+  border_subtle: ['border'],
+  border_strong: ['border'],
+  header_border: ['border'],
+  nav_menu_icon_border: ['border'],
+  card_hover_border: ['border'],
+  hero_border: ['border'],
+  mock_border: ['border'],
+  subject_card_border: ['border'],
+  subject_badge_border: ['border'],
+  warning_border: ['border'],
+  radius_card: ['border'],
+  radius_input: ['border'],
+
+  // Text colors
+  text_primary: ['text'],
+  text_secondary: ['text'],
+  text_muted: ['text'],
+  text_subtle: ['text'],
+  nav_link_text: ['text'],
+  nav_link_active_text: ['text'],
+  nav_link_hover_text: ['text'],
+  nav_username_color: ['text'],
+  nav_username_hover_color: ['text'],
+  nav_menu_icon_color: ['text'],
+  nav_menu_icon_hover_color: ['text'],
+  nav_feedback_icon_color: ['text'],
+  nav_feedback_hover_color: ['text'],
+  nav_logout_icon_color: ['text'],
+  nav_logout_hover_color: ['text'],
+  hero_text: ['text'],
+  hero_subtitle: ['text'],
+  mock_badge_text: ['text'],
+  subject_badge_text: ['text'],
+  subject_title_color: ['text'],
+  subject_title_hover_color: ['text'],
+  subject_ribbon_text: ['text'],
+  modal_header_text: ['text'],
+  modal_header_badge_text: ['text'],
+  warning_text: ['text'],
+  logo_text_color: ['text'],
+  selection_text: ['text'],
+
+  // Backgrounds
+  primary_50: ['bg'],
+  secondary_50: ['bg'],
+  secondary_100: ['bg'],
+  page_bg: ['bg'],
+  surface_bg: ['bg'],
+  subtle_bg: ['bg'],
+  header_bg: ['bg'],
+  footer_bg: ['bg'],
+  nav_link_active_bg: ['bg'],
+  nav_link_hover_bg: ['bg'],
+  nav_menu_icon_hover_bg: ['bg'],
+  nav_feedback_hover_bg: ['bg'],
+  nav_logout_hover_bg: ['bg'],
+  card_hover_bg: ['bg'],
+  hero_start: ['bg'],
+  hero_mid: ['bg'],
+  hero_end: ['bg'],
+  mock_from: ['bg'],
+  mock_to: ['bg'],
+  mock_badge_bg: ['bg'],
+  subject_card_bg: ['bg'],
+  subject_badge_bg: ['bg'],
+  subject_ribbon_bg: ['bg'],
+  subject_ribbon_hover_bg: ['bg'],
+  modal_header_start: ['bg'],
+  modal_header_mid: ['bg'],
+  modal_header_end: ['bg'],
+  modal_header_badge_bg: ['bg'],
+  scrollbar_track_bg: ['bg'],
+  warning_bg: ['bg'],
+  selection_bg: ['bg'],
+};
+
+export const fieldMatchesFilterGroup = (
+  field: SkinFieldMeta,
+  group: 'all' | SkinFilterGroup
+): boolean => {
+  if (group === 'all') return true;
+  if (field.groups && field.groups.includes(group)) return true;
+  const mapped = FIELD_GROUP_BY_KEY[field.key];
+  return Boolean(mapped && mapped.includes(group));
 };
