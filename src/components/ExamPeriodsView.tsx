@@ -84,26 +84,13 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
                   }`}
                 >
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      {periodLabel ? (
+                    {periodLabel && (
+                      <div className="mb-2">
                         <span className="bg-red-100 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md">
                           {periodLabel}
                         </span>
-                      ) : (
-                        <span />
-                      )}
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                          mockStatus === 'active'
-                            ? 'bg-emerald-100 text-[#006837]'
-                            : mockStatus === 'closed'
-                            ? 'bg-gray-200 text-gray-700'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        {mockStatus === 'active' ? 'Đang mở' : mockStatus === 'closed' ? 'Đã đóng' : 'Sắp diễn ra'}
-                      </span>
-                    </div>
+                      </div>
+                    )}
                     <h3 className="text-base font-black text-gray-900">
                       {cfg.title || `Thi thử: ${(cfg.targetAudience || '').replace(/^[+\-]\s*/, '')}`}
                     </h3>
