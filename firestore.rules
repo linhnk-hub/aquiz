@@ -138,7 +138,7 @@ service cloud.firestore {
 
     function isValidExamPeriod(data, periodId) {
       return data.keys().hasAll(['id', 'title', 'type', 'year', 'status'])
-        && data.keys().hasOnly(['id', 'title', 'type', 'year', 'periodNumber', 'examId', 'startDate', 'endDate', 'status', 'notes'])
+        && data.keys().hasOnly(['id', 'title', 'type', 'year', 'periodNumber', 'examId', 'startDate', 'endDate', 'status', 'notes', 'order'])
         && data.id == periodId
         && isValidId(data.id)
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
@@ -149,7 +149,8 @@ service cloud.firestore {
         && (!('startDate' in data) || (data.startDate is string && data.startDate.size() <= 64))
         && (!('endDate' in data) || (data.endDate is string && data.endDate.size() <= 64))
         && data.status in ['active', 'upcoming', 'closed']
-        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000));
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && (!('order' in data) || (data.order is number && data.order >= 0 && data.order <= 10000));
     }
 
     function isValidAttempt(data, attemptId) {
