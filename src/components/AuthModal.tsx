@@ -208,7 +208,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           ? data.previewUrl
           : ''
       );
-      setSuccessMsg(`Hệ thống đã gửi mã xác nhận 6 số đến email ${parsed.email}.`);
+      setSuccessMsg(`Hệ thống đã gửi mã xác nhận đến email ${parsed.email}.`);
     } catch {
       setError('Không thể kết nối đến máy chủ gửi email. Vui lòng thử lại.');
     } finally {
@@ -561,7 +561,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             )}
 
             <p className="text-xs text-gray-600 leading-relaxed">
-              Nhập địa chỉ email tài khoản của bạn. Hệ thống sẽ gửi mã xác nhận cấp lại mật khẩu gồm 6 chữ số đến email này.
+              Nhập địa chỉ email tài khoản của bạn. Hệ thống sẽ gửi mã xác nhận cấp lại mật khẩu đến email này.
             </p>
 
             <div>
@@ -582,7 +582,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         setConfirmNewPassword('');
                       }
                     }}
-                    placeholder="ten.taikhoan"
                     className="w-full pl-9 pr-2 py-2 text-sm outline-none bg-transparent"
                   />
                 </div>
@@ -693,7 +692,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   disabled={!isResetCodeVerified}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder={isResetCodeVerified ? 'Nhập mật khẩu mới' : 'Vui lòng xác nhận mã 6 số để mở khóa'}
+                  placeholder={isResetCodeVerified ? 'Nhập mật khẩu mới' : ''}
                   className={`w-full pl-9 pr-4 py-2 text-sm border rounded-lg outline-none transition-colors ${
                     isResetCodeVerified
                       ? 'bg-white border-gray-300 text-gray-900 focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222]'
@@ -714,7 +713,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   disabled={!isResetCodeVerified}
                   value={confirmNewPassword}
                   onChange={(e) => setConfirmNewPassword(e.target.value)}
-                  placeholder={isResetCodeVerified ? 'Nhập lại mật khẩu mới' : 'Vui lòng xác nhận mã 6 số để mở khóa'}
+                  placeholder={isResetCodeVerified ? 'Nhập lại mật khẩu mới' : ''}
                   className={`w-full pl-9 pr-4 py-2 text-sm border rounded-lg outline-none transition-colors ${
                     isResetCodeVerified
                       ? 'bg-white border-gray-300 text-gray-900 focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222]'
@@ -729,7 +728,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               disabled={submitting || !isResetCodeVerified}
               className="w-full bg-[#b22222] hover:bg-[#991b1b] disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white font-bold py-2.5 rounded-lg shadow-md transition-all text-sm"
             >
-              {submitting ? 'Đang cập nhật...' : 'Xác nhận mật khẩu'}
+              {submitting ? 'Đang cập nhật...' : 'Hoàn thành'}
             </button>
 
             <div className="text-center pt-1">
