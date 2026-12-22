@@ -6,6 +6,8 @@ export interface User {
   branch: string;
   role: 'admin' | 'user';
   selectedSkinId?: string;
+  isActivated?: boolean;
+  activatedAt?: string;
   createdAt: string;
 }
 

@@ -94,6 +94,7 @@ interface AdminPanelProps {
   onDeleteExam: (examId: string) => void;
   onUpdateUsers: (newUsers: User[]) => void;
   onDeleteUser: (userId: string) => void;
+  onToggleUserActivation?: (user: User, activated: boolean) => Promise<void> | void;
   onDeleteFeedback: (feedbackId: string) => void;
   onMarkFeedbackRead?: (feedbackId: string) => Promise<void> | void;
   requestedTab?: 'feedbacks' | null;
@@ -131,6 +132,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onDeleteExam,
   onUpdateUsers,
   onDeleteUser,
+  onToggleUserActivation,
   onDeleteFeedback,
   onMarkFeedbackRead,
   requestedTab = null,
@@ -2429,18 +2431,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <th className="p-3.5">Số điện thoại</th>
                   <th className="p-3.5">Mã IPCAS</th>
                   <th className="p-3.5">Vai trò</th>
+                  <th className="p-3.5">Trạng thái</th>
                   <th className="p-3.5 rounded-r-xl">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 font-medium">
                 {filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-8 text-gray-500 text-xs">
+                    <td colSpan={7} className="text-center py-8 text-gray-500 text-xs">
                       Không tồn tại.
                     </td>
                   </tr>
                 ) : (
-                  paginatedUsers.map((u) => (
+                  paginatedUsers.map((u) => {
+                    const isRoot = (u.email || '').toLowerCase() === 'linhnguyenkhanh3@agribank.com.vn';
+                    const isPendingActivation = !isRoot && u.isActivated === false;
+                    return (
                     <tr key={u.id} className="hover:bg-gray-50">
                       <td className="p-3.5 font-bold text-gray-900">{u.fullName}</td>
                       <td className="p-3.5 text-[#006837] font-mono text-xs">{u.email}</td>
@@ -2454,22 +2460,47 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         </span>
                       </td>
                       <td className="p-3.5">
-                        {(u.email || '').toLowerCase() !== 'linhnguyenkhanh3@agribank.com.vn' ? (
-                          <button
-                            type="button"
-                            onClick={() => onDeleteUser(u.id)}
-                            className="inline-flex items-center gap-1.5 text-xs bg-red-50 hover:bg-red-100 text-[#b22222] font-bold px-3 py-1.5 rounded-lg border border-red-200 transition-colors"
-                            title="Xóa tài khoản"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Xóa</span>
-                          </button>
+                        {isPendingActivation ? (
+                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 whitespace-nowrap">
+                            Chưa kích hoạt
+                          </span>
+                        ) : (
+                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-[#006837] whitespace-nowrap">
+                            Đã kích hoạt
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-3.5">
+                        {!isRoot ? (
+                          <div className="flex items-center gap-2">
+                            {isPendingActivation && onToggleUserActivation && (
+                              <button
+                                type="button"
+                                onClick={() => onToggleUserActivation(u, true)}
+                                className="inline-flex items-center gap-1 text-xs bg-emerald-50 hover:bg-emerald-100 text-[#006837] font-bold px-2.5 py-1.5 rounded-lg border border-emerald-200 transition-colors whitespace-nowrap"
+                                title="Kích hoạt tài khoản"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Kích hoạt</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => onDeleteUser(u.id)}
+                              className="inline-flex items-center gap-1.5 text-xs bg-red-50 hover:bg-red-100 text-[#b22222] font-bold px-3 py-1.5 rounded-lg border border-red-200 transition-colors"
+                              title="Xóa tài khoản"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Xóa</span>
+                            </button>
+                          </div>
                         ) : (
                           <span className="text-xs text-gray-500 italic">Admin</span> 
                         )}
                       </td>
                     </tr>
-                  ))
+                  );
+                  })
                 )}
               </tbody>
             </table>

@@ -9,7 +9,8 @@ import {
   DEFAULT_GENERAL_GROUPS,
 } from './data/initialData';
 import { Navbar } from './components/Navbar';
-import { AuthModal } from './components/AuthModal';
+import { AuthModal, LoginMetaOptions } from './components/AuthModal';
+import { ActivationModal } from './components/ActivationModal';
 import { ProfileModal } from './components/ProfileModal';
 import { FeedbackModal } from './components/FeedbackModal';
 import { Home } from './components/Home';
@@ -120,6 +121,14 @@ const normalizeQuestion = (raw: Partial<Question> & Record<string, any>): Questi
   } as Question;
 };
 
+const ROOT_ADMIN_EMAIL = 'linhnguyenkhanh3@agribank.com.vn';
+
+const isUserUnactivated = (user: User | null | undefined): boolean => {
+  if (!user) return false;
+  if ((user.email || '').toLowerCase() === ROOT_ADMIN_EMAIL) return false;
+  return user.isActivated === false;
+};
+
 const normalizeUser = (raw: Partial<User> & Record<string, any>): User => ({
   ...raw,
   id: String(raw.id || ''),
@@ -129,6 +138,8 @@ const normalizeUser = (raw: Partial<User> & Record<string, any>): User => ({
   branch: raw.branch ? String(raw.branch) : '',
   role: raw.role === 'admin' ? 'admin' : 'user',
   createdAt: String(raw.createdAt || ''),
+  isActivated: typeof raw.isActivated === 'boolean' ? raw.isActivated : undefined,
+  activatedAt: typeof raw.activatedAt === 'string' ? raw.activatedAt : undefined,
 });
 
 const normalizeAttempt = (raw: Partial<TestAttempt> & Record<string, any>): TestAttempt => ({
@@ -214,6 +225,11 @@ function AppContent() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const [isActivationModalOpen, setIsActivationModalOpen] = useState(false);
+  const [activationNotice, setActivationNotice] = useState('');
+  const [activationPreviewUrl, setActivationPreviewUrl] = useState('');
+  const serverAuthTokenRef = useRef<string | null>(null);
+  const hasShownInitialActivationRef = useRef<boolean>(false);
 
   const lastLocalReorderRef = useRef<number>(0);
   const lastLocalPeriodReorderRef = useRef<number>(0);
@@ -740,6 +756,70 @@ function AppContent() {
     };
   }, []);
 
+  const getCallerAuthToken = async (): Promise<string | null> => {
+    const firebaseUser = auth.currentUser;
+    if (
+      firebaseUser &&
+      (!currentUser?.email ||
+        (firebaseUser.email || '').toLowerCase() === currentUser.email.toLowerCase())
+    ) {
+      try {
+        return await firebaseUser.getIdToken();
+      } catch {
+        // Fallback to server token in memory if available
+      }
+    }
+    return serverAuthTokenRef.current;
+  };
+
+  // Sync unactivated status with backend and warn once on initial restored session
+  useEffect(() => {
+    if (!currentUser) {
+      hasShownInitialActivationRef.current = false;
+      setIsActivationModalOpen(false);
+      return;
+    }
+    if (isUserUnactivated(currentUser)) {
+      if (!hasShownInitialActivationRef.current) {
+        hasShownInitialActivationRef.current = true;
+        setActivationNotice(
+          'Tài khoản của bạn chưa được kích hoạt. Vui lòng nhập mã kích hoạt 6 số đã gửi đến email.'
+        );
+        setIsActivationModalOpen(true);
+      }
+
+      let cancelled = false;
+      (async () => {
+        const token = await getCallerAuthToken();
+        if (!token || cancelled) return;
+        try {
+          const resp = await fetch('/api/auth/activation-status', {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!resp.ok || cancelled) return;
+          const data = (await resp.json()) as { isActivated?: boolean | null; activatedAt?: string };
+          if (data.isActivated === true && !cancelled) {
+            const activatedAt = data.activatedAt || new Date().toISOString();
+            setCurrentUser((prev) =>
+              prev && prev.id === currentUser.id ? { ...prev, isActivated: true, activatedAt } : prev
+            );
+            setUsers((prev) =>
+              prev.map((u) =>
+                u.id === currentUser.id ? { ...u, isActivated: true, activatedAt } : u
+              )
+            );
+            setIsActivationModalOpen(false);
+          }
+        } catch {
+          // ignore network errors during background sync
+        }
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [currentUser?.id, currentUser?.isActivated]);
+
   // Keep currentUser always synced with latest cloud user profile (name, phone, branch, role)
   useEffect(() => {
     if (!cloudUsersReady || !currentUser) return;
@@ -749,10 +829,19 @@ function AppContent() {
       users.find((u) => (u.email || '').toLowerCase() === currentEmail);
 
     if (matched) {
-      if (JSON.stringify(matched) !== JSON.stringify(currentUser)) {
-        setCurrentUser(matched);
+      // Preserve explicit local activation state if older Firestore rules prevented syncing those fields
+      const mergedMatched: User =
+        matched.isActivated === undefined && currentUser.isActivated !== undefined
+          ? {
+              ...matched,
+              isActivated: currentUser.isActivated,
+              activatedAt: currentUser.activatedAt,
+            }
+          : matched;
+      if (JSON.stringify(mergedMatched) !== JSON.stringify(currentUser)) {
+        setCurrentUser(mergedMatched);
       }
-    } else if (currentEmail !== 'linhnguyenkhanh3@agribank.com.vn') {
+    } else if (currentEmail !== ROOT_ADMIN_EMAIL) {
       // Account was deleted by admin on another device
       setCurrentUser(null);
       setActiveTab('home');
@@ -813,14 +902,64 @@ function AppContent() {
     }
   };
 
-  const handleLogin = (user: User, isNewUser = false) => {
-    setCurrentUser(user);
+  const stripUndefined = <T extends Record<string, any>>(obj: T): T => {
+    return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T;
+  };
+
+  const writeUserToFirestoreSafe = async (user: User, merge: boolean, op: OperationType) => {
+    const cleanUser = stripUndefined(user);
+    const saveDoc = (data: Record<string, any>) =>
+      merge
+        ? setDoc(doc(db, 'users', user.id), data, { merge: true })
+        : setDoc(doc(db, 'users', user.id), data);
+    try {
+      await saveDoc(cleanUser);
+      setCloudSyncError(null);
+    } catch (err) {
+      if (isPermissionDeniedError(err) && (user.isActivated !== undefined || user.activatedAt !== undefined)) {
+        const { isActivated: _ia, activatedAt: _aa, ...legacyUser } = cleanUser;
+        try {
+          await saveDoc(legacyUser);
+          return;
+        } catch (retryErr) {
+          logAndFlagWriteError(retryErr, op, `users/${user.id}`);
+          return;
+        }
+      }
+      logAndFlagWriteError(err, op, `users/${user.id}`);
+    }
+  };
+
+  const handleLogin = (user: User, isNewUser = false, options?: LoginMetaOptions) => {
+    if (options?.serverToken) {
+      serverAuthTokenRef.current = options.serverToken;
+    } else {
+      serverAuthTokenRef.current = null;
+    }
+
+    const normalizedLoginUser = normalizeUser(user);
+    setCurrentUser(normalizedLoginUser);
     setIsAuthOpen(false);
     if (isNewUser) {
-      setDoc(doc(db, 'users', user.id), user).catch((err) =>
-        logAndFlagWriteError(err, OperationType.CREATE, `users/${user.id}`)
-      );
+      void writeUserToFirestoreSafe(normalizedLoginUser, false, OperationType.CREATE);
     }
+
+    if (isUserUnactivated(normalizedLoginUser)) {
+      hasShownInitialActivationRef.current = true;
+      setPendingExam(null);
+      setPendingPeriodId(undefined);
+      setActivationNotice(
+        options?.activationNotice ||
+          'Tài khoản của bạn chưa được kích hoạt nên chưa thể truy cập các nội dung học tập, ôn thi. Vui lòng nhập mã kích hoạt 6 số.'
+      );
+      setActivationPreviewUrl(options?.activationPreviewUrl || '');
+      setIsActivationModalOpen(true);
+      return;
+    }
+
+    setIsActivationModalOpen(false);
+    setActivationNotice('');
+    setActivationPreviewUrl('');
 
     if (pendingExam) {
       const targetPeriodId = pendingPeriodId ?? getDefaultActivePeriodId(examPeriods);
@@ -840,6 +979,26 @@ function AppContent() {
     }
   };
 
+  const performLogout = () => {
+    if (draftSyncTimerRef.current) {
+      clearTimeout(draftSyncTimerRef.current);
+      draftSyncTimerRef.current = null;
+    }
+    pendingCloudDraftRef.current = null;
+    serverAuthTokenRef.current = null;
+    hasShownInitialActivationRef.current = false;
+    signOut(auth).catch(() => {});
+    setIsActivationModalOpen(false);
+    setActivationNotice('');
+    setActivationPreviewUrl('');
+    setCurrentUser(null);
+    setCurrentExam(null);
+    setLastAttempt(null);
+    setPendingDraft(null);
+    setResumedDraft(null);
+    setActiveTab('home');
+  };
+
   const handleLogout = async () => {
     const confirmed = await showConfirm({
       title: 'Xác nhận đăng xuất',
@@ -851,62 +1010,68 @@ function AppContent() {
       tone: 'warning',
     });
     if (!confirmed) return;
-
-    if (draftSyncTimerRef.current) {
-      clearTimeout(draftSyncTimerRef.current);
-      draftSyncTimerRef.current = null;
-    }
-    pendingCloudDraftRef.current = null;
-    signOut(auth).catch(() => {});
-    setCurrentUser(null);
-    setCurrentExam(null);
-    setLastAttempt(null);
-    setPendingDraft(null);
-    setResumedDraft(null);
-    setActiveTab('home');
+    performLogout();
   };
 
   const handleRegister = (newUser: User) => {
+    const normalizedNewUser = normalizeUser(newUser);
     setUsers((prev) => {
-      if (prev.some((u) => u.id === newUser.id || u.email.toLowerCase() === newUser.email.toLowerCase())) {
+      if (prev.some((u) => u.id === normalizedNewUser.id || u.email.toLowerCase() === normalizedNewUser.email.toLowerCase())) {
         return prev;
       }
-      return [...prev, newUser];
+      return [...prev, normalizedNewUser];
     });
-    setDoc(doc(db, 'users', newUser.id), newUser).catch((err) =>
-      logAndFlagWriteError(err, OperationType.CREATE, `users/${newUser.id}`)
-    );
+    void writeUserToFirestoreSafe(normalizedNewUser, false, OperationType.CREATE);
   };
 
   const handleUpdateUser = async (updatedUser: User) => {
     const normalizedUser: User =
-      updatedUser.email.toLowerCase() === 'linhnguyenkhanh3@agribank.com.vn'
-        ? { ...updatedUser, role: 'admin' }
+      updatedUser.email.toLowerCase() === ROOT_ADMIN_EMAIL
+        ? { ...updatedUser, role: 'admin', isActivated: true }
         : updatedUser;
     setCurrentUser(normalizedUser);
     setUsers((prev) => prev.map((u) => (u.id === normalizedUser.id ? normalizedUser : u)));
-    try {
-      await setDoc(doc(db, 'users', normalizedUser.id), normalizedUser, { merge: true });
-      setCloudSyncError(null);
-    } catch (err) {
-      logAndFlagWriteError(err, OperationType.UPDATE, `users/${normalizedUser.id}`);
-    }
+    await writeUserToFirestoreSafe(normalizedUser, true, OperationType.UPDATE);
   };
 
   const handleUpdateUsers = (newUsers: User[]) => {
     const oldById = new Map<string, User>(users.map((u) => [u.id, u]));
     const sanitizedUsers = newUsers.map((u) =>
-      u.email.toLowerCase() === 'linhnguyenkhanh3@agribank.com.vn' ? { ...u, role: 'admin' as const } : u
+      u.email.toLowerCase() === ROOT_ADMIN_EMAIL ? { ...u, role: 'admin' as const, isActivated: true } : u
     );
     setUsers(sanitizedUsers);
     sanitizedUsers.forEach((u) => {
       const prev = oldById.get(u.id);
       if (!prev || JSON.stringify(prev) !== JSON.stringify(u)) {
-        setDoc(doc(db, 'users', u.id), u, { merge: true }).catch((err) =>
-          logAndFlagWriteError(err, OperationType.UPDATE, `users/${u.id}`)
-        );
+        void writeUserToFirestoreSafe(u, true, OperationType.UPDATE);
       }
     });
+  };
+
+  const handleToggleUserActivation = async (targetUser: User, activated: boolean) => {
+    const now = new Date().toISOString();
+    const updated: User = {
+      ...targetUser,
+      isActivated: activated,
+      ...(activated ? { activatedAt: now } : { activatedAt: undefined }),
+    };
+    setUsers((prev) => prev.map((u) => (u.id === targetUser.id ? updated : u)));
+    await writeUserToFirestoreSafe(updated, true, OperationType.UPDATE);
+    try {
+      const token = await getCallerAuthToken();
+      if (token) {
+        await fetch('/api/auth/admin-activate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ email: targetUser.email, isActivated: activated }),
+        });
+      }
+    } catch {
+      // Best-effort sync to server auth store
+    }
   };
 
   const handleAddFeedback = (newFb: Feedback) => {
@@ -914,10 +1079,6 @@ function AppContent() {
     setDoc(doc(db, 'feedbacks', newFb.id), newFb).catch((err) =>
       logAndFlagWriteError(err, OperationType.CREATE, `feedbacks/${newFb.id}`)
     );
-  };
-
-  const stripUndefined = <T extends Record<string, any>>(obj: T): T => {
-    return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T;
   };
 
   const syncDraftToFirestore = async (draft: ExamDraft) => {
@@ -1129,6 +1290,13 @@ function AppContent() {
   };
 
   const handleStartExam = (exam: Exam, periodId?: string) => {
+    if (isUserUnactivated(currentUser)) {
+      setActivationNotice(
+        'Tài khoản của bạn chưa được kích hoạt nên chưa thể truy cập nội dung học tập, ôn thi. Vui lòng nhập mã kích hoạt 6 số đã gửi đến email.'
+      );
+      setIsActivationModalOpen(true);
+      return;
+    }
     const resolvedPeriodId = periodId || exam.periodId || getDefaultActivePeriodId(examPeriods) || undefined;
     const targetPeriod = examPeriods.find((p) => p.id === resolvedPeriodId);
     if (targetPeriod?.status === 'closed') {
@@ -1287,6 +1455,13 @@ function AppContent() {
   };
 
   const handleStartMockConfig = (config: MockExamConfig, specializedExamId?: string) => {
+    if (isUserUnactivated(currentUser)) {
+      setActivationNotice(
+        'Tài khoản của bạn chưa được kích hoạt nên chưa thể tham gia thi thử. Vui lòng nhập mã kích hoạt 6 số đã gửi đến email.'
+      );
+      setIsActivationModalOpen(true);
+      return;
+    }
     if ((config.status || 'active') === 'closed') {
       void showAlert({
         title: 'Kỳ thi thử đã đóng',
@@ -1701,6 +1876,25 @@ function AppContent() {
       />
 
       <main className="flex-grow">
+        {isUserUnactivated(currentUser) && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+            <div className="bg-amber-50 border border-amber-300 text-amber-950 rounded-xl px-4 py-3 text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+              <div className="flex items-start sm:items-center gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+                <span>
+                  Tài khoản <b>{currentUser?.email}</b> hiện <b>chưa kích hoạt</b> nên chưa thể truy cập các nội dung học tập, ôn thi.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsActivationModalOpen(true)}
+                className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-3.5 py-1.5 rounded-lg text-xs shrink-0 self-start sm:self-auto transition-colors"
+              >
+                Kích hoạt tài khoản
+              </button>
+            </div>
+          </div>
+        )}
         {cloudSyncError && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
             <div className="bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-4 py-3 text-xs flex items-center justify-between gap-3">
@@ -1715,7 +1909,7 @@ function AppContent() {
             </div>
           </div>
         )}
-        {currentExam && currentUser ? (
+        {currentExam && currentUser && !isUserUnactivated(currentUser) ? (
           <ExamRoom
             key={resumedDraft ? `resume_${resumedDraft.updatedAt}` : currentExam.id}
             exam={currentExam}
@@ -1757,7 +1951,7 @@ function AppContent() {
               setActiveShowCorrectOnSelect(false);
             }}
           />
-        ) : activeTab === 'admin' && currentUser?.role === 'admin' ? (
+        ) : activeTab === 'admin' && currentUser?.role === 'admin' && !isUserUnactivated(currentUser) ? (
           <AdminPanel
             exams={exams}
             questions={questions}
@@ -1774,6 +1968,7 @@ function AppContent() {
             onDeleteExam={handleDeleteExam}
             onUpdateUsers={handleUpdateUsers}
             onDeleteUser={handleDeleteUser}
+            onToggleUserActivation={handleToggleUserActivation}
             onDeleteFeedback={handleDeleteFeedback}
             onMarkFeedbackRead={handleMarkFeedbackRead}
             requestedTab={adminRequestedTab}
@@ -1794,6 +1989,34 @@ function AppContent() {
             onUpdateDonateQr={handleUpdateDonateQr}
             donateSyncLocalOnly={donateSyncLocalOnly}
           />
+        ) : (activeTab === 'periods' || activeTab === 'history') && isUserUnactivated(currentUser) ? (
+          <div className="max-w-xl mx-auto px-4 py-14">
+            <div className="bg-white rounded-2xl border border-amber-200 shadow-sm p-8 text-center space-y-4">
+              <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <h2 className="text-lg font-black text-gray-900">Tài khoản chưa được kích hoạt</h2>
+              <p className="text-sm text-gray-600 leading-relaxed">
+                Bạn cần nhập mã kích hoạt 6 số đã gửi đến email <b>{currentUser?.email}</b> trước khi truy cập các nội dung học tập, ôn thi và lịch sử làm bài.
+              </p>
+              <div className="flex items-center justify-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('home')}
+                  className="px-4 py-2 rounded-xl border border-gray-300 text-gray-700 font-bold text-xs hover:bg-gray-50 transition-colors"
+                >
+                  Về trang chủ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsActivationModalOpen(true)}
+                  className="px-5 py-2 rounded-xl bg-[#b22222] hover:bg-[#991b1b] text-white font-bold text-xs shadow-sm transition-colors"
+                >
+                  Nhập mã kích hoạt
+                </button>
+              </div>
+            </div>
+          </div>
         ) : activeTab === 'periods' ? (
           <ExamPeriodsView
             examPeriods={examPeriods}
@@ -1825,6 +2048,8 @@ function AppContent() {
             mockExamConfigs={mockExamConfigs}
             examPeriods={examPeriods}
             generalGroups={generalGroups}
+            isAccountUnactivated={isUserUnactivated(currentUser)}
+            onRequireActivation={() => setIsActivationModalOpen(true)}
             onStartExam={handleStartExam}
             onStartMockConfig={handleStartMockConfig}
             onOpenAuth={() => setIsAuthOpen(true)}
@@ -1867,7 +2092,7 @@ function AppContent() {
         />
       )}
 
-      {currentUser && pendingDraft && !currentExam && !lastAttempt && !configExam && (
+      {currentUser && !isUserUnactivated(currentUser) && pendingDraft && !currentExam && !lastAttempt && !configExam && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-amber-200 space-y-4">
             <div className="flex items-center gap-3">
@@ -1953,6 +2178,30 @@ function AppContent() {
 
       {currentUser && (
         <>
+          <ActivationModal
+            isOpen={isActivationModalOpen && isUserUnactivated(currentUser)}
+            currentUser={currentUser}
+            getAuthToken={getCallerAuthToken}
+            initialNotice={activationNotice}
+            initialPreviewUrl={activationPreviewUrl}
+            onActivated={async (activatedAt) => {
+              const updatedUser: User = {
+                ...currentUser,
+                isActivated: true,
+                activatedAt,
+              };
+              setActivationNotice('');
+              setActivationPreviewUrl('');
+              await handleUpdateUser(updatedUser);
+              void showAlert({
+                title: 'Kích hoạt thành công',
+                message: 'Tài khoản của bạn đã được kích hoạt. Bây giờ bạn có thể truy cập đầy đủ các nội dung học tập và ôn thi.',
+                tone: 'success',
+              });
+            }}
+            onLogout={performLogout}
+            onClose={() => setIsActivationModalOpen(false)}
+          />
           <ProfileModal
             isOpen={isProfileOpen}
             onClose={() => setIsProfileOpen(false)}

@@ -6,6 +6,15 @@ import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
+import {
+  handleSendActivationCode,
+  handleVerifyActivationCode,
+  handleGetActivationStatus,
+  handleAdminSetUserActivated,
+  handleRequestPasswordReset,
+  handleResetPassword,
+  handleVerifyLoginCredentials,
+} from './server/authService';
 
 dotenv.config();
 
@@ -14,12 +23,22 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   const httpServer = http.createServer(app);
   app.use(express.json({ limit: '10mb' }));
 
   // Initialize Gemini AI client if API key exists
   const apiKey = process.env.GEMINI_API_KEY;
   const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
+
+  // Auth Activation & Password Reset API Routes
+  app.post('/api/auth/send-activation-code', handleSendActivationCode);
+  app.post('/api/auth/verify-activation-code', handleVerifyActivationCode);
+  app.get('/api/auth/activation-status', handleGetActivationStatus);
+  app.post('/api/auth/admin-activate', handleAdminSetUserActivated);
+  app.post('/api/auth/request-password-reset', handleRequestPasswordReset);
+  app.post('/api/auth/reset-password', handleResetPassword);
+  app.post('/api/auth/verify-login', handleVerifyLoginCredentials);
 
   // API Routes
   app.post('/api/generate-questions', async (req, res) => {

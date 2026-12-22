@@ -147,6 +147,16 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "isActivated": {
+          "type": "boolean",
+          "description": "Whether the user's account has been activated via the 6-digit email verification code."
+        },
+        "activatedAt": {
+          "type": "string",
+          "description": "ISO timestamp when the account was activated.",
+          "minLength": 0,
+          "maxLength": 64
+        },
         "createdAt": {
           "type": "string",
           "description": "Account creation date string.",

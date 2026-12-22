@@ -16,6 +16,8 @@ interface HomeProps {
   mockExamConfigs?: MockExamConfig[];
   examPeriods?: ExamPeriod[];
   generalGroups?: GeneralKnowledgeGroup[];
+  isAccountUnactivated?: boolean;
+  onRequireActivation?: () => void;
   onStartExam: (exam: Exam, periodId?: string) => void;
   onStartMockConfig?: (config: MockExamConfig, specializedExamId: string) => void;
   onOpenAuth: () => void;
@@ -28,6 +30,8 @@ export const Home: React.FC<HomeProps> = ({
   mockExamConfigs = [],
   examPeriods = [],
   generalGroups = [],
+  isAccountUnactivated = false,
+  onRequireActivation,
   onStartExam,
   onStartMockConfig,
   onOpenAuth,
@@ -213,6 +217,8 @@ export const Home: React.FC<HomeProps> = ({
                         if (isMockClosed) return;
                         if (!currentUser) {
                           onOpenAuth();
+                        } else if (isAccountUnactivated) {
+                          onRequireActivation?.();
                         } else {
                           setSelectedMockConfigForTest(cfg);
                           setSelectedSpecializedExamId(specIds[0] || specializedExams[0]?.id || '');
@@ -296,6 +302,8 @@ export const Home: React.FC<HomeProps> = ({
                 if (isPeriodClosed) return;
                 if (!currentUser) {
                   onOpenAuth();
+                } else if (isAccountUnactivated) {
+                  onRequireActivation?.();
                 } else {
                   onStartExam(exam, activePeriod?.id || selectedPeriodId || undefined);
                 }
