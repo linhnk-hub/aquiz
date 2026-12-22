@@ -121,7 +121,7 @@ const normalizeQuestion = (raw: Partial<Question> & Record<string, any>): Questi
   } as Question;
 };
 
-const ROOT_ADMIN_EMAIL = 'linhnguyenkhanh3@agribank.com.vn';
+const ROOT_ADMIN_EMAIL = 'admin@agribank.com.vn';
 
 const isUserUnactivated = (user: User | null | undefined): boolean => {
   if (!user) return false;
@@ -1742,7 +1742,7 @@ function AppContent() {
 
   const handleDeleteUser = async (userId: string) => {
     const target = users.find((u) => u.id === userId);
-    if (target?.email.toLowerCase() === 'linhnguyenkhanh3@agribank.com.vn') {
+    if (target?.email.toLowerCase() === ROOT_ADMIN_EMAIL) {
       await showAlert({
         title: 'Không thể xóa',
         message: 'Không thể xóa tài khoản Quản trị viên gốc hệ thống!',

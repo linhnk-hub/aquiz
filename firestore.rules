@@ -28,7 +28,7 @@ service cloud.firestore {
     }
 
     function isRootAdminEmail(email) {
-      return email is string && email == 'linhnguyenkhanh3@agribank.com.vn';
+      return email is string && email == 'admin@agribank.com.vn';
     }
 
     // --- Validation Blueprints ---

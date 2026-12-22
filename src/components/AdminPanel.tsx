@@ -2444,7 +2444,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </tr>
                 ) : (
                   paginatedUsers.map((u) => {
-                    const isRoot = (u.email || '').toLowerCase() === 'linhnguyenkhanh3@agribank.com.vn';
+                    const isRoot = (u.email || '').toLowerCase() === 'admin@agribank.com.vn';
                     const isPendingActivation = !isRoot && u.isActivated === false;
                     return (
                     <tr key={u.id} className="hover:bg-gray-50">

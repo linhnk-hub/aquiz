@@ -5,7 +5,7 @@ import type { Request, Response } from 'express';
 import nodemailer, { type Transporter } from 'nodemailer';
 
 const FIREBASE_PROJECT_ID = 'aquiz26';
-const ROOT_ADMIN_EMAIL = 'linhnguyenkhanh3@agribank.com.vn';
+const ROOT_ADMIN_EMAIL = 'admin@agribank.com.vn';
 const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const OTP_RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds
 const OTP_MAX_ATTEMPTS = 5;
@@ -43,16 +43,23 @@ interface ActivationStateRecord {
   updatedAt: string;
 }
 
+interface ResetProofRecord {
+  nonce: string;
+  expiresAt: number;
+}
+
 interface AuthStoreData {
   otps: Record<string, OtpRecord>;
   passwordOverrides: Record<string, PasswordOverrideRecord>;
   activationStates: Record<string, ActivationStateRecord>;
+  resetProofs: Record<string, ResetProofRecord>;
 }
 
 const emptyStore = (): AuthStoreData => ({
   otps: {},
   passwordOverrides: {},
   activationStates: {},
+  resetProofs: {},
 });
 
 const loadStore = (): AuthStoreData => {
@@ -69,6 +76,10 @@ const loadStore = (): AuthStoreData => {
       activationStates:
         parsed.activationStates && typeof parsed.activationStates === 'object'
           ? parsed.activationStates
+          : {},
+      resetProofs:
+        parsed.resetProofs && typeof parsed.resetProofs === 'object'
+          ? parsed.resetProofs
           : {},
     };
   } catch {
@@ -206,6 +217,80 @@ const verifyServerAuthToken = (token: string): { email: string; iatSeconds: numb
     return { email, iatSeconds: Number.isFinite(iat) ? Math.floor(iat / 1000) : 0 };
   } catch {
     return null;
+  }
+};
+
+// Signed short-lived single-use Reset Proof Token (issued after 6-digit OTP verification)
+const signResetProofToken = (email: string, nonce: string, expiresAt: number): string => {
+  const payload = { email, nonce, exp: expiresAt, purpose: 'reset_proof' };
+  const encodedPayload = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', RUNTIME_HMAC_SECRET)
+    .update(encodedPayload)
+    .digest('base64url');
+  return `aqr.${encodedPayload}.${sig}`;
+};
+
+const verifyResetProofToken = (
+  token: string,
+  expectedEmail: string
+): { ok: true } | { ok: false; error: string } => {
+  if (!token.startsWith('aqr.')) {
+    return { ok: false, error: 'Phiên xác nhận mã không hợp lệ. Vui lòng xác nhận lại mã 6 số.' };
+  }
+  const parts = token.split('.');
+  if (parts.length !== 3) {
+    return { ok: false, error: 'Phiên xác nhận mã không hợp lệ.' };
+  }
+  const [, encodedPayload, sig] = parts;
+  if (!encodedPayload || !sig) {
+    return { ok: false, error: 'Phiên xác nhận mã không hợp lệ.' };
+  }
+  const expectedSig = crypto
+    .createHmac('sha256', RUNTIME_HMAC_SECRET)
+    .update(encodedPayload)
+    .digest('base64url');
+  const bufA = Buffer.from(sig);
+  const bufB = Buffer.from(expectedSig);
+  if (bufA.length !== bufB.length || !crypto.timingSafeEqual(bufA, bufB)) {
+    return { ok: false, error: 'Phiên xác nhận mã không hợp lệ.' };
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8')) as {
+      email?: unknown;
+      nonce?: unknown;
+      exp?: unknown;
+      purpose?: unknown;
+    };
+    const email = normalizeAgribankEmail(parsed.email);
+    const nonce = typeof parsed.nonce === 'string' ? parsed.nonce : '';
+    const exp = Number(parsed.exp);
+    if (
+      parsed.purpose !== 'reset_proof' ||
+      !email ||
+      email !== expectedEmail ||
+      !nonce ||
+      !Number.isFinite(exp) ||
+      Date.now() > exp
+    ) {
+      return { ok: false, error: 'Phiên xác nhận mã đã hết hạn. Vui lòng yêu cầu và xác nhận lại mã 6 số.' };
+    }
+    const stored = storeCache.resetProofs[expectedEmail];
+    if (!stored || Date.now() > stored.expiresAt) {
+      delete storeCache.resetProofs[expectedEmail];
+      persistStore();
+      return { ok: false, error: 'Phiên xác nhận mã đã hết hạn. Vui lòng yêu cầu mã mới.' };
+    }
+    const nonceA = Buffer.from(nonce);
+    const nonceB = Buffer.from(stored.nonce);
+    if (nonceA.length !== nonceB.length || !crypto.timingSafeEqual(nonceA, nonceB)) {
+      return { ok: false, error: 'Phiên xác nhận mã không hợp lệ hoặc đã được sử dụng.' };
+    }
+    delete storeCache.resetProofs[expectedEmail];
+    persistStore();
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Phiên xác nhận mã không hợp lệ.' };
   }
 };
 
@@ -807,10 +892,10 @@ export const handleRequestPasswordReset = async (req: Request, res: Response) =>
   }
 };
 
-export const handleResetPassword = async (req: Request, res: Response) => {
+export const handleVerifyResetCode = async (req: Request, res: Response) => {
   try {
     const ip = getClientIp(req);
-    if (!checkRateLimit(`do_reset:${ip}`, 15, 15 * 60 * 1000)) {
+    if (!checkRateLimit(`verify_reset:${ip}`, 15, 15 * 60 * 1000)) {
       return res.status(429).json({ error: 'Bạn đã thử quá nhiều lần. Vui lòng đợi ít phút.' });
     }
 
@@ -824,6 +909,36 @@ export const handleResetPassword = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Vui lòng nhập đầy đủ mã xác nhận gồm 6 chữ số.' });
     }
 
+    const check = verifyOtpCode(email, 'reset', rawCode);
+    if (!check.ok) {
+      return res.status(400).json({ error: check.error });
+    }
+
+    const nonce = crypto.randomBytes(24).toString('hex');
+    const expiresAt = Date.now() + OTP_TTL_MS;
+    storeCache.resetProofs[email] = { nonce, expiresAt };
+    persistStore();
+
+    const resetProofToken = signResetProofToken(email, nonce, expiresAt);
+    return res.json({ success: true, resetProofToken });
+  } catch (err) {
+    console.error('Error verifying reset code:', err);
+    return res.status(500).json({ error: 'Không thể xác nhận mã. Vui lòng thử lại.' });
+  }
+};
+
+export const handleResetPassword = async (req: Request, res: Response) => {
+  try {
+    const ip = getClientIp(req);
+    if (!checkRateLimit(`do_reset:${ip}`, 15, 15 * 60 * 1000)) {
+      return res.status(429).json({ error: 'Bạn đã thử quá nhiều lần. Vui lòng đợi ít phút.' });
+    }
+
+    const email = normalizeAgribankEmail(req.body?.email);
+    if (!email) {
+      return res.status(400).json({ error: 'Địa chỉ email không hợp lệ.' });
+    }
+
     const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
     const confirmPassword = typeof req.body?.confirmPassword === 'string' ? req.body.confirmPassword : '';
     if (newPassword.length < 6 || newPassword.length > 128) {
@@ -833,9 +948,23 @@ export const handleResetPassword = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Mật khẩu nhập lại không khớp.' });
     }
 
-    const check = verifyOtpCode(email, 'reset', rawCode);
-    if (!check.ok) {
-      return res.status(400).json({ error: check.error });
+    const resetProofToken =
+      typeof req.body?.resetProofToken === 'string' ? req.body.resetProofToken.trim() : '';
+
+    if (resetProofToken) {
+      const proofCheck = verifyResetProofToken(resetProofToken, email);
+      if (!proofCheck.ok) {
+        return res.status(400).json({ error: proofCheck.error });
+      }
+    } else {
+      const rawCode = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+      if (!isSixDigitCode(rawCode)) {
+        return res.status(400).json({ error: 'Vui lòng xác nhận mã gồm 6 chữ số trước khi đổi mật khẩu.' });
+      }
+      const check = verifyOtpCode(email, 'reset', rawCode);
+      if (!check.ok) {
+        return res.status(400).json({ error: check.error });
+      }
     }
 
     const syncedToFirebase = await tryUpdateFirebaseAuthPassword(email, newPassword);
