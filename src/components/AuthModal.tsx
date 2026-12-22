@@ -176,12 +176,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: parsed.email }),
       });
-      const data = await resp.json().catch(() => ({}));
+      const rawText = await resp.text().catch(() => '');
+      let data: Record<string, any> = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        data = {};
+      }
       if (!resp.ok) {
         if (Number.isFinite(Number(data?.cooldownRemaining))) {
           setResetCooldown(Number(data.cooldownRemaining));
         }
-        setError(data?.error || 'Không thể gửi mã xác nhận cấp lại mật khẩu.');
+        setError(
+          data?.error ||
+            `Không thể gửi mã xác nhận cấp lại mật khẩu (HTTP ${resp.status}).`
+        );
         return;
       }
 
@@ -704,7 +713,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               disabled={submitting || !isResetCodeVerified}
               className="w-full bg-[#b22222] hover:bg-[#991b1b] disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white font-bold py-2.5 rounded-lg shadow-md transition-all text-sm"
             >
-              {submitting ? 'Đang cập nhật...' : 'Cấp lại mật khẩu'}
+              {submitting ? 'Đang cập nhật...' : 'Xác nhận mật khẩu'}
             </button>
 
             <div className="text-center pt-1">

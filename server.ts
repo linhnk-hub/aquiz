@@ -15,7 +15,7 @@ import {
   handleVerifyResetCode,
   handleResetPassword,
   handleVerifyLoginCredentials,
-} from './server/authService';
+} from './server/authService.ts';
 
 dotenv.config();
 
@@ -116,6 +116,10 @@ Hãy đưa ra giải thích ngắn gọn, chuyên nghiệp, chính xác theo vă
       console.error('Error explaining question:', error);
       res.status(500).json({ error: error.message || 'Failed to explain.' });
     }
+  });
+
+  app.all('/api/*', (_, res) => {
+    res.status(404).json({ error: 'Đường dẫn API không tồn tại.' });
   });
 
   // Vite middleware for frontend development

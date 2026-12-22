@@ -500,9 +500,22 @@ const checkAccountExistsByEmail = async (email: string): Promise<boolean> => {
         }),
       }
     );
-    if (!resp.ok) return false;
-    const rows = (await resp.json()) as Array<{ document?: unknown }>;
-    return Array.isArray(rows) && rows.some((r) => Boolean(r.document));
+    if (resp.ok) {
+      const rows = (await resp.json()) as Array<{ document?: unknown }>;
+      if (Array.isArray(rows) && rows.some((r) => Boolean(r.document))) {
+        return true;
+      }
+    }
+    const listResp = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users?pageSize=500`
+    );
+    if (!listResp.ok) return false;
+    const listData = (await listResp.json()) as {
+      documents?: Array<{ fields?: { email?: { stringValue?: string } } }>;
+    };
+    return (listData.documents || []).some(
+      (d) => (d.fields?.email?.stringValue || '').trim().toLowerCase() === email
+    );
   } catch {
     return false;
   }
