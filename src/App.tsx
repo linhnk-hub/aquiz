@@ -1835,7 +1835,7 @@ function AppContent() {
       {/* Footer */}
       <footer className="bg-white border-t border-gray-200 py-3 text-center text-xs text-gray-500">
         <div className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-3">
-          <p>© 2026 AQuiz</p>
+          <p>© 2026 AQuiz.online</p>
           <span className="hidden sm:inline text-gray-300">•</span>
           <p>
             Lượt truy cập: <span className="font-bold text-gray-700">{visitCount.toLocaleString('vi-VN')}</span>
