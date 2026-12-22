@@ -22,11 +22,62 @@ dotenv.config();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isProduction = process.env.NODE_ENV === 'production';
 
+const normalizeOrigin = (raw: string | undefined): string | null => {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return null;
+    }
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+};
+
+const buildAllowedOrigins = (): Set<string> => {
+  const allowed = new Set<string>([
+    'https://aquiz.online',
+    'https://www.aquiz.online',
+  ]);
+  const appOrigin = normalizeOrigin(process.env.APP_URL);
+  if (appOrigin) allowed.add(appOrigin);
+
+  const extraOrigins = (process.env.ALLOWED_ORIGINS || '').split(',');
+  for (const item of extraOrigins) {
+    const origin = normalizeOrigin(item);
+    if (origin) allowed.add(origin);
+  }
+
+  if (!isProduction) {
+    allowed.add('http://localhost:3000');
+    allowed.add('http://127.0.0.1:3000');
+  }
+  return allowed;
+};
+
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
   const httpServer = http.createServer(app);
   app.use(express.json({ limit: '10mb' }));
+
+  const allowedOrigins = buildAllowedOrigins();
+  app.use('/api', (req, res, next) => {
+    const origin = req.headers.origin;
+    if (typeof origin === 'string' && allowedOrigins.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.setHeader('Access-Control-Max-Age', '86400');
+    }
+    if (req.method === 'OPTIONS') {
+      return res.sendStatus(204);
+    }
+    next();
+  });
 
   // Initialize Gemini AI client if API key exists
   const apiKey = process.env.GEMINI_API_KEY;

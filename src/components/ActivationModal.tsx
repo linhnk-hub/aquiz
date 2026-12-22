@@ -10,6 +10,7 @@ import {
   AlertCircle,
   Mail,
 } from 'lucide-react';
+import { apiUrl, getApiErrorMessage } from '../utils/api';
 
 interface ActivationModalProps {
   isOpen: boolean;
@@ -72,7 +73,7 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
         setError('Phiên đăng nhập đã hết hạn. Vui lòng đăng xuất và đăng nhập lại.');
         return;
       }
-      const resp = await fetch('/api/auth/send-activation-code', {
+      const resp = await fetch(apiUrl('/api/auth/send-activation-code'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -85,7 +86,13 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
         if (Number.isFinite(Number(data?.cooldownRemaining))) {
           setCooldown(Number(data.cooldownRemaining));
         }
-        setError(data?.error || 'Không thể gửi lại mã kích hoạt. Vui lòng thử lại.');
+        setError(
+          getApiErrorMessage(
+            resp.status,
+            data?.error,
+            'Không thể gửi lại mã kích hoạt'
+          )
+        );
         return;
       }
       if (data?.alreadyActivated) {
@@ -121,7 +128,7 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
         setError('Phiên đăng nhập đã hết hạn. Vui lòng đăng xuất và đăng nhập lại.');
         return;
       }
-      const resp = await fetch('/api/auth/verify-activation-code', {
+      const resp = await fetch(apiUrl('/api/auth/verify-activation-code'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -131,7 +138,13 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
-        setError(data?.error || 'Mã kích hoạt không hợp lệ.');
+        setError(
+          getApiErrorMessage(
+            resp.status,
+            data?.error,
+            'Mã kích hoạt không hợp lệ'
+          )
+        );
         return;
       }
       await onActivated(data?.activatedAt || new Date().toISOString());

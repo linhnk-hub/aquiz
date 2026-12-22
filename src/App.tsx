@@ -32,6 +32,7 @@ import {
   normalizeSkinsList,
 } from './utils/skinHelper';
 import { SkinDemoStudio } from './components/SkinDemoStudio';
+import { apiUrl } from './utils/api';
 import { db, auth } from './firebase/firebase';
 import { signOut } from 'firebase/auth';
 import {
@@ -793,7 +794,7 @@ function AppContent() {
         const token = await getCallerAuthToken();
         if (!token || cancelled) return;
         try {
-          const resp = await fetch('/api/auth/activation-status', {
+          const resp = await fetch(apiUrl('/api/auth/activation-status'), {
             headers: { Authorization: `Bearer ${token}` },
           });
           if (!resp.ok || cancelled) return;
@@ -1060,7 +1061,7 @@ function AppContent() {
     try {
       const token = await getCallerAuthToken();
       if (token) {
-        await fetch('/api/auth/admin-activate', {
+        await fetch(apiUrl('/api/auth/admin-activate'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

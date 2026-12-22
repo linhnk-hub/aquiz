@@ -19,6 +19,7 @@ import {
   createUserWithEmailAndPassword,
   signOut,
 } from 'firebase/auth';
+import { apiUrl, getApiErrorMessage } from '../utils/api';
 
 export interface LoginMetaOptions {
   serverToken?: string;
@@ -171,7 +172,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     setRequestingResetCode(true);
     try {
-      const resp = await fetch('/api/auth/request-password-reset', {
+      const resp = await fetch(apiUrl('/api/auth/request-password-reset'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: parsed.email }),
@@ -188,8 +189,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           setResetCooldown(Number(data.cooldownRemaining));
         }
         setError(
-          data?.error ||
-            `Không thể gửi mã xác nhận cấp lại mật khẩu (HTTP ${resp.status}).`
+          getApiErrorMessage(
+            resp.status,
+            data?.error,
+            'Không thể gửi mã xác nhận cấp lại mật khẩu'
+          )
         );
         return;
       }
@@ -229,7 +233,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     setVerifyingResetCode(true);
     try {
-      const resp = await fetch('/api/auth/verify-reset-code', {
+      const resp = await fetch(apiUrl('/api/auth/verify-reset-code'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: parsed.email, code: cleanCode }),
@@ -238,7 +242,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       if (!resp.ok || !data?.resetProofToken) {
         setIsResetCodeVerified(false);
         setResetProofToken('');
-        setError(data?.error || 'Mã xác nhận không đúng hoặc đã hết hạn.');
+        setError(
+          getApiErrorMessage(
+            resp.status,
+            data?.error,
+            'Mã xác nhận không đúng hoặc đã hết hạn'
+          )
+        );
         return;
       }
 
@@ -278,7 +288,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     setSubmitting(true);
     try {
-      const resp = await fetch('/api/auth/reset-password', {
+      const resp = await fetch(apiUrl('/api/auth/reset-password'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -290,7 +300,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
-        setError(data?.error || 'Không thể cấp lại mật khẩu. Vui lòng thử lại.');
+        setError(
+          getApiErrorMessage(
+            resp.status,
+            data?.error,
+            'Không thể cấp lại mật khẩu'
+          )
+        );
         return;
       }
 
@@ -344,7 +360,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         if (!isAdmin) {
           try {
             const idToken = await cred.user.getIdToken();
-            const actResp = await fetch('/api/auth/send-activation-code', {
+            const actResp = await fetch(apiUrl('/api/auth/send-activation-code'), {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -427,7 +443,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         } | null = null;
 
         try {
-          const verifyResp = await fetch('/api/auth/verify-login', {
+          const verifyResp = await fetch(apiUrl('/api/auth/verify-login'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
