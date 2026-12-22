@@ -12,13 +12,27 @@ const normalizeBaseUrl = (raw: string | undefined): string => {
   }
 };
 
-const API_BASE_URL = normalizeBaseUrl(
-  import.meta.env.VITE_API_BASE_URL as string | undefined
-);
+const DEFAULT_STATIC_HOST_API_URL = 'https://aquizonline.ai.studio';
+
+const resolveApiBaseUrl = (): string => {
+  const configured = normalizeBaseUrl(
+    import.meta.env.VITE_API_BASE_URL as string | undefined
+  );
+  if (configured) return configured;
+
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname.toLowerCase();
+    if (host === 'aquiz.online' || host === 'www.aquiz.online') {
+      return DEFAULT_STATIC_HOST_API_URL;
+    }
+  }
+  return '';
+};
 
 export const apiUrl = (path: string): string => {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  return API_BASE_URL ? `${API_BASE_URL}${normalizedPath}` : normalizedPath;
+  const baseUrl = resolveApiBaseUrl();
+  return baseUrl ? `${baseUrl}${normalizedPath}` : normalizedPath;
 };
 
 export const getApiErrorMessage = (
