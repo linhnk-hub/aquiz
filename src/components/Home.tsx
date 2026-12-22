@@ -249,7 +249,7 @@ export const Home: React.FC<HomeProps> = ({
           {sortedExamPeriods.length > 0 && (
             <div className="flex flex-col items-stretch sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
               <label htmlFor="home-period-select" className="text-xs font-bold text-gray-500 whitespace-nowrap">
-                Lựa chọn:
+                Chọn:
               </label>
               <select
                 id="home-period-select"
