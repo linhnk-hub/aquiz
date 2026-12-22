@@ -63,6 +63,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [resetCooldown, setResetCooldown] = useState(0);
   const [resetPreviewUrl, setResetPreviewUrl] = useState('');
+  const [resetSentNotice, setResetSentNotice] = useState('');
+  const [autoCloseResetNotice, setAutoCloseResetNotice] = useState(true);
+  const [resetSentAutoCloseSec, setResetSentAutoCloseSec] = useState(0);
   const newPasswordInputRef = useRef<HTMLInputElement | null>(null);
 
   const [error, setError] = useState('');
@@ -74,6 +77,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     const timer = setTimeout(() => setResetCooldown((c) => Math.max(0, c - 1)), 1000);
     return () => clearTimeout(timer);
   }, [resetCooldown]);
+
+  useEffect(() => {
+    if (!resetSentNotice || !autoCloseResetNotice) return;
+    if (resetSentAutoCloseSec <= 0) {
+      setResetSentNotice('');
+      return;
+    }
+    const timer = setTimeout(() => {
+      setResetSentAutoCloseSec((s) => Math.max(0, s - 1));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [resetSentNotice, autoCloseResetNotice, resetSentAutoCloseSec]);
 
   if (!isOpen) return null;
 
@@ -89,6 +104,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setNewPassword('');
     setConfirmNewPassword('');
     setResetPreviewUrl('');
+    setResetSentNotice('');
+    setResetSentAutoCloseSec(0);
   };
 
   const switchMode = (nextMode: AuthMode) => {
@@ -208,7 +225,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           ? data.previewUrl
           : ''
       );
-      setSuccessMsg(`Hệ thống đã gửi mã xác nhận đến email ${parsed.email}.`);
+      setResetSentNotice(`Hệ thống đã gửi mã xác nhận đến email ${parsed.email}.`);
+      setResetSentAutoCloseSec(5);
     } catch {
       setError('Không thể kết nối đến máy chủ gửi email. Vui lòng thử lại.');
     } finally {
@@ -254,6 +272,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
       setResetProofToken(String(data.resetProofToken));
       setIsResetCodeVerified(true);
+      setResetSentNotice('');
+      setResetSentAutoCloseSec(0);
       setError('');
       setSuccessMsg('Xác nhận thành công');
       setTimeout(() => newPasswordInputRef.current?.focus(), 50);
@@ -618,6 +638,53 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
             )}
 
+            {resetSentNotice && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="bg-emerald-50 border border-emerald-200 text-[#006837] px-3.5 py-2.5 rounded-lg text-xs space-y-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2 min-w-0">
+                    <CheckCircle className="w-4 h-4 shrink-0 text-[#006837] mt-0.5" />
+                    <span className="leading-snug break-words">{resetSentNotice}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetSentNotice('');
+                      setResetSentAutoCloseSec(0);
+                    }}
+                    aria-label="Đóng thông báo"
+                    title="Đóng thông báo"
+                    className="text-emerald-700/70 hover:text-emerald-950 hover:bg-emerald-100 p-0.5 rounded transition-colors shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <label className="inline-flex items-center gap-1.5 text-[11px] text-emerald-800 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={autoCloseResetNotice}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setAutoCloseResetNotice(next);
+                      if (next) {
+                        setResetSentAutoCloseSec(5);
+                      }
+                    }}
+                    className="rounded border-emerald-400 text-[#006837] focus:ring-[#006837]"
+                  />
+                  <span>
+                    Tự động đóng sau 5 giây
+                    {autoCloseResetNotice && resetSentAutoCloseSec > 0
+                      ? ` (${resetSentAutoCloseSec}s)`
+                      : ''}
+                  </span>
+                </label>
+              </div>
+            )}
+
             <div>
               <label className="block text-xs font-bold text-gray-700 mb-1">
                 Mã xác nhận (6 số)
@@ -666,18 +733,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
             </div>
 
-            {isResetCodeVerified ? (
+            {isResetCodeVerified && (
               <div className="bg-emerald-50 border border-emerald-300 text-[#006837] px-4 py-2.5 rounded-lg text-xs font-bold flex items-center space-x-2">
                 <CheckCircle className="w-4 h-4 shrink-0 text-[#006837]" />
                 <span>Xác nhận thành công</span>
               </div>
-            ) : (
-              successMsg && (
-                <div className="bg-emerald-50 border border-emerald-200 text-[#006837] px-4 py-2.5 rounded-lg text-xs flex items-center space-x-2">
-                  <CheckCircle className="w-4 h-4 shrink-0 text-[#006837]" />
-                  <span>{successMsg}</span>
-                </div>
-              )
             )}
 
             <div>
