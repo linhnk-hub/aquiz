@@ -130,18 +130,26 @@ const isUserUnactivated = (user: User | null | undefined): boolean => {
   return user.isActivated === false;
 };
 
-const normalizeUser = (raw: Partial<User> & Record<string, any>): User => ({
-  ...raw,
-  id: String(raw.id || ''),
-  email: String(raw.email || ''),
-  fullName: String(raw.fullName || ''),
-  phone: raw.phone ? String(raw.phone) : '',
-  branch: raw.branch ? String(raw.branch) : '',
-  role: raw.role === 'admin' ? 'admin' : 'user',
-  createdAt: String(raw.createdAt || ''),
-  isActivated: typeof raw.isActivated === 'boolean' ? raw.isActivated : undefined,
-  activatedAt: typeof raw.activatedAt === 'string' ? raw.activatedAt : undefined,
-});
+const normalizeUser = (raw: Partial<User> & Record<string, any>): User => {
+  const normalizedEmail = String(raw.email || '').trim().toLowerCase();
+  const isRootAdmin = normalizedEmail === ROOT_ADMIN_EMAIL;
+  return {
+    ...raw,
+    id: String(raw.id || ''),
+    email: String(raw.email || ''),
+    fullName: String(raw.fullName || ''),
+    phone: raw.phone ? String(raw.phone) : '',
+    branch: raw.branch ? String(raw.branch) : '',
+    role: isRootAdmin ? 'admin' : 'user',
+    createdAt: String(raw.createdAt || ''),
+    isActivated: isRootAdmin
+      ? true
+      : typeof raw.isActivated === 'boolean'
+      ? raw.isActivated
+      : undefined,
+    activatedAt: typeof raw.activatedAt === 'string' ? raw.activatedAt : undefined,
+  };
+};
 
 const normalizeAttempt = (raw: Partial<TestAttempt> & Record<string, any>): TestAttempt => ({
   ...raw,
@@ -345,6 +353,7 @@ function AppContent() {
     if (currentUser?.role !== 'admin') {
       setNewFeedbackToast(null);
       setDemoSkin(null);
+      setActiveTab((prev) => (prev === 'admin' ? 'home' : prev));
     }
   }, [currentUser?.role]);
 
@@ -480,7 +489,17 @@ function AppContent() {
           collection(db, 'users'),
           (snap) => {
             if (snap.metadata.fromCache && snap.empty) return;
-            const cloudUsers = snap.docs.map((d) => normalizeUser({ id: d.id, ...(d.data() as Record<string, any>) }));
+            const cloudUsers = snap.docs.map((d) => {
+              const raw = d.data() as Record<string, any>;
+              const normalized = normalizeUser({ id: d.id, ...raw });
+              if (
+                raw.role === 'admin' &&
+                normalized.email.trim().toLowerCase() !== ROOT_ADMIN_EMAIL
+              ) {
+                updateDoc(doc(db, 'users', d.id), { role: 'user' }).catch(() => {});
+              }
+              return normalized;
+            });
             if (cloudUsers.length > 0) {
               setUsers(cloudUsers);
               setCloudUsersReady(true);

@@ -13,7 +13,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { db, auth } from '../firebase/firebase';
-import { collection, doc, getDocs, query, setDoc, where } from 'firebase/firestore';
+import { collection, doc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -412,7 +412,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             fullName: trimmedName || existing.fullName,
             phone: phone.trim() || existing.phone,
             branch: branch.trim() || existing.branch,
-            role: isAdmin ? 'admin' : existing.role,
+            role: isAdmin ? 'admin' : 'user',
             isActivated: isAdmin ? true : existing.isActivated ?? false,
           };
           setDoc(doc(db, 'users', syncedUser.id), syncedUser, { merge: true }).catch(() => {});
@@ -529,12 +529,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         const syncedUser: User = {
           ...found,
-          role: isAdmin ? 'admin' : found.role,
+          role: isAdmin ? 'admin' : 'user',
           isActivated: effectiveActivated,
           ...(effectiveActivated && (found.activatedAt || serverVerify?.activatedAt)
             ? { activatedAt: found.activatedAt || serverVerify?.activatedAt }
             : {}),
         };
+
+        if (found.role !== syncedUser.role) {
+          updateDoc(doc(db, 'users', syncedUser.id), { role: syncedUser.role }).catch(() => {});
+        }
 
         onLogin(syncedUser, false, { serverToken: serverVerify?.serverToken });
         onClose();

@@ -64,8 +64,7 @@ service cloud.firestore {
         && (!('selectedSkinId' in data) || (data.selectedSkinId is string && data.selectedSkinId.size() >= 1 && data.selectedSkinId.size() <= 128 && data.selectedSkinId.matches('^[a-zA-Z0-9_\\-]+$')))
         && (!('isActivated' in data) || data.isActivated is bool)
         && (!('activatedAt' in data) || (data.activatedAt is string && data.activatedAt.size() <= 64))
-        && (!isRootAdminEmail(data.email) || data.role == 'admin')
-        && (userId != 'usr_admin' || (isRootAdminEmail(data.email) && data.role == 'admin'))
+        && ((isRootAdminEmail(data.email) && data.role == 'admin') || (!isRootAdminEmail(data.email) && data.role == 'user'))
         && data.createdAt is string && data.createdAt.size() >= 4 && data.createdAt.size() <= 64;
     }
 
