@@ -494,7 +494,6 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-12 text-center">
           <History className="w-12 h-12 text-gray-300 mx-auto mb-3" />
           <p className="text-base font-bold text-gray-700">Bạn chưa có lượt thi nào.</p>
-          <p className="text-xs text-gray-500 mt-1">Hãy chọn đề thi từ trang chủ hoặc mục Kỳ thi để bắt đầu.</p>
         </div>
       ) : (
         <div className="space-y-8">
