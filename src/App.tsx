@@ -2615,8 +2615,8 @@ function AppContent() {
               setActivationPreviewUrl('');
               await handleUpdateUser(updatedUser);
               void showAlert({
-                title: 'Kích hoạt thành công',
-                message: 'Tài khoản của bạn đã được kích hoạt. Bây giờ bạn có thể truy cập đầy đủ các nội dung học tập và ôn thi.',
+                title: 'AQuiz xin chào!',
+                message: 'Tài khoản của bạn đã được kích hoạt thành công.'<br />'Chúc bạn có trải nghiệm ôn tập hiệu quả và đạt được số điểm thi như ý.',
                 tone: 'success',
               });
             }}

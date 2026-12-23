@@ -195,7 +195,7 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
           <div className="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-xl text-xs leading-relaxed flex items-start gap-2.5">
             <Mail className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
             <span>
-              Tài khoản của bạn hiện <b>chưa được kích hoạt</b> nên chưa thể truy cập các nội dung học tập, ôn thi. Vui lòng kiểm tra email <b>{currentUser.email}</b> và nhập mã kích hoạt gồm 6 chữ số bên dưới.
+              Tài khoản của bạn hiện <b>chưa được kích hoạt</b>. Vui lòng kiểm tra email <b>{currentUser.email}</b> và nhập mã kích hoạt vào ô bên dưới.
             </span>
           </div>
 

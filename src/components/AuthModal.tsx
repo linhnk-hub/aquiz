@@ -478,7 +478,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             });
             const actData = await actResp.json().catch(() => ({}));
             if (actResp.ok) {
-              activationNotice = `Hệ thống đã gửi mã kích hoạt gồm 6 số đến ${fullEmail}.`;
+              activationNotice = `Hệ thống đã gửi mã kích hoạt đến ${fullEmail}.`;
               if (
                 typeof actData?.previewUrl === 'string' &&
                 actData.previewUrl.startsWith('https://ethereal.email/')
