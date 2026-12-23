@@ -16,11 +16,23 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-export const db = initializeFirestore(app, {
-  ignoreUndefinedProperties: true,
-  experimentalAutoDetectLongPolling: true,
-  localCache: persistentLocalCache({
-    tabManager: persistentMultipleTabManager(),
-  }),
-});
+const createDb = () => {
+  const baseSettings = {
+    ignoreUndefinedProperties: true,
+    experimentalForceLongPolling: true,
+    experimentalLongPollingOptions: { timeoutSeconds: 10 },
+  };
+  try {
+    return initializeFirestore(app, {
+      ...baseSettings,
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    });
+  } catch {
+    return initializeFirestore(app, baseSettings);
+  }
+};
+
+export const db = createDb();
 export const auth = getAuth(app);

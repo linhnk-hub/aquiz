@@ -332,9 +332,6 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 pb-6 border-b border-gray-100">
         <div>
           <h2 className="text-lg font-black text-gray-900">Danh sách giao diện ({allSkins.length})</h2>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Kéo thả các thẻ để sắp xếp thứ tự hiển thị trên menu Giao diện.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">

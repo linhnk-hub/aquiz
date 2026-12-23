@@ -1,4 +1,4 @@
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDocFromServer } from 'firebase/firestore';
 import { auth, db } from './firebase';
 
 export enum OperationType {
@@ -76,16 +76,28 @@ export function isOfflineError(error: unknown): boolean {
   const code = ((error as { code?: string } | null)?.code || '').toLowerCase();
   return (
     code === 'unavailable' ||
+    code === 'deadline-exceeded' ||
     message.includes('the client is offline') ||
     message.includes('client is offline') ||
     message.includes("backend didn't respond") ||
-    message.includes('network-request-failed')
+    message.includes('network-request-failed') ||
+    message.includes('timed out')
   );
 }
 
 export async function testFirestoreConnection(): Promise<{ permissionDenied: boolean; offline: boolean }> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { permissionDenied: false, offline: true };
+  }
+
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
   try {
-    await getDoc(doc(db, 'test', 'connection'));
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeoutId = setTimeout(() => {
+        reject(new Error('Firestore connection check timed out'));
+      }, 6500);
+    });
+    await Promise.race([getDocFromServer(doc(db, 'test', 'connection')), timeoutPromise]);
     return { permissionDenied: false, offline: false };
   } catch (error) {
     const offline = isOfflineError(error);
@@ -96,5 +108,9 @@ export async function testFirestoreConnection(): Promise<{ permissionDenied: boo
       permissionDenied: isPermissionDeniedError(error),
       offline,
     };
+  } finally {
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
   }
 }

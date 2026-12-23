@@ -2562,19 +2562,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <td className="p-3.5 text-gray-600">{u.phone || '(Trống)'}</td>
                       <td className="p-3.5 text-gray-600">{u.branch || '(Trống)'}</td>
                       <td className="p-3.5">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                          u.role === 'admin' ? 'bg-red-100 text-[#b22222]' : 'bg-emerald-100 text-[#006837]'
+                        <span className={`text-xs font-bold whitespace-nowrap ${
+                          u.role === 'admin' ? 'text-[#b22222]' : 'text-[#006837]'
                         }`}>
-                          {u.role === 'admin' ? 'Admin' : 'User'} 
+                          {u.role === 'admin' ? 'Admin' : 'User'}
                         </span>
                       </td>
                       <td className="p-3.5">
                         {isPendingActivation ? (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 whitespace-nowrap">
+                          <span className="text-xs font-bold text-amber-700 whitespace-nowrap">
                             Chưa kích hoạt
                           </span>
                         ) : (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-[#006837] whitespace-nowrap">
+                          <span className="text-xs font-bold text-[#006837] whitespace-nowrap">
                             Đã kích hoạt
                           </span>
                         )}

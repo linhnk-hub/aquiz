@@ -393,7 +393,15 @@ function AppContent() {
   // Seed initial data once (only if never seeded before and collections are empty) + subscribe in real-time
   useEffect(() => {
     let isMounted = true;
-    const unsubscribes: Array<() => void> = [];
+    let unsubscribes: Array<() => void> = [];
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let hasSubscribed = false;
+
+    const cleanupSubscriptions = () => {
+      unsubscribes.forEach((unsub) => unsub());
+      unsubscribes = [];
+      hasSubscribed = false;
+    };
 
     const reportSyncFailure = (err: unknown, op: OperationType, path: string) => {
       if (isOfflineError(err)) {
@@ -409,16 +417,8 @@ function AppContent() {
       }
     };
 
-    async function ensureConnectionAndSeed() {
-      const conn = await testFirestoreConnection();
-      if (!isMounted) return;
-      if (conn.permissionDenied) {
-        setCloudSyncError(
-          'Firestore chưa cấp quyền đọc/ghi cho project aquiz26. Vui lòng dán nội dung file firestore.rules lên Firebase Console để bật đồng bộ dữ liệu và nạp câu hỏi mới.'
-        );
-        return;
-      }
-      if (conn.offline || safeGetStorageItem('aquiz_cloud_seeded_v1') === '1') {
+    async function seedIfNeeded() {
+      if (!isMounted || safeGetStorageItem('aquiz_cloud_seeded_v1') === '1') {
         return;
       }
 
@@ -456,10 +456,32 @@ function AppContent() {
       }
     }
 
-    function initAndSubscribe() {
-      void ensureConnectionAndSeed();
+    async function initAndSubscribe() {
+      if (!isMounted || hasSubscribed) return;
 
-      if (!isMounted) return;
+      const conn = await testFirestoreConnection();
+      if (!isMounted || hasSubscribed) return;
+
+      if (conn.permissionDenied) {
+        setCloudSyncError(
+          'Firestore chưa cấp quyền đọc/ghi cho project aquiz26. Vui lòng dán nội dung file firestore.rules lên Firebase Console để bật đồng bộ dữ liệu và nạp câu hỏi mới.'
+        );
+        return;
+      }
+
+      if (conn.offline) {
+        if (retryTimer) clearTimeout(retryTimer);
+        retryTimer = setTimeout(() => {
+          retryTimer = null;
+          if (isMounted && !hasSubscribed) {
+            void initAndSubscribe();
+          }
+        }, 20000);
+        return;
+      }
+
+      hasSubscribed = true;
+      void seedIfNeeded();
 
       unsubscribes.push(
         onSnapshot(
@@ -779,11 +801,22 @@ function AppContent() {
       }
     }
 
-    initAndSubscribe();
+    const handleOnline = () => {
+      if (isMounted && !hasSubscribed) {
+        void initAndSubscribe();
+      }
+    };
+    window.addEventListener('online', handleOnline);
+    void initAndSubscribe();
 
     return () => {
       isMounted = false;
-      unsubscribes.forEach((unsub) => unsub());
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      window.removeEventListener('online', handleOnline);
+      cleanupSubscriptions();
     };
   }, []);
 
