@@ -1177,3 +1177,66 @@ export const handleVerifyLoginCredentials = async (req: Request, res: Response) 
     return res.status(500).json({ allowed: false, error: 'Lỗi xác thực tài khoản.' });
   }
 };
+
+export const handleChangePassword = async (req: Request, res: Response) => {
+  try {
+    const ip = getClientIp(req);
+    if (!checkRateLimit(`change_pwd:${ip}`, 15, 15 * 60 * 1000)) {
+      return res.status(429).json({ error: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.' });
+    }
+
+    const caller = await verifyCallerAuth(req);
+    if (!caller) {
+      return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.' });
+    }
+
+    const currentPassword = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
+    const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+    const confirmPassword =
+      typeof req.body?.confirmPassword === 'string' ? req.body.confirmPassword : '';
+
+    if (!currentPassword) {
+      return res.status(400).json({ error: 'Vui lòng nhập mật khẩu cũ.' });
+    }
+    if (newPassword.length < PASSWORD_MIN_LENGTH || newPassword.length > PASSWORD_MAX_LENGTH) {
+      return res.status(400).json({
+        error: `Mật khẩu mới phải có từ ${PASSWORD_MIN_LENGTH} đến ${PASSWORD_MAX_LENGTH} ký tự.`,
+      });
+    }
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({ error: 'Xác nhận mật khẩu mới không khớp.' });
+    }
+
+    const override = storeCache.passwordOverrides[caller.email];
+    if (!override) {
+      // Account uses Firebase Auth directly; client must reauthenticate and call updatePassword.
+      return res.json({ success: true, mode: 'client_required' });
+    }
+
+    if (!verifyPasswordScrypt(currentPassword, override)) {
+      return res.status(401).json({ error: 'Mật khẩu cũ không chính xác.' });
+    }
+
+    const syncedToFirebase = await tryUpdateFirebaseAuthPassword(caller.email, newPassword);
+    if (syncedToFirebase) {
+      delete storeCache.passwordOverrides[caller.email];
+    } else {
+      const { salt, hash } = hashPasswordScrypt(newPassword);
+      storeCache.passwordOverrides[caller.email] = {
+        salt,
+        hash,
+        updatedAt: new Date().toISOString(),
+        updatedAtMs: Date.now(),
+      };
+    }
+
+    delete storeCache.resetProofs[caller.email];
+    delete storeCache.otps[`reset:${caller.email}`];
+    persistStore();
+
+    return res.json({ success: true, mode: 'server' });
+  } catch (err) {
+    console.error('Error changing password:', err);
+    return res.status(500).json({ error: 'Không thể đổi mật khẩu. Vui lòng thử lại sau.' });
+  }
+};

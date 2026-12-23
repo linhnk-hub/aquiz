@@ -16,6 +16,7 @@ import {
   handleVerifyResetCode,
   handleResetPassword,
   handleVerifyLoginCredentials,
+  handleChangePassword,
 } from './server/authService.ts';
 
 dotenv.config();
@@ -94,6 +95,7 @@ async function startServer() {
   app.post('/api/auth/verify-reset-code', handleVerifyResetCode);
   app.post('/api/auth/reset-password', handleResetPassword);
   app.post('/api/auth/verify-login', handleVerifyLoginCredentials);
+  app.post('/api/auth/change-password', handleChangePassword);
 
   // API Routes
   app.post('/api/generate-questions', async (req, res) => {

@@ -1,15 +1,34 @@
 import React, { useState, useEffect } from 'react';
 import { User } from '../types';
-import { User as UserIcon, Mail, Phone, Building, X, CheckCircle, AlertCircle } from 'lucide-react';
+import {
+  User as UserIcon,
+  Mail,
+  Phone,
+  Building,
+  Lock,
+  Check,
+  X,
+  CheckCircle,
+  AlertCircle,
+} from 'lucide-react';
 
 const FULL_NAME_MIN_LENGTH = 6;
 const FULL_NAME_MAX_LENGTH = 30;
+const PASSWORD_MIN_LENGTH = 6;
+const PASSWORD_MAX_LENGTH = 30;
+
+type AccountSettingsTab = 'info' | 'password';
 
 interface ProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentUser: User;
   onUpdateUser: (updatedUser: User) => void | Promise<void>;
+  onChangePassword?: (
+    currentPassword: string,
+    newPassword: string,
+    confirmPassword: string
+  ) => Promise<{ ok: boolean; error?: string }>;
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
@@ -17,27 +36,44 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onClose,
   currentUser,
   onUpdateUser,
+  onChangePassword,
 }) => {
+  const [activeTab, setActiveTab] = useState<AccountSettingsTab>('info');
+
+  // Info tab state
   const [fullName, setFullName] = useState(currentUser.fullName);
   const [phone, setPhone] = useState(currentUser.phone || '');
   const [branch, setBranch] = useState(currentUser.branch || '');
-  const [success, setSuccess] = useState(false);
+
+  // Password tab state
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
+
+  const [successMsg, setSuccessMsg] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (isOpen) {
+      setActiveTab('info');
       setFullName(currentUser.fullName);
       setPhone(currentUser.phone || '');
       setBranch(currentUser.branch || '');
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setChangingPassword(false);
+      setSuccessMsg('');
       setError('');
     }
   }, [currentUser, isOpen]);
 
   useEffect(() => {
-    if (!success) return;
-    const timer = setTimeout(() => setSuccess(false), 20000);
+    if (!successMsg) return;
+    const timer = setTimeout(() => setSuccessMsg(''), 20000);
     return () => clearTimeout(timer);
-  }, [success]);
+  }, [successMsg]);
 
   useEffect(() => {
     if (!error) return;
@@ -47,6 +83,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   if (!isOpen) return null;
 
+  const switchTab = (next: AccountSettingsTab) => {
+    setActiveTab(next);
+    setError('');
+    setSuccessMsg('');
+  };
+
   const trimmedName = fullName.trim();
   const fullNameWarning =
     fullName.length > 0 &&
@@ -54,7 +96,25 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       ? `Tên tài khoản phải có từ ${FULL_NAME_MIN_LENGTH} đến ${FULL_NAME_MAX_LENGTH} ký tự.`
       : '';
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const isNewPasswordValid =
+    newPassword.length >= PASSWORD_MIN_LENGTH && newPassword.length <= PASSWORD_MAX_LENGTH;
+  const newPasswordWarning =
+    newPassword.length > 0 && !isNewPasswordValid
+      ? `Mật khẩu mới phải có từ ${PASSWORD_MIN_LENGTH} đến ${PASSWORD_MAX_LENGTH} ký tự.`
+      : '';
+  const isConfirmMatched =
+    isNewPasswordValid && confirmNewPassword.length > 0 && newPassword === confirmNewPassword;
+  const confirmPasswordWarning =
+    confirmNewPassword.length > 0 && confirmNewPassword !== newPassword
+      ? 'Xác nhận mật khẩu mới không khớp.'
+      : '';
+  const canSavePassword =
+    Boolean(onChangePassword) &&
+    oldPassword.length > 0 &&
+    isConfirmMatched &&
+    !changingPassword;
+
+  const handleInfoSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (trimmedName.length < FULL_NAME_MIN_LENGTH || trimmedName.length > FULL_NAME_MAX_LENGTH) {
       setError(`Tên tài khoản phải có từ ${FULL_NAME_MIN_LENGTH} đến ${FULL_NAME_MAX_LENGTH} ký tự.`);
@@ -68,11 +128,46 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       branch: branch.trim(),
     };
     await onUpdateUser(updated);
-    setSuccess(true);
+    setSuccessMsg('Cập nhật thông tin thành công!');
     setTimeout(() => {
-      setSuccess(false);
+      setSuccessMsg('');
       onClose();
     }, 1000);
+  };
+
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onChangePassword) return;
+    setError('');
+    setSuccessMsg('');
+
+    if (!oldPassword) {
+      setError('Vui lòng nhập mật khẩu cũ.');
+      return;
+    }
+    if (!isNewPasswordValid) {
+      setError(`Mật khẩu mới phải có từ ${PASSWORD_MIN_LENGTH} đến ${PASSWORD_MAX_LENGTH} ký tự.`);
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setError('Xác nhận mật khẩu mới không khớp.');
+      return;
+    }
+
+    setChangingPassword(true);
+    try {
+      const result = await onChangePassword(oldPassword, newPassword, confirmNewPassword);
+      if (!result.ok) {
+        setError(result.error || 'Không thể đổi mật khẩu. Vui lòng thử lại.');
+        return;
+      }
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setSuccessMsg('Đổi mật khẩu thành công!');
+    } finally {
+      setChangingPassword(false);
+    }
   };
 
   return (
@@ -87,121 +182,303 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           >
             <X className="w-5 h-5" />
           </button>
-          <h2 className="text-xl font-black pt-2">Thông tin tài khoản</h2>
+          <h2 className="text-xl font-black pt-2">Thiết lập tài khoản</h2>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {success && (
-            <div className="bg-emerald-50 border border-emerald-200 text-[#006837] px-3.5 py-2.5 rounded-lg text-xs font-bold flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 shrink-0 text-[#006837]" />
-                <span>Cập nhật thông tin thành công!</span>
+        {/* Tabs */}
+        <div
+          role="tablist"
+          aria-label="Thiết lập tài khoản"
+          className="flex border-b border-gray-200 bg-gray-50/70"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'info'}
+            onClick={() => switchTab('info')}
+            className={`flex-1 py-3 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
+              activeTab === 'info'
+                ? 'border-[#b22222] text-[#b22222] bg-white'
+                : 'border-transparent text-gray-500 hover:text-gray-800 hover:bg-gray-100/70'
+            }`}
+          >
+            <UserIcon className="w-4 h-4" />
+            <span>Thông tin</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'password'}
+            onClick={() => switchTab('password')}
+            className={`flex-1 py-3 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
+              activeTab === 'password'
+                ? 'border-[#b22222] text-[#b22222] bg-white'
+                : 'border-transparent text-gray-500 hover:text-gray-800 hover:bg-gray-100/70'
+            }`}
+          >
+            <Lock className="w-4 h-4" />
+            <span>Mật khẩu</span>
+          </button>
+        </div>
+
+        {activeTab === 'info' ? (
+          <form onSubmit={handleInfoSubmit} className="p-6 space-y-4">
+            {successMsg && (
+              <div className="bg-emerald-50 border border-emerald-200 text-[#006837] px-3.5 py-2.5 rounded-lg text-xs font-bold flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4 shrink-0 text-[#006837]" />
+                  <span>{successMsg}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSuccessMsg('')}
+                  aria-label="Đóng thông báo"
+                  title="Đóng thông báo"
+                  className="text-emerald-700/70 hover:text-emerald-950 hover:bg-emerald-100 p-0.5 rounded transition-colors shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setSuccess(false)}
-                aria-label="Đóng thông báo"
-                title="Đóng thông báo"
-                className="text-emerald-700/70 hover:text-emerald-950 hover:bg-emerald-100 p-0.5 rounded transition-colors shrink-0"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-lg text-xs flex items-start justify-between gap-2">
-              <div className="flex items-start gap-2 min-w-0">
-                <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
-                <span className="leading-snug break-words">{error}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setError('')}
-                aria-label="Đóng thông báo"
-                title="Đóng thông báo"
-                className="text-red-700/70 hover:text-red-900 hover:bg-red-100 p-0.5 rounded transition-colors shrink-0"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Email</label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
-              <input
-                type="email"
-                disabled
-                value={currentUser.email}
-                className="w-full pl-9 pr-4 py-2 text-sm bg-gray-100 border border-gray-300 rounded-lg text-gray-600 cursor-not-allowed font-mono"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Tên tài khoản</label>
-            <div className="relative">
-              <UserIcon className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
-              <input
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] outline-none"
-              />
-            </div>
-            {fullNameWarning && (
-              <p className="mt-1 text-[11px] font-semibold text-red-600 flex items-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>{fullNameWarning}</span>
-              </p>
             )}
-          </div>
 
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Số điện thoại <span className="font-normal text-gray-500">(không bắt buộc)</span></label>
-            <div className="relative">
-              <Phone className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] outline-none"
-              />
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-lg text-xs flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2 min-w-0">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+                  <span className="leading-snug break-words">{error}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setError('')}
+                  aria-label="Đóng thông báo"
+                  title="Đóng thông báo"
+                  className="text-red-700/70 hover:text-red-900 hover:bg-red-100 p-0.5 rounded transition-colors shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1">Email</label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+                <input
+                  type="email"
+                  disabled
+                  value={currentUser.email}
+                  className="w-full pl-9 pr-4 py-2 text-sm bg-gray-100 border border-gray-300 rounded-lg text-gray-600 cursor-not-allowed font-mono"
+                />
+              </div>
             </div>
-          </div>
 
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Mã chi nhánh IPCAS <span className="font-normal text-gray-500">(không bắt buộc)</span></label>
-            <div className="relative">
-              <Building className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
-              <input
-                type="text"
-                value={branch}
-                onChange={(e) => setBranch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] outline-none"
-              />
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1">Tên tài khoản</label>
+              <div className="relative">
+                <UserIcon className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] outline-none"
+                />
+              </div>
+              {fullNameWarning && (
+                <p className="mt-1 text-[11px] font-semibold text-red-600 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{fullNameWarning}</span>
+                </p>
+              )}
             </div>
-          </div>
 
-          <div className="flex space-x-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs"
-            >
-              Đóng
-            </button>
-            <button
-              type="submit"
-              className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md"
-            >
-              Lưu thay đổi
-            </button>
-          </div>
-        </form>
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1">
+                Số điện thoại <span className="font-normal text-gray-500">(không bắt buộc)</span>
+              </label>
+              <div className="relative">
+                <Phone className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1">
+                Mã chi nhánh IPCAS <span className="font-normal text-gray-500">(không bắt buộc)</span>
+              </label>
+              <div className="relative">
+                <Building className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+                <input
+                  type="text"
+                  value={branch}
+                  onChange={(e) => setBranch(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex space-x-3 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs"
+              >
+                Đóng
+              </button>
+              <button
+                type="submit"
+                className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md"
+              >
+                Lưu thay đổi
+              </button>
+            </div>
+          </form>
+        ) : (
+          <form onSubmit={handlePasswordSubmit} className="p-6 space-y-4">
+            {successMsg && (
+              <div className="bg-emerald-50 border border-emerald-200 text-[#006837] px-3.5 py-2.5 rounded-lg text-xs font-bold flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4 shrink-0 text-[#006837]" />
+                  <span>{successMsg}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSuccessMsg('')}
+                  aria-label="Đóng thông báo"
+                  title="Đóng thông báo"
+                  className="text-emerald-700/70 hover:text-emerald-950 hover:bg-emerald-100 p-0.5 rounded transition-colors shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-lg text-xs flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2 min-w-0">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+                  <span className="leading-snug break-words">{error}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setError('')}
+                  aria-label="Đóng thông báo"
+                  title="Đóng thông báo"
+                  className="text-red-700/70 hover:text-red-900 hover:bg-red-100 p-0.5 rounded transition-colors shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1">Mật khẩu cũ</label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+                <input
+                  type="password"
+                  required
+                  value={oldPassword}
+                  onChange={(e) => setOldPassword(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1">Mật khẩu mới</label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+                <input
+                  type="password"
+                  required
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className={`w-full pl-9 pr-9 py-2 text-sm border rounded-lg outline-none transition-colors ${
+                    isNewPasswordValid
+                      ? 'bg-white border-emerald-400 text-gray-900 focus:ring-2 focus:ring-[#006837] focus:border-[#006837]'
+                      : 'bg-white border-gray-300 text-gray-900 focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222]'
+                  }`}
+                />
+                {isNewPasswordValid && (
+                  <span
+                    title="Mật khẩu hợp lệ"
+                    className="absolute right-3 top-2.5 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center pointer-events-none shadow-xs"
+                  >
+                    <Check className="w-3 h-3 stroke-[3]" />
+                  </span>
+                )}
+              </div>
+              {newPasswordWarning && (
+                <p className="mt-1 text-[11px] font-semibold text-red-600 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{newPasswordWarning}</span>
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1">
+                Xác nhận mật khẩu mới
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+                <input
+                  type="password"
+                  required
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  className={`w-full pl-9 pr-9 py-2 text-sm border rounded-lg outline-none transition-colors ${
+                    isConfirmMatched
+                      ? 'bg-white border-emerald-400 text-gray-900 focus:ring-2 focus:ring-[#006837] focus:border-[#006837]'
+                      : 'bg-white border-gray-300 text-gray-900 focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222]'
+                  }`}
+                />
+                {isConfirmMatched && (
+                  <span
+                    title="Mật khẩu trùng khớp"
+                    className="absolute right-3 top-2.5 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center pointer-events-none shadow-xs"
+                  >
+                    <Check className="w-3 h-3 stroke-[3]" />
+                  </span>
+                )}
+              </div>
+              {confirmPasswordWarning && (
+                <p className="mt-1 text-[11px] font-semibold text-red-600 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{confirmPasswordWarning}</span>
+                </p>
+              )}
+            </div>
+
+            <div className="flex space-x-3 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={changingPassword}
+                className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs disabled:opacity-50"
+              >
+                Đóng
+              </button>
+              <button
+                type="submit"
+                disabled={!canSavePassword}
+                className={`flex-1 font-bold py-2.5 rounded-xl text-xs transition-all ${
+                  canSavePassword
+                    ? 'bg-[#b22222] hover:bg-[#991b1b] text-white shadow-md cursor-pointer'
+                    : 'bg-gray-200 text-gray-400 shadow-none opacity-75 cursor-not-allowed'
+                }`}
+              >
+                {changingPassword ? 'Đang lưu...' : 'Lưu thay đổi'}
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );

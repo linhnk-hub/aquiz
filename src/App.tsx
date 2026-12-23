@@ -34,7 +34,12 @@ import {
 import { SkinDemoStudio } from './components/SkinDemoStudio';
 import { apiUrl } from './utils/api';
 import { db, auth } from './firebase/firebase';
-import { signOut } from 'firebase/auth';
+import {
+  signOut,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  updatePassword,
+} from 'firebase/auth';
 import {
   OperationType,
   buildFirestoreErrorInfo,
@@ -1155,6 +1160,103 @@ function AppContent() {
         error: 'Không thể kết nối tới máy chủ để đặt lại mật khẩu. Vui lòng thử lại.',
       };
     }
+  };
+
+  const handleChangePassword = async (
+    currentPassword: string,
+    newPassword: string,
+    confirmPassword: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!currentUser) {
+      return { ok: false, error: 'Vui lòng đăng nhập lại trước khi đổi mật khẩu.' };
+    }
+    if (!currentPassword) {
+      return { ok: false, error: 'Vui lòng nhập mật khẩu cũ.' };
+    }
+    if (newPassword.length < 6 || newPassword.length > 30) {
+      return { ok: false, error: 'Mật khẩu mới phải có từ 6 đến 30 ký tự.' };
+    }
+    if (newPassword !== confirmPassword) {
+      return { ok: false, error: 'Xác nhận mật khẩu mới không khớp.' };
+    }
+
+    const fbUser = auth.currentUser;
+    const hasMatchingFbUser = Boolean(
+      fbUser && (fbUser.email || '').toLowerCase() === currentUser.email.toLowerCase()
+    );
+
+    const updateViaFirebaseClient = async (): Promise<{ ok: boolean; error?: string }> => {
+      if (!fbUser || !hasMatchingFbUser) {
+        return {
+          ok: false,
+          error: 'Phiên xác thực đã hết hạn. Vui lòng đăng xuất và đăng nhập lại.',
+        };
+      }
+      try {
+        const credential = EmailAuthProvider.credential(currentUser.email, currentPassword);
+        await reauthenticateWithCredential(fbUser, credential);
+        await updatePassword(fbUser, newPassword);
+        return { ok: true };
+      } catch (err: any) {
+        const code = String(err?.code || '');
+        if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+          return { ok: false, error: 'Mật khẩu cũ không chính xác.' };
+        }
+        if (code === 'auth/weak-password') {
+          return { ok: false, error: 'Mật khẩu mới phải có từ 6 đến 30 ký tự.' };
+        }
+        if (code === 'auth/too-many-requests') {
+          return { ok: false, error: 'Bạn đã thử quá nhiều lần. Vui lòng đợi ít phút rồi thử lại.' };
+        }
+        if (code === 'auth/requires-recent-login') {
+          return { ok: false, error: 'Vui lòng đăng xuất và đăng nhập lại để đổi mật khẩu.' };
+        }
+        return { ok: false, error: 'Không thể cập nhật mật khẩu. Vui lòng thử lại.' };
+      }
+    };
+
+    try {
+      const token = await getCallerAuthToken();
+      if (token) {
+        const resp = await fetch(apiUrl('/api/auth/change-password'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            currentPassword,
+            newPassword,
+            confirmPassword,
+          }),
+        });
+        if (resp.status !== 404 && resp.status !== 405) {
+          const rawText = await resp.text().catch(() => '');
+          let data: Record<string, any> = {};
+          try {
+            data = rawText ? JSON.parse(rawText) : {};
+          } catch {
+            data = {};
+          }
+          if (!resp.ok) {
+            return {
+              ok: false,
+              error:
+                typeof data?.error === 'string' && data.error.trim()
+                  ? data.error
+                  : 'Không thể đổi mật khẩu. Vui lòng thử lại.',
+            };
+          }
+          if (data?.mode === 'server') {
+            return { ok: true };
+          }
+        }
+      }
+    } catch {
+      // Fall back to direct Firebase client password update when backend is unavailable
+    }
+
+    return updateViaFirebaseClient();
   };
 
   const handleAddFeedback = (newFb: Feedback) => {
@@ -2291,6 +2393,7 @@ function AppContent() {
             onClose={() => setIsProfileOpen(false)}
             currentUser={currentUser}
             onUpdateUser={handleUpdateUser}
+            onChangePassword={handleChangePassword}
           />
           <FeedbackModal
             isOpen={isFeedbackOpen}
