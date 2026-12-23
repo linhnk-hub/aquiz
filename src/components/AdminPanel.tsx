@@ -1955,7 +1955,33 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <div className="relative flex-1 sm:w-64">
+              <div
+                className="inline-flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-xl px-2.5 py-1.5 shadow-xs"
+                title="Số bài ôn tập hiển thị trên 1 hàng ở trang chủ (máy tính). Điện thoại luôn 1 bài/hàng, máy tính bảng tối đa 2 bài/hàng."
+              >
+                <span className="text-xs font-bold text-gray-600 whitespace-nowrap">Số bài/hàng:</span>
+                <div className="inline-flex items-center gap-1">
+                  {([1, 2, 3, 4] as MockExamsPerRow[]).map((count) => {
+                    const isActive = practiceExamsPerRow === count;
+                    return (
+                      <button
+                        key={count}
+                        type="button"
+                        onClick={() => onUpdatePracticeExamsPerRow?.(count)}
+                        aria-pressed={isActive}
+                        className={`w-7 h-7 rounded-lg text-xs font-black transition-colors ${
+                          isActive
+                            ? 'bg-[#b22222] text-white shadow-xs'
+                            : 'bg-white text-gray-700 border border-gray-200 hover:bg-red-50 hover:text-[#b22222] hover:border-red-200'
+                        }`}
+                      >
+                        {count}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="relative flex-1 min-w-[180px] sm:flex-none sm:w-64">
                 <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
