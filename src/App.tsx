@@ -52,6 +52,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   setDoc,
   updateDoc,
@@ -770,26 +771,56 @@ function AppContent() {
 
       // Real-time visit counter synced with Firestore
       const visitRef = doc(db, 'system_meta', 'visit_stats');
+      const applyVisitCount = (rawValue: unknown) => {
+        if (!isMounted) return false;
+        const rawCount = Number(rawValue);
+        if (Number.isFinite(rawCount) && rawCount >= 0) {
+          const count = Math.floor(rawCount);
+          setVisitCount(count);
+          safeSetStorageItem('aquiz_visit_count', String(count));
+          return true;
+        }
+        return false;
+      };
+      const applyCachedVisitFallback = () => {
+        if (!isMounted) return;
+        const cached = Number(safeGetStorageItem('aquiz_visit_count') || '0');
+        if (Number.isFinite(cached) && cached > 0) {
+          setVisitCount((prev) => (prev === null ? Math.floor(cached) : prev));
+        }
+      };
+      const fetchServerVisitCount = () => {
+        getDocFromServer(visitRef)
+          .then((snap) => {
+            if (snap.exists()) {
+              applyVisitCount((snap.data() as { count?: unknown })?.count);
+            }
+          })
+          .catch((err) => {
+            if (!isOfflineError(err) && !isPermissionDeniedError(err)) {
+              console.warn('Could not read visit_stats from server:', err);
+            }
+            applyCachedVisitFallback();
+          });
+      };
+
       unsubscribes.push(
         onSnapshot(
           visitRef,
+          { includeMetadataChanges: true },
           (snap) => {
             if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) {
               return;
             }
             if (snap.exists()) {
-              const rawCount = Number((snap.data() as { count?: unknown })?.count);
-              if (Number.isFinite(rawCount) && rawCount >= 0) {
-                const count = Math.floor(rawCount);
-                setVisitCount(count);
-                safeSetStorageItem('aquiz_visit_count', String(count));
-              }
+              applyVisitCount((snap.data() as { count?: unknown })?.count);
             }
           },
           (err) => {
             if (!isOfflineError(err) && !isPermissionDeniedError(err)) {
               console.warn('Could not subscribe to visit_stats:', err);
             }
+            applyCachedVisitFallback();
           }
         )
       );
@@ -811,11 +842,18 @@ function AppContent() {
           visitRef,
           { count: increment(1), updatedAt: new Date().toISOString() },
           { merge: true }
-        ).catch((err) => {
-          if (!isOfflineError(err) && !isPermissionDeniedError(err)) {
-            console.warn('Could not increment visit_stats:', err);
-          }
-        });
+        )
+          .then(() => {
+            fetchServerVisitCount();
+          })
+          .catch((err) => {
+            if (!isOfflineError(err) && !isPermissionDeniedError(err)) {
+              console.warn('Could not increment visit_stats:', err);
+            }
+            fetchServerVisitCount();
+          });
+      } else {
+        fetchServerVisitCount();
       }
     }
 
