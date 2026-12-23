@@ -9,6 +9,7 @@ import {
   X,
   AlertCircle,
   CheckCircle,
+  Check,
   KeyRound,
   ArrowLeft,
 } from 'lucide-react';
@@ -38,6 +39,38 @@ interface AuthModalProps {
 type AuthMode = 'login' | 'register' | 'forgot';
 
 const ROOT_ADMIN_EMAIL = 'admin@agribank.com.vn';
+const NOTICE_AUTO_CLOSE_MS = 20000;
+const RESET_SPAM_MAX_REQUESTS = 3;
+const RESET_SPAM_WINDOW_MS = 30 * 60 * 1000;
+const RESET_SPAM_STORAGE_KEY = 'aquiz_reset_req_history_v1';
+
+const getLocalResetTimestamps = (email: string): number[] => {
+  try {
+    const raw = window.localStorage.getItem(RESET_SPAM_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const list = Array.isArray(parsed?.[email]) ? parsed[email] : [];
+    const now = Date.now();
+    return list.filter(
+      (ts): ts is number => typeof ts === 'number' && Number.isFinite(ts) && now - ts < RESET_SPAM_WINDOW_MS
+    );
+  } catch {
+    return [];
+  }
+};
+
+const recordLocalResetTimestamp = (email: string): void => {
+  try {
+    const raw = window.localStorage.getItem(RESET_SPAM_STORAGE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Record<string, number[]>) : {};
+    const active = getLocalResetTimestamps(email);
+    active.push(Date.now());
+    parsed[email] = active;
+    window.localStorage.setItem(RESET_SPAM_STORAGE_KEY, JSON.stringify(parsed));
+  } catch {
+    // Ignore storage errors
+  }
+};
 
 export const AuthModal: React.FC<AuthModalProps> = ({
   isOpen,
@@ -64,8 +97,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [resetCooldown, setResetCooldown] = useState(0);
   const [resetPreviewUrl, setResetPreviewUrl] = useState('');
   const [resetSentNotice, setResetSentNotice] = useState('');
-  const [autoCloseResetNotice, setAutoCloseResetNotice] = useState(true);
-  const [resetSentAutoCloseSec, setResetSentAutoCloseSec] = useState(0);
   const newPasswordInputRef = useRef<HTMLInputElement | null>(null);
 
   const [error, setError] = useState('');
@@ -73,22 +104,34 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (resetCooldown <= 0) return;
+    if (resetCooldown <= 0 || isResetCodeVerified) return;
     const timer = setTimeout(() => setResetCooldown((c) => Math.max(0, c - 1)), 1000);
     return () => clearTimeout(timer);
-  }, [resetCooldown]);
+  }, [resetCooldown, isResetCodeVerified]);
 
   useEffect(() => {
-    if (!resetSentNotice || !autoCloseResetNotice) return;
-    if (resetSentAutoCloseSec <= 0) {
-      setResetSentNotice('');
-      return;
-    }
+    if (!resetSentNotice) return;
     const timer = setTimeout(() => {
-      setResetSentAutoCloseSec((s) => Math.max(0, s - 1));
-    }, 1000);
+      setResetSentNotice('');
+    }, NOTICE_AUTO_CLOSE_MS);
     return () => clearTimeout(timer);
-  }, [resetSentNotice, autoCloseResetNotice, resetSentAutoCloseSec]);
+  }, [resetSentNotice]);
+
+  useEffect(() => {
+    if (!error) return;
+    const timer = setTimeout(() => {
+      setError('');
+    }, NOTICE_AUTO_CLOSE_MS);
+    return () => clearTimeout(timer);
+  }, [error]);
+
+  useEffect(() => {
+    if (!successMsg) return;
+    const timer = setTimeout(() => {
+      setSuccessMsg('');
+    }, NOTICE_AUTO_CLOSE_MS);
+    return () => clearTimeout(timer);
+  }, [successMsg]);
 
   if (!isOpen) return null;
 
@@ -103,9 +146,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setResetProofToken('');
     setNewPassword('');
     setConfirmNewPassword('');
+    setResetCooldown(0);
     setResetPreviewUrl('');
     setResetSentNotice('');
-    setResetSentAutoCloseSec(0);
   };
 
   const switchMode = (nextMode: AuthMode) => {
@@ -178,12 +221,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   const handleRequestResetCode = async () => {
-    if (requestingResetCode || resetCooldown > 0) return;
+    if (requestingResetCode || resetCooldown > 0 || isResetCodeVerified) return;
     resetFeedback();
 
     const parsed = parseAgribankEmail(emailPrefix);
     if (!parsed.email) {
       setError(parsed.error || 'Email không hợp lệ.');
+      return;
+    }
+
+    const recentHits = getLocalResetTimestamps(parsed.email);
+    if (recentHits.length >= RESET_SPAM_MAX_REQUESTS) {
+      const oldest = Math.min(...recentHits);
+      const waitMins = Math.max(1, Math.ceil((oldest + RESET_SPAM_WINDOW_MS - Date.now()) / 60000));
+      setError(
+        `Bạn chỉ được phép gửi yêu cầu mã xác nhận tối đa ${RESET_SPAM_MAX_REQUESTS} lần trong vòng 30 phút. Vui lòng thử lại sau khoảng ${waitMins} phút.`
+      );
       return;
     }
 
@@ -215,6 +268,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         return;
       }
 
+      recordLocalResetTimestamp(parsed.email);
       setResetCooldown(Number(data?.cooldownSeconds) || 60);
       setIsResetCodeVerified(false);
       setResetProofToken('');
@@ -226,7 +280,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           : ''
       );
       setResetSentNotice(`Hệ thống đã gửi mã xác nhận đến email ${parsed.email}.`);
-      setResetSentAutoCloseSec(5);
     } catch {
       setError('Không thể kết nối đến máy chủ gửi email. Vui lòng thử lại.');
     } finally {
@@ -272,8 +325,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
       setResetProofToken(String(data.resetProofToken));
       setIsResetCodeVerified(true);
+      setResetCooldown(0);
       setResetSentNotice('');
-      setResetSentAutoCloseSec(0);
       setError('');
       setSuccessMsg('Xác nhận thành công');
       setTimeout(() => newPasswordInputRef.current?.focus(), 50);
@@ -333,7 +386,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setMode('login');
       setPassword('');
       resetForgotState();
-      setSuccessMsg('Cấp lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.');
+      setSuccessMsg('Cấp lại mật khẩu thành công!\nVui lòng đăng nhập bằng mật khẩu mới.');
     } catch {
       setError('Lỗi kết nối khi cấp lại mật khẩu. Vui lòng thử lại.');
     } finally {
@@ -576,249 +629,301 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
 
         {mode === 'forgot' ? (
-          <form onSubmit={handleResetPasswordSubmit} className="p-6 space-y-4 overflow-y-auto">
-            {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-xs flex items-center space-x-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <p className="text-xs text-gray-600 leading-relaxed">
-              Nhập địa chỉ email tài khoản của bạn. Hệ thống sẽ gửi mã xác nhận cấp lại mật khẩu đến email này.
-            </p>
-
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Email</label>
-              <div className="flex rounded-lg border border-gray-300 overflow-hidden focus-within:ring-2 focus-within:ring-[#b22222] focus-within:border-[#b22222]">
-                <div className="relative flex-grow flex items-center">
-                  <Mail className="absolute left-3 w-4 h-4 text-gray-400" />
-                  <input
-                    type="text"
-                    required
-                    value={emailPrefix}
-                    onChange={(e) => {
-                      setEmailPrefix(e.target.value);
-                      if (isResetCodeVerified || resetProofToken) {
-                        setIsResetCodeVerified(false);
-                        setResetProofToken('');
-                        setNewPassword('');
-                        setConfirmNewPassword('');
-                      }
-                    }}
-                    className="w-full pl-9 pr-2 py-2 text-sm outline-none bg-transparent"
-                  />
-                </div>
-                <div className="bg-gray-100 text-gray-600 px-3 py-2 text-xs font-bold flex items-center border-l border-gray-300 select-none">
-                  @agribank.com.vn
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              disabled={requestingResetCode || resetCooldown > 0}
-              onClick={() => void handleRequestResetCode()}
-              className="w-full bg-[#b22222] hover:bg-[#991b1b] disabled:opacity-60 text-white font-bold py-2.5 rounded-lg shadow-md transition-all text-sm"
-            >
-              {requestingResetCode
-                ? 'Đang gửi yêu cầu...'
-                : resetCooldown > 0
-                ? `Gửi lại yêu cầu (${resetCooldown}s)`
-                : 'Gửi yêu cầu'}
-            </button>
-
-            {resetPreviewUrl && (
-              <div className="bg-blue-50 border border-blue-200 text-blue-900 px-3.5 py-2.5 rounded-lg text-xs flex items-center justify-between gap-2">
-                <span>Email thử nghiệm (môi trường preview):</span>
-                <a
-                  href={resetPreviewUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-bold text-blue-700 underline shrink-0"
-                >
-                  Mở email
-                </a>
-              </div>
-            )}
-
-            {resetSentNotice && (
-              <div
-                role="status"
-                aria-live="polite"
-                className="bg-emerald-50 border border-emerald-200 text-[#006837] px-3.5 py-2.5 rounded-lg text-xs space-y-2"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-2 min-w-0">
-                    <CheckCircle className="w-4 h-4 shrink-0 text-[#006837] mt-0.5" />
-                    <span className="leading-snug break-words">{resetSentNotice}</span>
+          (() => {
+            const isNewPasswordValid = isResetCodeVerified && newPassword.length >= 6;
+            const isPasswordsMatched =
+              isNewPasswordValid && confirmNewPassword.length > 0 && newPassword === confirmNewPassword;
+            return (
+              <form onSubmit={handleResetPasswordSubmit} className="p-6 space-y-4 overflow-y-auto">
+                {error && (
+                  <div className="bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-lg text-xs flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2 min-w-0">
+                      <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+                      <span className="leading-snug break-words">{error}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setError('')}
+                      aria-label="Đóng thông báo"
+                      title="Đóng thông báo"
+                      className="text-red-700/70 hover:text-red-900 hover:bg-red-100 p-0.5 rounded transition-colors shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setResetSentNotice('');
-                      setResetSentAutoCloseSec(0);
-                    }}
-                    aria-label="Đóng thông báo"
-                    title="Đóng thông báo"
-                    className="text-emerald-700/70 hover:text-emerald-950 hover:bg-emerald-100 p-0.5 rounded transition-colors shrink-0"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-                <label className="inline-flex items-center gap-1.5 text-[11px] text-emerald-800 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={autoCloseResetNotice}
-                    onChange={(e) => {
-                      const next = e.target.checked;
-                      setAutoCloseResetNotice(next);
-                      if (next) {
-                        setResetSentAutoCloseSec(5);
-                      }
-                    }}
-                    className="rounded border-emerald-400 text-[#006837] focus:ring-[#006837]"
-                  />
-                  <span>
-                    Tự động đóng sau 5 giây
-                    {autoCloseResetNotice && resetSentAutoCloseSec > 0
-                      ? ` (${resetSentAutoCloseSec}s)`
-                      : ''}
-                  </span>
-                </label>
-              </div>
-            )}
+                )}
 
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">
-                Mã xác nhận (6 số)
-              </label>
-              <div className="flex gap-2">
-                <div className="relative flex-grow">
-                  <KeyRound className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    disabled={verifyingResetCode || isResetCodeVerified}
-                    value={resetCode}
-                    onChange={(e) => {
-                      const next = e.target.value.replace(/\D/g, '').slice(0, 6);
-                      setResetCode(next);
-                      if (next.length === 6 && emailPrefix.trim() && !isResetCodeVerified && !verifyingResetCode) {
-                        void handleVerifyResetCode(next);
-                      }
-                    }}
-                    placeholder="000000"
-                    className={`w-full pl-9 pr-4 py-2 text-sm font-mono font-bold tracking-[0.35em] border rounded-lg outline-none transition-colors ${
-                      isResetCodeVerified
-                        ? 'bg-emerald-50 border-emerald-300 text-[#006837]'
-                        : 'border-gray-300 focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222]'
-                    }`}
-                  />
+                <p className="text-xs text-gray-600 leading-relaxed">
+                  Nhập địa chỉ email tài khoản của bạn. Hệ thống sẽ gửi mã xác nhận cấp lại mật khẩu đến email này.
+                </p>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Email</label>
+                  <div className="flex rounded-lg border border-gray-300 overflow-hidden focus-within:ring-2 focus-within:ring-[#b22222] focus-within:border-[#b22222]">
+                    <div className="relative flex-grow flex items-center">
+                      <Mail className="absolute left-3 w-4 h-4 text-gray-400" />
+                      <input
+                        type="text"
+                        required
+                        value={emailPrefix}
+                        onChange={(e) => {
+                          setEmailPrefix(e.target.value);
+                          if (isResetCodeVerified || resetProofToken) {
+                            setIsResetCodeVerified(false);
+                            setResetProofToken('');
+                            setNewPassword('');
+                            setConfirmNewPassword('');
+                          }
+                        }}
+                        className="w-full pl-9 pr-2 py-2 text-sm outline-none bg-transparent"
+                      />
+                    </div>
+                    <div className="bg-gray-100 text-gray-600 px-3 py-2 text-xs font-bold flex items-center border-l border-gray-300 select-none">
+                      @agribank.com.vn
+                    </div>
+                  </div>
                 </div>
+
                 <button
                   type="button"
-                  disabled={verifyingResetCode || isResetCodeVerified || resetCode.replace(/\D/g, '').length !== 6}
-                  onClick={() => void handleVerifyResetCode()}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-bold shrink-0 transition-colors ${
-                    isResetCodeVerified
-                      ? 'bg-emerald-100 text-[#006837] border border-emerald-300'
-                      : 'bg-[#006837] hover:bg-[#00522b] disabled:bg-gray-200 disabled:text-gray-500 text-white'
-                  }`}
+                  disabled={requestingResetCode || resetCooldown > 0 || isResetCodeVerified}
+                  onClick={() => void handleRequestResetCode()}
+                  className="w-full bg-[#b22222] hover:bg-[#991b1b] disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold py-2.5 rounded-lg shadow-md transition-all text-sm"
                 >
-                  {verifyingResetCode
-                    ? 'Đang kiểm tra...'
+                  {requestingResetCode
+                    ? 'Đang gửi yêu cầu...'
                     : isResetCodeVerified
-                    ? 'Đã xác nhận'
-                    : 'Xác nhận'}
+                    ? 'Đã gửi yêu cầu'
+                    : resetCooldown > 0
+                    ? `Gửi lại yêu cầu (${resetCooldown}s)`
+                    : 'Gửi yêu cầu'}
                 </button>
-              </div>
-            </div>
 
-            {isResetCodeVerified && (
-              <div className="bg-emerald-50 border border-emerald-300 text-[#006837] px-4 py-2.5 rounded-lg text-xs font-bold flex items-center space-x-2">
-                <CheckCircle className="w-4 h-4 shrink-0 text-[#006837]" />
-                <span>Xác nhận thành công</span>
-              </div>
-            )}
+                {resetPreviewUrl && (
+                  <div className="bg-blue-50 border border-blue-200 text-blue-900 px-3.5 py-2.5 rounded-lg text-xs flex items-center justify-between gap-2">
+                    <span>Email thử nghiệm (môi trường preview):</span>
+                    <a
+                      href={resetPreviewUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-blue-700 underline shrink-0"
+                    >
+                      Mở email
+                    </a>
+                  </div>
+                )}
 
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Mật khẩu mới</label>
-              <div className="relative">
-                <Lock className={`absolute left-3 top-2.5 w-4 h-4 ${isResetCodeVerified ? 'text-gray-400' : 'text-gray-300'}`} />
-                <input
-                  ref={newPasswordInputRef}
-                  type="password"
-                  required
-                  minLength={6}
-                  disabled={!isResetCodeVerified}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder={isResetCodeVerified ? 'Nhập mật khẩu mới' : ''}
-                  className={`w-full pl-9 pr-4 py-2 text-sm border rounded-lg outline-none transition-colors ${
-                    isResetCodeVerified
-                      ? 'bg-white border-gray-300 text-gray-900 focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222]'
-                      : 'bg-gray-100 border-gray-200 text-gray-400 placeholder-gray-400 cursor-not-allowed'
-                  }`}
-                />
-              </div>
-            </div>
+                {resetSentNotice && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="bg-emerald-50 border border-emerald-200 text-[#006837] px-3.5 py-2.5 rounded-lg text-xs flex items-start justify-between gap-2"
+                  >
+                    <div className="flex items-start gap-2 min-w-0">
+                      <CheckCircle className="w-4 h-4 shrink-0 text-[#006837] mt-0.5" />
+                      <span className="leading-snug break-words">{resetSentNotice}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setResetSentNotice('')}
+                      aria-label="Đóng thông báo"
+                      title="Đóng thông báo"
+                      className="text-emerald-700/70 hover:text-emerald-950 hover:bg-emerald-100 p-0.5 rounded transition-colors shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
 
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Nhập lại mật khẩu mới</label>
-              <div className="relative">
-                <Lock className={`absolute left-3 top-2.5 w-4 h-4 ${isResetCodeVerified ? 'text-gray-400' : 'text-gray-300'}`} />
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  disabled={!isResetCodeVerified}
-                  value={confirmNewPassword}
-                  onChange={(e) => setConfirmNewPassword(e.target.value)}
-                  placeholder={isResetCodeVerified ? 'Nhập lại mật khẩu mới' : ''}
-                  className={`w-full pl-9 pr-4 py-2 text-sm border rounded-lg outline-none transition-colors ${
-                    isResetCodeVerified
-                      ? 'bg-white border-gray-300 text-gray-900 focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222]'
-                      : 'bg-gray-100 border-gray-200 text-gray-400 placeholder-gray-400 cursor-not-allowed'
-                  }`}
-                />
-              </div>
-            </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Mã xác nhận (6 số)
+                  </label>
+                  <div className="flex gap-2">
+                    <div className="relative flex-grow">
+                      <KeyRound
+                        className={`absolute left-3 top-2.5 w-4 h-4 ${
+                          isResetCodeVerified ? 'text-gray-300' : 'text-gray-400'
+                        }`}
+                      />
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        disabled={verifyingResetCode || isResetCodeVerified}
+                        value={resetCode}
+                        onChange={(e) => {
+                          const next = e.target.value.replace(/\D/g, '').slice(0, 6);
+                          setResetCode(next);
+                          if (next.length === 6 && emailPrefix.trim() && !isResetCodeVerified && !verifyingResetCode) {
+                            void handleVerifyResetCode(next);
+                          }
+                        }}
+                        placeholder="000000"
+                        className={`w-full pl-9 pr-4 py-2 text-sm font-mono font-bold tracking-[0.35em] border rounded-lg outline-none transition-colors ${
+                          isResetCodeVerified
+                            ? 'bg-gray-100 border-gray-200 text-gray-400 opacity-60 cursor-not-allowed'
+                            : 'border-gray-300 focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222]'
+                        }`}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={verifyingResetCode || isResetCodeVerified || resetCode.replace(/\D/g, '').length !== 6}
+                      onClick={() => void handleVerifyResetCode()}
+                      className={`px-3.5 py-2 rounded-lg text-xs font-bold shrink-0 transition-colors ${
+                        isResetCodeVerified
+                          ? 'bg-gray-200 text-gray-400 border border-gray-200 opacity-60 cursor-not-allowed'
+                          : 'bg-[#006837] hover:bg-[#00522b] disabled:bg-gray-200 disabled:text-gray-500 text-white'
+                      }`}
+                    >
+                      {verifyingResetCode
+                        ? 'Đang kiểm tra...'
+                        : isResetCodeVerified
+                        ? 'Đã xác nhận'
+                        : 'Xác nhận'}
+                    </button>
+                  </div>
+                </div>
 
-            <button
-              type="submit"
-              disabled={submitting || !isResetCodeVerified}
-              className="w-full bg-[#b22222] hover:bg-[#991b1b] disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white font-bold py-2.5 rounded-lg shadow-md transition-all text-sm"
-            >
-              {submitting ? 'Đang cập nhật...' : 'Hoàn thành'}
-            </button>
+                {isResetCodeVerified && successMsg && (
+                  <div className="bg-emerald-50 border border-emerald-300 text-[#006837] px-3.5 py-2.5 rounded-lg text-xs font-bold flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <CheckCircle className="w-4 h-4 shrink-0 text-[#006837]" />
+                      <span>{successMsg}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSuccessMsg('')}
+                      aria-label="Đóng thông báo"
+                      title="Đóng thông báo"
+                      className="text-emerald-700/70 hover:text-emerald-950 hover:bg-emerald-100 p-0.5 rounded transition-colors shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
 
-            <div className="text-center pt-1">
-              <button
-                type="button"
-                onClick={() => switchMode('login')}
-                className="inline-flex items-center gap-1 text-xs text-[#006837] hover:underline font-semibold"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Quay lại đăng nhập</span>
-              </button>
-            </div>
-          </form>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Mật khẩu mới</label>
+                  <div className="relative">
+                    <Lock className={`absolute left-3 top-2.5 w-4 h-4 ${isResetCodeVerified ? 'text-gray-400' : 'text-gray-300'}`} />
+                    <input
+                      ref={newPasswordInputRef}
+                      type="password"
+                      required
+                      minLength={6}
+                      disabled={!isResetCodeVerified}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder={isResetCodeVerified ? 'Nhập mật khẩu mới (tối thiểu 6 ký tự)' : ''}
+                      className={`w-full pl-9 pr-9 py-2 text-sm border rounded-lg outline-none transition-colors ${
+                        isResetCodeVerified
+                          ? isNewPasswordValid
+                            ? 'bg-white border-emerald-400 text-gray-900 focus:ring-2 focus:ring-[#006837] focus:border-[#006837]'
+                            : 'bg-white border-gray-300 text-gray-900 focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222]'
+                          : 'bg-gray-100 border-gray-200 text-gray-400 placeholder-gray-400 cursor-not-allowed'
+                      }`}
+                    />
+                    {isNewPasswordValid && (
+                      <span
+                        title="Mật khẩu hợp lệ"
+                        className="absolute right-3 top-2.5 w-4 h-4 rounded-full bg-emerald-100 text-[#006837] flex items-center justify-center pointer-events-none"
+                      >
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Nhập lại mật khẩu mới</label>
+                  <div className="relative">
+                    <Lock className={`absolute left-3 top-2.5 w-4 h-4 ${isResetCodeVerified ? 'text-gray-400' : 'text-gray-300'}`} />
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      disabled={!isResetCodeVerified}
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      placeholder={isResetCodeVerified ? 'Nhập lại mật khẩu mới' : ''}
+                      className={`w-full pl-9 pr-9 py-2 text-sm border rounded-lg outline-none transition-colors ${
+                        isResetCodeVerified
+                          ? isPasswordsMatched
+                            ? 'bg-white border-emerald-400 text-gray-900 focus:ring-2 focus:ring-[#006837] focus:border-[#006837]'
+                            : 'bg-white border-gray-300 text-gray-900 focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222]'
+                          : 'bg-gray-100 border-gray-200 text-gray-400 placeholder-gray-400 cursor-not-allowed'
+                      }`}
+                    />
+                    {isPasswordsMatched && (
+                      <span
+                        title="Mật khẩu trùng khớp"
+                        className="absolute right-3 top-2.5 w-4 h-4 rounded-full bg-emerald-100 text-[#006837] flex items-center justify-center pointer-events-none"
+                      >
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting || !isResetCodeVerified || !isPasswordsMatched}
+                  className="w-full bg-[#b22222] hover:bg-[#991b1b] disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white font-bold py-2.5 rounded-lg shadow-md transition-all text-sm"
+                >
+                  {submitting ? 'Đang cập nhật...' : 'Hoàn thành'}
+                </button>
+
+                <div className="text-center pt-1">
+                  <button
+                    type="button"
+                    onClick={() => switchMode('login')}
+                    className="inline-flex items-center gap-1 text-xs text-[#006837] hover:underline font-semibold"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Quay lại đăng nhập</span>
+                  </button>
+                </div>
+              </form>
+            );
+          })()
         ) : (
           <form onSubmit={handleSubmit} className="p-6 space-y-4">
             {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-xs flex items-center space-x-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
-                <span>{error}</span>
+              <div className="bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-lg text-xs flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2 min-w-0">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+                  <span className="leading-snug break-words">{error}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setError('')}
+                  aria-label="Đóng thông báo"
+                  title="Đóng thông báo"
+                  className="text-red-700/70 hover:text-red-900 hover:bg-red-100 p-0.5 rounded transition-colors shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
             )}
 
             {successMsg && (
-              <div className="bg-emerald-50 border border-emerald-200 text-[#006837] px-4 py-3 rounded-lg text-xs flex items-center space-x-2">
-                <CheckCircle className="w-4 h-4 shrink-0 text-[#006837]" />
-                <span>{successMsg}</span>
+              <div className="bg-emerald-50 border border-emerald-200 text-[#006837] px-3.5 py-2.5 rounded-lg text-xs flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2 min-w-0">
+                  <CheckCircle className="w-4 h-4 shrink-0 text-[#006837] mt-0.5" />
+                  <span className="leading-snug whitespace-pre-line break-words">{successMsg}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSuccessMsg('')}
+                  aria-label="Đóng thông báo"
+                  title="Đóng thông báo"
+                  className="text-emerald-700/70 hover:text-emerald-950 hover:bg-emerald-100 p-0.5 rounded transition-colors shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
             )}
 

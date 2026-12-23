@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { User } from '../types';
-import { User as UserIcon, Mail, Phone, Building, X } from 'lucide-react';
+import { User as UserIcon, Mail, Phone, Building, X, CheckCircle } from 'lucide-react';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -28,6 +28,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     }
   }, [currentUser, isOpen]);
 
+  useEffect(() => {
+    if (!success) return;
+    const timer = setTimeout(() => setSuccess(false), 20000);
+    return () => clearTimeout(timer);
+  }, [success]);
+
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -49,10 +55,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
       <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-red-100">
-        <div className="bg-gradient-to-r from-[#b22222] to-[#8b0000] text-white p-6 relative">
+        <div className="aq-modal-header bg-gradient-to-r from-[#b22222] to-[#8b0000] text-white p-6 relative">
           <button
+            type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 text-white/80 hover:text-white bg-black/10 hover:bg-black/20 p-1.5 rounded-full transition-colors"
+            aria-label="Đóng hộp thoại"
+            className="aq-modal-close-btn absolute top-4 right-4 text-white/80 hover:text-white bg-black/10 hover:bg-black/20 p-1.5 rounded-full transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -61,8 +69,20 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {success && (
-            <div className="bg-emerald-50 border border-emerald-200 text-[#006837] px-4 py-3 rounded-lg text-xs font-bold text-center">
-              Cập nhật thông tin thành công!
+            <div className="bg-emerald-50 border border-emerald-200 text-[#006837] px-3.5 py-2.5 rounded-lg text-xs font-bold flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 shrink-0 text-[#006837]" />
+                <span>Cập nhật thông tin thành công!</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSuccess(false)}
+                aria-label="Đóng thông báo"
+                title="Đóng thông báo"
+                className="text-emerald-700/70 hover:text-emerald-950 hover:bg-emerald-100 p-0.5 rounded transition-colors shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
           )}
 

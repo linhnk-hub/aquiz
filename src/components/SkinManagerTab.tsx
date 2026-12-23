@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { AqSkin } from '../types';
 import {
   DEFAULT_SKIN,
@@ -57,6 +57,12 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
   const [pastedCode, setPastedCode] = useState('');
   const [pasteError, setPasteError] = useState<string | null>(null);
   const [isImportingCode, setIsImportingCode] = useState(false);
+
+  useEffect(() => {
+    if (!statusMessage) return;
+    const timer = setTimeout(() => setStatusMessage(null), 20000);
+    return () => clearTimeout(timer);
+  }, [statusMessage]);
 
   const allSkins: AqSkin[] = getOrderedSkins(skins);
   const activeSkin = allSkins.find((s) => s.id === activeSkinId) || DEFAULT_SKIN;
@@ -369,7 +375,7 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
 
       {statusMessage && (
         <div
-          className={`flex items-start gap-2.5 p-3.5 rounded-xl border text-xs font-medium ${
+          className={`flex items-start justify-between gap-2.5 p-3.5 rounded-xl border text-xs font-medium ${
             statusMessage.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-[#006837]'
               : statusMessage.type === 'warning'
@@ -377,12 +383,23 @@ export const SkinManagerTab: React.FC<SkinManagerTabProps> = ({
               : 'bg-red-50 border-red-200 text-[#b22222]'
           }`}
         >
-          {statusMessage.type === 'success' ? (
-            <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          ) : (
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          )}
-          <span>{statusMessage.text}</span>
+          <div className="flex items-start gap-2.5 min-w-0">
+            {statusMessage.type === 'success' ? (
+              <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            )}
+            <span className="leading-snug break-words">{statusMessage.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setStatusMessage(null)}
+            aria-label="Đóng thông báo"
+            title="Đóng thông báo"
+            className="opacity-70 hover:opacity-100 p-0.5 rounded transition-opacity shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 

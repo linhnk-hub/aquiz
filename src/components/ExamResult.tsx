@@ -114,15 +114,15 @@ export const ExamResult: React.FC<ExamResultProps> = ({
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 text-center">
           <div className="text-xs text-gray-500 font-bold mb-1">Số câu đúng</div>
-          <div className="text-2xl font-black text-[#006837]">{attempt.correctCount} / {attempt.totalQuestions}</div>
+          <div className="aq-quiz-stat-correct text-2xl font-black text-[#006837]">{attempt.correctCount} / {attempt.totalQuestions}</div>
         </div>
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 text-center">
           <div className="text-xs text-gray-500 font-bold mb-1">Số câu sai</div>
-          <div className="text-2xl font-black text-[#b22222]">{attempt.incorrectCount}</div>
+          <div className="aq-quiz-stat-incorrect text-2xl font-black text-[#b22222]">{attempt.incorrectCount}</div>
         </div>
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 text-center">
           <div className="text-xs text-gray-500 font-bold mb-1">Bỏ qua</div>
-          <div className="text-2xl font-black text-amber-600">{attempt.unansweredCount}</div>
+          <div className="aq-quiz-stat-unanswered text-2xl font-black text-amber-600">{attempt.unansweredCount}</div>
         </div>
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 text-center">
           <div className="text-xs text-gray-500 font-bold mb-1">Thời gian làm bài</div>
@@ -146,7 +146,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
             <button
               onClick={() => setFilter('correct')}
               className={`flex-1 sm:flex-none whitespace-nowrap px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-colors text-center ${
-                filter === 'correct' ? 'bg-[#006837] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                filter === 'correct' ? 'aq-quiz-btn-correct-active bg-[#006837] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
               Đúng ({attempt.correctCount})
@@ -154,7 +154,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
             <button
               onClick={() => setFilter('incorrect')}
               className={`flex-1 sm:flex-none whitespace-nowrap px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-colors text-center ${
-                filter === 'incorrect' ? 'bg-[#b22222] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                filter === 'incorrect' ? 'aq-quiz-btn-incorrect-active bg-[#b22222] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
               Sai ({attempt.incorrectCount})
@@ -162,7 +162,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
             <button
               onClick={() => setFilter('unanswered')}
               className={`flex-1 sm:flex-none whitespace-nowrap px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-colors text-center ${
-                filter === 'unanswered' ? 'bg-amber-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                filter === 'unanswered' ? 'aq-quiz-btn-unanswered-active bg-amber-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
               Bỏ qua ({unansweredInPoolCount})
@@ -192,7 +192,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
             <div
               key={q.id}
               className={`bg-white rounded-2xl shadow-sm border p-6 space-y-4 ${
-                isCorrect ? 'border-emerald-200' : isUnanswered ? 'border-amber-200' : 'border-red-200'
+                isCorrect ? 'aq-quiz-card-correct border-emerald-200' : isUnanswered ? 'aq-quiz-card-unanswered border-amber-200' : 'aq-quiz-card-incorrect border-red-200'
               }`}
             >
               <div className="flex justify-between items-start">
@@ -201,10 +201,10 @@ export const ExamResult: React.FC<ExamResultProps> = ({
                 </span>
                 <span className={`px-2.5 py-1 rounded-md text-xs font-bold flex items-center space-x-1 ${
                   isCorrect
-                    ? 'bg-emerald-50 text-[#006837] border border-emerald-300'
+                    ? 'aq-quiz-status-correct bg-emerald-50 text-[#006837] border border-emerald-300'
                     : isUnanswered
-                    ? 'bg-amber-50 text-amber-700 border border-amber-300'
-                    : 'bg-red-50 text-[#b22222] border border-red-300'
+                    ? 'aq-quiz-status-unanswered bg-amber-50 text-amber-700 border border-amber-300'
+                    : 'aq-quiz-status-incorrect bg-red-50 text-[#b22222] border border-red-300'
                 }`}>
                   {isCorrect ? (
                     <>
@@ -240,11 +240,11 @@ export const ExamResult: React.FC<ExamResultProps> = ({
                     let optClass = 'bg-gray-50/50 border-gray-200 text-gray-800';
                     let badgeClass = 'bg-white border border-gray-300 text-gray-600';
                     if (isRightAnswer) {
-                      optClass = 'bg-emerald-50 border-emerald-400 text-[#006837] font-bold';
-                      badgeClass = 'bg-[#006837] text-white';
+                      optClass = 'aq-result-option-correct bg-emerald-50 border-emerald-400 text-[#006837] font-bold';
+                      badgeClass = 'aq-correct-option-badge bg-[#006837] text-white';
                     } else if (isUserSelection && !isCorrect) {
-                      optClass = 'bg-red-50 border-red-300 text-[#b22222] font-bold';
-                      badgeClass = 'bg-[#b22222] text-white';
+                      optClass = 'aq-result-option-incorrect bg-red-50 border-red-300 text-[#b22222] font-bold';
+                      badgeClass = 'aq-incorrect-option-badge bg-[#b22222] text-white';
                     }
 
                     return (

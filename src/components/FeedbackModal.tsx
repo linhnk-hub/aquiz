@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { User, Feedback } from '../types';
-import { MessageSquare, X, Send, QrCode } from 'lucide-react';
+import { MessageSquare, X, Send, QrCode, CheckCircle } from 'lucide-react';
 
 interface FeedbackModalProps {
   isOpen: boolean;
@@ -20,6 +20,14 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
   const [content, setContent] = useState('');
   const [type, setType] = useState<'bug' | 'suggestion' | 'donate'>('bug');
   const [success, setSuccess] = useState(false);
+
+  useEffect(() => {
+    if (!success) return;
+    const timer = setTimeout(() => {
+      setSuccess(false);
+    }, 20000);
+    return () => clearTimeout(timer);
+  }, [success]);
 
   if (!isOpen) return null;
 
@@ -53,10 +61,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
       <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-red-100">
-        <div className="bg-gradient-to-r from-[#006837] to-[#047857] text-white p-6 relative">
+        <div className="aq-modal-header bg-gradient-to-r from-[#b22222] to-[#8b0000] text-white p-6 relative">
           <button
+            type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 text-white/80 hover:text-white bg-black/10 hover:bg-black/20 p-1.5 rounded-full transition-colors"
+            aria-label="Đóng hộp thoại"
+            className="aq-modal-close-btn absolute top-4 right-4 text-white/80 hover:text-white bg-black/10 hover:bg-black/20 p-1.5 rounded-full transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -68,8 +78,20 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {success && (
-            <div className="bg-emerald-50 border border-emerald-200 text-[#006837] px-4 py-3 rounded-lg text-xs font-bold text-center">
-              Đã gửi thành công. Xin cảm ơn!
+            <div className="bg-emerald-50 border border-emerald-200 text-[#006837] px-3.5 py-2.5 rounded-lg text-xs font-bold flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 shrink-0 text-[#006837]" />
+                <span>Đã gửi thành công. Xin cảm ơn!</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSuccess(false)}
+                aria-label="Đóng thông báo"
+                title="Đóng thông báo"
+                className="text-emerald-700/70 hover:text-emerald-950 hover:bg-emerald-100 p-0.5 rounded transition-colors shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
           )}
 
@@ -78,7 +100,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
             <select
               value={type}
               onChange={(e) => setType(e.target.value as 'bug' | 'suggestion' | 'donate')}
-              className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#006837]"
+              className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-[#b22222]"
             >
               <option value="bug">Báo lỗi</option>
               <option value="suggestion">Góp ý</option>
@@ -116,7 +138,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 rows={4}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                className="w-full p-3 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#006837] outline-none"
+                className="w-full p-3 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] outline-none"
               />
             )}
           </div>
@@ -141,7 +163,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 bg-[#006837] hover:bg-[#00522b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md flex items-center justify-center space-x-1.5"
+                  className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md flex items-center justify-center space-x-1.5"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Gửi</span>

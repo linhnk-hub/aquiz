@@ -597,7 +597,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     if (importMessage) {
       const timer = setTimeout(() => {
         setImportMessage(null);
-      }, 5000);
+      }, 20000);
       return () => clearTimeout(timer);
     }
   }, [importMessage]);
@@ -1544,15 +1544,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </div>
 
           {importMessage && (
-            <div className={`p-4 rounded-xl text-xs flex items-center space-x-2 ${
+            <div className={`p-4 rounded-xl text-xs flex items-start justify-between gap-2 ${
               importMessage.type === 'success' ? 'bg-emerald-50 border border-emerald-200 text-[#006837]' :
               importMessage.type === 'warning' ? 'bg-amber-50 border border-amber-300 text-amber-800' :
               'bg-red-50 border border-red-200 text-[#b22222]'
             }`}>
-              {importMessage.type === 'success' ? <CheckCircle className="w-4 h-4 shrink-0" /> :
-               importMessage.type === 'warning' ? <AlertCircle className="w-4 h-4 shrink-0" /> :
-               <AlertCircle className="w-4 h-4 shrink-0" />}
-              <span>{importMessage.text}</span>
+              <div className="flex items-start gap-2 min-w-0">
+                {importMessage.type === 'success' ? <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" /> :
+                 importMessage.type === 'warning' ? <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" /> :
+                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />}
+                <span className="leading-snug break-words">{importMessage.text}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setImportMessage(null)}
+                aria-label="Đóng thông báo"
+                title="Đóng thông báo"
+                className="opacity-70 hover:opacity-100 p-0.5 rounded transition-opacity shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
           )}
 

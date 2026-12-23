@@ -9,6 +9,8 @@ const ROOT_ADMIN_EMAIL = 'admin@agribank.com.vn';
 const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const OTP_RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds
 const OTP_MAX_ATTEMPTS = 5;
+const RESET_SPAM_MAX_REQUESTS = 3;
+const RESET_SPAM_WINDOW_MS = 30 * 60 * 1000; // 30 minutes
 const SERVER_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 const DATA_DIR = path.resolve(process.cwd(), '.aquiz-server-data');
@@ -53,6 +55,7 @@ interface AuthStoreData {
   passwordOverrides: Record<string, PasswordOverrideRecord>;
   activationStates: Record<string, ActivationStateRecord>;
   resetProofs: Record<string, ResetProofRecord>;
+  resetRequestHistory: Record<string, number[]>;
 }
 
 const emptyStore = (): AuthStoreData => ({
@@ -60,6 +63,7 @@ const emptyStore = (): AuthStoreData => ({
   passwordOverrides: {},
   activationStates: {},
   resetProofs: {},
+  resetRequestHistory: {},
 });
 
 const loadStore = (): AuthStoreData => {
@@ -80,6 +84,10 @@ const loadStore = (): AuthStoreData => {
       resetProofs:
         parsed.resetProofs && typeof parsed.resetProofs === 'object'
           ? parsed.resetProofs
+          : {},
+      resetRequestHistory:
+        parsed.resetRequestHistory && typeof parsed.resetRequestHistory === 'object'
+          ? parsed.resetRequestHistory
           : {},
     };
   } catch {
@@ -860,10 +868,49 @@ export const handleAdminSetUserActivated = async (req: Request, res: Response) =
   return res.json({ success: true, isActivated: activated });
 };
 
+const getResetSpamStatus = (
+  email: string
+): { blocked: boolean; remainingSeconds: number; activeTimestamps: number[] } => {
+  const now = Date.now();
+  const prev = Array.isArray(storeCache.resetRequestHistory[email])
+    ? storeCache.resetRequestHistory[email]
+    : [];
+  const activeTimestamps = prev
+    .filter((ts) => typeof ts === 'number' && Number.isFinite(ts) && now - ts < RESET_SPAM_WINDOW_MS)
+    .sort((a, b) => a - b);
+
+  if (activeTimestamps.length !== prev.length) {
+    if (activeTimestamps.length > 0) {
+      storeCache.resetRequestHistory[email] = activeTimestamps;
+    } else {
+      delete storeCache.resetRequestHistory[email];
+    }
+    persistStore();
+  }
+
+  if (activeTimestamps.length >= RESET_SPAM_MAX_REQUESTS) {
+    const oldest = activeTimestamps[0];
+    const remainingSeconds = Math.max(
+      1,
+      Math.ceil((oldest + RESET_SPAM_WINDOW_MS - now) / 1000)
+    );
+    return { blocked: true, remainingSeconds, activeTimestamps };
+  }
+
+  return { blocked: false, remainingSeconds: 0, activeTimestamps };
+};
+
+const formatResetWaitTime = (seconds: number): string => {
+  if (seconds >= 60) {
+    return `${Math.ceil(seconds / 60)} phút`;
+  }
+  return `${seconds} giây`;
+};
+
 export const handleRequestPasswordReset = async (req: Request, res: Response) => {
   try {
     const ip = getClientIp(req);
-    if (!checkRateLimit(`req_reset:${ip}`, 10, 15 * 60 * 1000)) {
+    if (!checkRateLimit(`req_reset:${ip}`, 15, RESET_SPAM_WINDOW_MS)) {
       return res.status(429).json({ error: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.' });
     }
 
@@ -875,6 +922,15 @@ export const handleRequestPasswordReset = async (req: Request, res: Response) =>
     const exists = await checkAccountExistsByEmail(email);
     if (!exists) {
       return res.status(404).json({ error: 'Không tìm thấy tài khoản nào được đăng ký với email này.' });
+    }
+
+    const spamStatus = getResetSpamStatus(email);
+    if (spamStatus.blocked) {
+      return res.status(429).json({
+        error: `Bạn chỉ được phép gửi yêu cầu mã xác nhận tối đa ${RESET_SPAM_MAX_REQUESTS} lần trong vòng 30 phút. Vui lòng thử lại sau ${formatResetWaitTime(spamStatus.remainingSeconds)}.`,
+        retryAfterSeconds: spamStatus.remainingSeconds,
+        spamBlocked: true,
+      });
     }
 
     const result = await issueOtpAndSend({
@@ -889,9 +945,13 @@ export const handleRequestPasswordReset = async (req: Request, res: Response) =>
       });
     }
 
+    storeCache.resetRequestHistory[email] = [...spamStatus.activeTimestamps, Date.now()];
+    persistStore();
+
     return res.json({
       success: true,
       cooldownSeconds: 60,
+      remainingQuota: Math.max(0, RESET_SPAM_MAX_REQUESTS - storeCache.resetRequestHistory[email].length),
       ...(result.previewUrl ? { previewUrl: result.previewUrl } : {}),
     });
   } catch (err: any) {

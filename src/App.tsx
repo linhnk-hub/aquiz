@@ -357,6 +357,12 @@ function AppContent() {
     }
   }, [currentUser?.role]);
 
+  useEffect(() => {
+    if (!newFeedbackToast) return;
+    const timer = setTimeout(() => setNewFeedbackToast(null), 20000);
+    return () => clearTimeout(timer);
+  }, [newFeedbackToast]);
+
   const unreadFeedbackCount = feedbacks.filter((f) => f.status !== 'resolved').length;
 
   const userSelectedSkinId = (currentUser?.selectedSkinId || '').trim();

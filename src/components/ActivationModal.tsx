@@ -60,6 +60,18 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
     return () => clearTimeout(timer);
   }, [cooldown]);
 
+  useEffect(() => {
+    if (!error) return;
+    const timer = setTimeout(() => setError(''), 20000);
+    return () => clearTimeout(timer);
+  }, [error]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(''), 20000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
   if (!isOpen) return null;
 
   const handleResendCode = async () => {
@@ -188,16 +200,38 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
           </div>
 
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-xs flex items-center space-x-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
-              <span>{error}</span>
+            <div className="bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-lg text-xs flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2 min-w-0">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+                <span className="leading-snug break-words">{error}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setError('')}
+                aria-label="Đóng thông báo"
+                title="Đóng thông báo"
+                className="text-red-700/70 hover:text-red-900 hover:bg-red-100 p-0.5 rounded transition-colors shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
           )}
 
           {notice && (
-            <div className="bg-emerald-50 border border-emerald-200 text-[#006837] px-4 py-3 rounded-lg text-xs flex items-center space-x-2">
-              <CheckCircle className="w-4 h-4 shrink-0 text-[#006837]" />
-              <span>{notice}</span>
+            <div className="bg-emerald-50 border border-emerald-200 text-[#006837] px-3.5 py-2.5 rounded-lg text-xs flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2 min-w-0">
+                <CheckCircle className="w-4 h-4 shrink-0 text-[#006837] mt-0.5" />
+                <span className="leading-snug break-words">{notice}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNotice('')}
+                aria-label="Đóng thông báo"
+                title="Đóng thông báo"
+                className="text-emerald-700/70 hover:text-emerald-950 hover:bg-emerald-100 p-0.5 rounded transition-colors shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
           )}
 

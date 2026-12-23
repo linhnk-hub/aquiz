@@ -346,6 +346,9 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
                     if (showCorrectOnSelect && isCorrectOpt) {
                       btnClass = 'aq-correct-option bg-emerald-50 border-emerald-500 text-[#006837] font-bold shadow-sm';
                       spanClass = 'aq-correct-option-badge bg-[#006837] text-white';
+                    } else if (showCorrectOnSelect) {
+                      btnClass = 'aq-incorrect-option bg-red-50 border-[#b22222] text-[#b22222] shadow-sm';
+                      spanClass = 'aq-incorrect-option-badge bg-[#b22222] text-white';
                     } else {
                       btnClass = 'bg-red-50 border-[#b22222] text-[#b22222] shadow-sm';
                       spanClass = 'bg-[#b22222] text-white';
@@ -426,9 +429,9 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
                 const isFlagged = flagged[q.id];
                 const isCurrent = currentIndex === idx;
 
-                let btnStyle = 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200';
+                let btnStyle = 'aq-quiz-nav-unanswered bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200';
                 if (answered) {
-                  btnStyle = 'bg-emerald-50 text-[#006837] border-emerald-300 font-bold';
+                  btnStyle = 'aq-quiz-nav-answered bg-emerald-50 text-[#006837] border-emerald-300 font-bold';
                 }
                 if (isFlagged) {
                   btnStyle = 'bg-amber-100 text-amber-900 border-amber-400 font-bold';
@@ -458,11 +461,11 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
             {/* Legend */}
             <div className="mt-6 pt-4 border-t border-gray-100 space-y-2 text-[11px] text-gray-600">
               <div className="flex items-center space-x-2">
-                <span className="w-3 h-3 rounded bg-emerald-100 border border-emerald-300 inline-block" />
+                <span className="aq-quiz-nav-answered-swatch w-3 h-3 rounded bg-emerald-100 border border-emerald-300 inline-block" />
                 <span>Đã trả lời</span>
               </div>
               <div className="flex items-center space-x-2">
-                <span className="w-3 h-3 rounded bg-gray-100 border border-gray-300 inline-block" />
+                <span className="aq-quiz-nav-unanswered-swatch w-3 h-3 rounded bg-gray-100 border border-gray-300 inline-block" />
                 <span>Chưa trả lời</span>
               </div>
               <div className="flex items-center space-x-2">
