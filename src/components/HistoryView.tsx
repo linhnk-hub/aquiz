@@ -290,8 +290,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   }) => {
     const isMockSection = mode === 'mock';
     const accentText = isMockSection ? 'text-[#b22222]' : 'text-[#006837]';
-    const accentBorder = isMockSection ? 'border-red-100' : 'border-emerald-100';
-    const badgeBg = isMockSection ? 'bg-red-100 text-[#b22222]' : 'bg-emerald-100 text-[#006837]';
+    const accentBorder = isMockSection ? 'border-red-200' : 'border-emerald-200';
+    const badgeBgClass = isMockSection ? 'aq-mock-badge bg-[#b22222]' : 'bg-[#006837]';
+    const badgeWrapClass = isMockSection ? 'aq-mock-badge-wrap' : '';
     const totalPages = Math.max(1, Math.ceil(items.length / HISTORY_PAGE_SIZE));
     const safePage = Math.min(Math.max(1, currentPage), totalPages);
     const paginatedItems = items.slice(
@@ -300,18 +301,23 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     );
 
     return (
-      <div className={`bg-white rounded-2xl shadow-sm border ${accentBorder} p-6 md:p-8 space-y-6`}>
-        <div className="flex items-center justify-between gap-3 pb-4 border-b border-gray-100 flex-wrap">
-          <div className="flex items-center gap-2.5">
-            <span className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider ${badgeBg}`}>
-              {sectionTitle}
-            </span>
+      <div className={`relative overflow-hidden bg-white rounded-2xl shadow-sm border ${accentBorder} pb-6 md:pb-8 space-y-6`}>
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div
+            className={`${badgeWrapClass} relative min-w-[128px] h-9 pl-4 pr-8 flex items-center justify-center text-white text-base font-black uppercase tracking-wide whitespace-nowrap select-none`}
+          >
+            <span
+              aria-hidden="true"
+              className={`${badgeBgClass} absolute inset-y-0 -left-6 right-3 rounded-br-2xl -skew-x-[32deg]`}
+            />
+            <span className="relative z-10">{sectionTitle}</span>
           </div>
-          <div className="text-sm font-bold text-gray-800">
+          <div className="text-sm font-bold text-gray-800 px-6 md:px-8 pt-2.5 sm:pt-2 ml-auto">
             {totalLabel}: <span className={`text-lg font-black ${accentText}`}>{stats.totalCount}</span>
           </div>
         </div>
 
+        <div className="px-6 md:px-8 space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
           {/* Tổng số lần & Nghiệp vụ nhiều nhất */}
           <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-1">
@@ -476,6 +482,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               />
             </>
           )}
+        </div>
         </div>
       </div>
     );

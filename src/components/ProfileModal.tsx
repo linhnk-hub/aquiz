@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { User } from '../types';
 import {
   User as UserIcon,
@@ -10,6 +10,7 @@ import {
   X,
   CheckCircle,
   AlertCircle,
+  Loader2,
 } from 'lucide-react';
 
 const FULL_NAME_MIN_LENGTH = 6;
@@ -29,6 +30,9 @@ interface ProfileModalProps {
     newPassword: string,
     confirmPassword: string
   ) => Promise<{ ok: boolean; error?: string }>;
+  onVerifyCurrentPassword?: (
+    currentPassword: string
+  ) => Promise<{ valid: boolean | null; error?: string }>;
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
@@ -37,6 +41,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   currentUser,
   onUpdateUser,
   onChangePassword,
+  onVerifyCurrentPassword,
 }) => {
   const [activeTab, setActiveTab] = useState<AccountSettingsTab>('info');
 
@@ -47,9 +52,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   // Password tab state
   const [oldPassword, setOldPassword] = useState('');
+  const [oldPasswordStatus, setOldPasswordStatus] = useState<'idle' | 'checking' | 'valid' | 'invalid'>('idle');
+  const [oldPasswordCheckError, setOldPasswordCheckError] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
+
+  const checkReqIdRef = useRef(0);
+  const lastCheckedOldPwdRef = useRef<string | null>(null);
+  const checkingOldPwdRef = useRef<string | null>(null);
 
   const [successMsg, setSuccessMsg] = useState('');
   const [error, setError] = useState('');
@@ -61,6 +72,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       setPhone(currentUser.phone || '');
       setBranch(currentUser.branch || '');
       setOldPassword('');
+      setOldPasswordStatus('idle');
+      setOldPasswordCheckError('');
+      lastCheckedOldPwdRef.current = null;
+      checkReqIdRef.current += 1;
       setNewPassword('');
       setConfirmNewPassword('');
       setChangingPassword(false);
@@ -81,6 +96,67 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     return () => clearTimeout(timer);
   }, [error]);
 
+  const runOldPasswordCheck = async (pwd: string) => {
+    if (!onVerifyCurrentPassword) return;
+    if (!pwd || pwd.length < PASSWORD_MIN_LENGTH || pwd.length > PASSWORD_MAX_LENGTH) {
+      checkReqIdRef.current += 1;
+      lastCheckedOldPwdRef.current = null;
+      checkingOldPwdRef.current = null;
+      setOldPasswordStatus('idle');
+      setOldPasswordCheckError('');
+      return;
+    }
+    if (
+      checkingOldPwdRef.current === pwd ||
+      (lastCheckedOldPwdRef.current === pwd && oldPasswordStatus !== 'idle')
+    ) {
+      return;
+    }
+
+    const reqId = ++checkReqIdRef.current;
+    checkingOldPwdRef.current = pwd;
+    setOldPasswordStatus('checking');
+    setOldPasswordCheckError('');
+    const result = await onVerifyCurrentPassword(pwd);
+    if (checkReqIdRef.current !== reqId) return;
+
+    checkingOldPwdRef.current = null;
+    lastCheckedOldPwdRef.current = pwd;
+    if (result.valid === true) {
+      setOldPasswordStatus('valid');
+      setOldPasswordCheckError('');
+    } else if (result.valid === false) {
+      setOldPasswordStatus('invalid');
+      setOldPasswordCheckError('Mật khẩu cũ không chính xác.');
+    } else {
+      setOldPasswordStatus('idle');
+      setOldPasswordCheckError(result.error || '');
+    }
+  };
+
+  useEffect(() => {
+    if (!isOpen || activeTab !== 'password' || !onVerifyCurrentPassword) return;
+    if (!oldPassword || oldPassword.length < PASSWORD_MIN_LENGTH || oldPassword.length > PASSWORD_MAX_LENGTH) {
+      checkReqIdRef.current += 1;
+      lastCheckedOldPwdRef.current = null;
+      checkingOldPwdRef.current = null;
+      setOldPasswordStatus('idle');
+      setOldPasswordCheckError('');
+      return;
+    }
+    if (
+      checkingOldPwdRef.current === oldPassword ||
+      (lastCheckedOldPwdRef.current === oldPassword && oldPasswordStatus !== 'idle')
+    ) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      void runOldPasswordCheck(oldPassword);
+    }, 550);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [oldPassword, activeTab, isOpen, onVerifyCurrentPassword]);
+
   if (!isOpen) return null;
 
   const switchTab = (next: AccountSettingsTab) => {
@@ -96,11 +172,18 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       ? `Tên tài khoản phải có từ ${FULL_NAME_MIN_LENGTH} đến ${FULL_NAME_MAX_LENGTH} ký tự.`
       : '';
 
-  const isNewPasswordValid =
+  const isNewPasswordLengthValid =
     newPassword.length >= PASSWORD_MIN_LENGTH && newPassword.length <= PASSWORD_MAX_LENGTH;
+  const isNewSameAsOld =
+    oldPassword.length > 0 && newPassword.length > 0 && newPassword === oldPassword;
+  const isNewPasswordValid = isNewPasswordLengthValid && !isNewSameAsOld;
   const newPasswordWarning =
-    newPassword.length > 0 && !isNewPasswordValid
-      ? `Mật khẩu mới phải có từ ${PASSWORD_MIN_LENGTH} đến ${PASSWORD_MAX_LENGTH} ký tự.`
+    newPassword.length > 0
+      ? isNewSameAsOld
+        ? 'Mật khẩu mới không được giống mật khẩu cũ.'
+        : !isNewPasswordLengthValid
+        ? `Mật khẩu mới phải có từ ${PASSWORD_MIN_LENGTH} đến ${PASSWORD_MAX_LENGTH} ký tự.`
+        : ''
       : '';
   const isConfirmMatched =
     isNewPasswordValid && confirmNewPassword.length > 0 && newPassword === confirmNewPassword;
@@ -111,6 +194,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const canSavePassword =
     Boolean(onChangePassword) &&
     oldPassword.length > 0 &&
+    oldPasswordStatus !== 'invalid' &&
     isConfirmMatched &&
     !changingPassword;
 
@@ -145,7 +229,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       setError('Vui lòng nhập mật khẩu cũ.');
       return;
     }
-    if (!isNewPasswordValid) {
+    if (newPassword === oldPassword) {
+      setError('Mật khẩu mới không được giống mật khẩu cũ.');
+      return;
+    }
+    if (!isNewPasswordLengthValid) {
       setError(`Mật khẩu mới phải có từ ${PASSWORD_MIN_LENGTH} đến ${PASSWORD_MAX_LENGTH} ký tự.`);
       return;
     }
@@ -158,10 +246,19 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     try {
       const result = await onChangePassword(oldPassword, newPassword, confirmNewPassword);
       if (!result.ok) {
+        if ((result.error || '').toLowerCase().includes('mật khẩu cũ không chính xác')) {
+          lastCheckedOldPwdRef.current = oldPassword;
+          setOldPasswordStatus('invalid');
+          setOldPasswordCheckError('Mật khẩu cũ không chính xác.');
+        }
         setError(result.error || 'Không thể đổi mật khẩu. Vui lòng thử lại.');
         return;
       }
       setOldPassword('');
+      setOldPasswordStatus('idle');
+      setOldPasswordCheckError('');
+      lastCheckedOldPwdRef.current = null;
+      checkReqIdRef.current += 1;
       setNewPassword('');
       setConfirmNewPassword('');
       setSuccessMsg('Đổi mật khẩu thành công!');
@@ -384,10 +481,51 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   type="password"
                   required
                   value={oldPassword}
-                  onChange={(e) => setOldPassword(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] outline-none"
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setOldPassword(next);
+                    if (lastCheckedOldPwdRef.current !== next) {
+                      checkReqIdRef.current += 1;
+                      lastCheckedOldPwdRef.current = null;
+                      checkingOldPwdRef.current = null;
+                      setOldPasswordStatus('idle');
+                      setOldPasswordCheckError('');
+                    }
+                  }}
+                  onBlur={() => {
+                    if (oldPassword.length >= PASSWORD_MIN_LENGTH && oldPassword.length <= PASSWORD_MAX_LENGTH) {
+                      void runOldPasswordCheck(oldPassword);
+                    }
+                  }}
+                  className={`w-full pl-9 pr-9 py-2 text-sm border rounded-lg outline-none transition-colors ${
+                    oldPasswordStatus === 'valid'
+                      ? 'bg-white border-emerald-400 text-gray-900 focus:ring-2 focus:ring-[#006837] focus:border-[#006837]'
+                      : 'bg-white border-gray-300 text-gray-900 focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222]'
+                  }`}
                 />
+                {oldPasswordStatus === 'checking' && (
+                  <span
+                    aria-label="Đang kiểm tra mật khẩu cũ"
+                    className="absolute right-3 top-2.5 text-gray-400 pointer-events-none"
+                  >
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  </span>
+                )}
+                {oldPasswordStatus === 'valid' && (
+                  <span
+                    title="Mật khẩu cũ chính xác"
+                    className="absolute right-3 top-2.5 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center pointer-events-none shadow-xs"
+                  >
+                    <Check className="w-3 h-3 stroke-[3]" />
+                  </span>
+                )}
               </div>
+              {oldPasswordCheckError && (
+                <p className="mt-1 text-[11px] font-semibold text-red-600 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{oldPasswordCheckError}</span>
+                </p>
+              )}
             </div>
 
             <div>

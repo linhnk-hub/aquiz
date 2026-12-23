@@ -1198,6 +1198,9 @@ export const handleChangePassword = async (req: Request, res: Response) => {
     if (!currentPassword) {
       return res.status(400).json({ error: 'Vui lòng nhập mật khẩu cũ.' });
     }
+    if (newPassword === currentPassword) {
+      return res.status(400).json({ error: 'Mật khẩu mới không được giống mật khẩu cũ.' });
+    }
     if (newPassword.length < PASSWORD_MIN_LENGTH || newPassword.length > PASSWORD_MAX_LENGTH) {
       return res.status(400).json({
         error: `Mật khẩu mới phải có từ ${PASSWORD_MIN_LENGTH} đến ${PASSWORD_MAX_LENGTH} ký tự.`,
@@ -1238,5 +1241,52 @@ export const handleChangePassword = async (req: Request, res: Response) => {
   } catch (err) {
     console.error('Error changing password:', err);
     return res.status(500).json({ error: 'Không thể đổi mật khẩu. Vui lòng thử lại sau.' });
+  }
+};
+
+export const handleVerifyCurrentPassword = async (req: Request, res: Response) => {
+  try {
+    const ip = getClientIp(req);
+    if (!checkRateLimit(`verify_cur_pwd:${ip}`, 30, 15 * 60 * 1000)) {
+      return res.status(429).json({
+        valid: null,
+        error: 'Bạn đã thử quá nhiều lần. Vui lòng đợi ít phút.',
+      });
+    }
+
+    const caller = await verifyCallerAuth(req);
+    if (!caller) {
+      return res.status(401).json({
+        valid: null,
+        error: 'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.',
+      });
+    }
+
+    if (!checkRateLimit(`verify_cur_pwd_user:${caller.email}`, 25, 15 * 60 * 1000)) {
+      return res.status(429).json({
+        valid: null,
+        error: 'Bạn đã thử quá nhiều lần. Vui lòng đợi ít phút.',
+      });
+    }
+
+    const currentPassword =
+      typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
+    if (!currentPassword) {
+      return res.json({ valid: false, mode: 'server' });
+    }
+
+    const override = storeCache.passwordOverrides[caller.email];
+    if (!override) {
+      return res.json({ valid: null, mode: 'client_required' });
+    }
+
+    const isMatch = verifyPasswordScrypt(currentPassword, override);
+    return res.json({ valid: isMatch, mode: 'server' });
+  } catch (err) {
+    console.error('Error verifying current password:', err);
+    return res.status(500).json({
+      valid: null,
+      error: 'Không thể kiểm tra mật khẩu cũ.',
+    });
   }
 };

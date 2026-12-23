@@ -1173,6 +1173,9 @@ function AppContent() {
     if (!currentPassword) {
       return { ok: false, error: 'Vui lòng nhập mật khẩu cũ.' };
     }
+    if (newPassword === currentPassword) {
+      return { ok: false, error: 'Mật khẩu mới không được giống mật khẩu cũ.' };
+    }
     if (newPassword.length < 6 || newPassword.length > 30) {
       return { ok: false, error: 'Mật khẩu mới phải có từ 6 đến 30 ký tự.' };
     }
@@ -1257,6 +1260,72 @@ function AppContent() {
     }
 
     return updateViaFirebaseClient();
+  };
+
+  const handleVerifyCurrentPassword = async (
+    currentPassword: string
+  ): Promise<{ valid: boolean | null; error?: string }> => {
+    if (!currentUser || !currentPassword) {
+      return { valid: null };
+    }
+
+    const fbUser = auth.currentUser;
+    const hasMatchingFbUser = Boolean(
+      fbUser && (fbUser.email || '').toLowerCase() === currentUser.email.toLowerCase()
+    );
+
+    const verifyViaFirebaseClient = async (): Promise<{ valid: boolean | null; error?: string }> => {
+      if (!fbUser || !hasMatchingFbUser) {
+        return { valid: null };
+      }
+      try {
+        const credential = EmailAuthProvider.credential(currentUser.email, currentPassword);
+        await reauthenticateWithCredential(fbUser, credential);
+        return { valid: true };
+      } catch (err: any) {
+        const code = String(err?.code || '');
+        if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+          return { valid: false };
+        }
+        if (code === 'auth/too-many-requests') {
+          return { valid: null, error: 'Bạn đã thử quá nhiều lần. Vui lòng đợi ít phút.' };
+        }
+        return { valid: null };
+      }
+    };
+
+    try {
+      const token = await getCallerAuthToken();
+      if (token) {
+        const resp = await fetch(apiUrl('/api/auth/verify-current-password'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ currentPassword }),
+        });
+        if (resp.status !== 404 && resp.status !== 405) {
+          const data = await resp.json().catch(() => ({}));
+          if (resp.status === 429) {
+            return {
+              valid: null,
+              error:
+                typeof data?.error === 'string' && data.error.trim()
+                  ? data.error
+                  : 'Bạn đã thử quá nhiều lần. Vui lòng đợi ít phút.',
+            };
+          }
+          if (resp.ok && data?.mode === 'server') {
+            return { valid: Boolean(data.valid) };
+          }
+        }
+      }
+    } catch {
+      // Fall back to direct Firebase Auth check
+    }
+
+    return verifyViaFirebaseClient();
   };
 
   const handleAddFeedback = (newFb: Feedback) => {
@@ -2394,6 +2463,7 @@ function AppContent() {
             currentUser={currentUser}
             onUpdateUser={handleUpdateUser}
             onChangePassword={handleChangePassword}
+            onVerifyCurrentPassword={handleVerifyCurrentPassword}
           />
           <FeedbackModal
             isOpen={isFeedbackOpen}
