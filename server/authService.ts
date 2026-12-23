@@ -412,17 +412,21 @@ const verifyCallerAuth = async (
   return null;
 };
 
-// Optional Firebase Service Account update for Password Reset sync into Firebase Auth
-const tryUpdateFirebaseAuthPassword = async (email: string, newPassword: string): Promise<boolean> => {
+// Optional Firebase Service Account helpers for syncing password resets and account deletions into Firebase Auth
+const getFirebaseAdminAccessToken = async (): Promise<
+  { ok: true; accessToken: string } | { ok: false; reason: 'missing_credentials' | 'failed' }
+> => {
   const rawJson = (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim();
-  if (!rawJson) return false;
+  if (!rawJson) return { ok: false, reason: 'missing_credentials' };
   try {
     const sa = JSON.parse(rawJson) as {
       client_email?: string;
       private_key?: string;
       token_uri?: string;
     };
-    if (!sa.client_email || !sa.private_key) return false;
+    if (!sa.client_email || !sa.private_key) {
+      return { ok: false, reason: 'missing_credentials' };
+    }
 
     const nowSec = Math.floor(Date.now() / 1000);
     const jwtHeader = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString('base64url');
@@ -450,24 +454,41 @@ const tryUpdateFirebaseAuthPassword = async (email: string, newPassword: string)
         assertion,
       }),
     });
-    if (!tokenResp.ok) return false;
+    if (!tokenResp.ok) return { ok: false, reason: 'failed' };
     const tokenData = (await tokenResp.json()) as { access_token?: string };
-    if (!tokenData.access_token) return false;
+    if (!tokenData.access_token) return { ok: false, reason: 'failed' };
+    return { ok: true, accessToken: tokenData.access_token };
+  } catch (err) {
+    console.warn('Could not obtain Firebase Auth admin access token:', err);
+    return { ok: false, reason: 'failed' };
+  }
+};
 
-    const lookupResp = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/accounts:lookup`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${tokenData.access_token}`,
-        },
-        body: JSON.stringify({ email: [email] }),
-      }
-    );
-    if (!lookupResp.ok) return false;
-    const lookupData = (await lookupResp.json()) as { users?: Array<{ localId?: string }> };
-    const localId = lookupData.users?.[0]?.localId;
+const lookupFirebaseAuthLocalId = async (
+  accessToken: string,
+  email: string
+): Promise<string | null> => {
+  const lookupResp = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/accounts:lookup`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ email: [email] }),
+    }
+  );
+  if (!lookupResp.ok) return null;
+  const lookupData = (await lookupResp.json()) as { users?: Array<{ localId?: string }> };
+  return lookupData.users?.[0]?.localId || null;
+};
+
+const tryUpdateFirebaseAuthPassword = async (email: string, newPassword: string): Promise<boolean> => {
+  try {
+    const authResult = await getFirebaseAdminAccessToken();
+    if (!authResult.ok) return false;
+    const localId = await lookupFirebaseAuthLocalId(authResult.accessToken, email);
     if (!localId) return false;
 
     const updateResp = await fetch(
@@ -476,7 +497,7 @@ const tryUpdateFirebaseAuthPassword = async (email: string, newPassword: string)
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${tokenData.access_token}`,
+          Authorization: `Bearer ${authResult.accessToken}`,
         },
         body: JSON.stringify({ localId, password: newPassword }),
       }
@@ -485,6 +506,40 @@ const tryUpdateFirebaseAuthPassword = async (email: string, newPassword: string)
   } catch (err) {
     console.warn('Could not sync password reset to Firebase Auth:', err);
     return false;
+  }
+};
+
+const tryDeleteFirebaseAuthUser = async (
+  email: string
+): Promise<{ deleted: boolean; reason?: 'missing_credentials' | 'not_found' | 'failed' }> => {
+  try {
+    const authResult = await getFirebaseAdminAccessToken();
+    if (!authResult.ok) {
+      return { deleted: false, reason: authResult.reason };
+    }
+    const localId = await lookupFirebaseAuthLocalId(authResult.accessToken, email);
+    if (!localId) {
+      return { deleted: false, reason: 'not_found' };
+    }
+
+    const deleteResp = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/accounts:delete`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authResult.accessToken}`,
+        },
+        body: JSON.stringify({ localId }),
+      }
+    );
+    if (!deleteResp.ok) {
+      return { deleted: false, reason: 'failed' };
+    }
+    return { deleted: true };
+  } catch (err) {
+    console.warn('Could not delete user from Firebase Auth:', err);
+    return { deleted: false, reason: 'failed' };
   }
 };
 
@@ -927,6 +982,49 @@ export const handleAdminResetUserPassword = async (req: Request, res: Response) 
     console.error('Error resetting user password by admin:', err);
     return res.status(500).json({
       error: 'Không thể đặt lại mật khẩu cho tài khoản này. Vui lòng thử lại.',
+    });
+  }
+};
+
+export const handleAdminDeleteUser = async (req: Request, res: Response) => {
+  try {
+    const caller = await verifyCallerAuth(req);
+    if (!caller || caller.email !== ROOT_ADMIN_EMAIL) {
+      return res.status(403).json({
+        error: 'Chỉ quản trị viên cấp cao mới có quyền xóa tài khoản.',
+      });
+    }
+
+    const targetEmail = normalizeAgribankEmail(req.body?.email);
+    if (!targetEmail) {
+      return res.status(400).json({ error: 'Email tài khoản không hợp lệ.' });
+    }
+    if (targetEmail === ROOT_ADMIN_EMAIL) {
+      return res.status(403).json({
+        error: 'Không thể xóa tài khoản Quản trị viên gốc hệ thống.',
+      });
+    }
+
+    // Clear all local server-side auth records so re-registration starts cleanly
+    delete storeCache.activationStates[targetEmail];
+    delete storeCache.passwordOverrides[targetEmail];
+    delete storeCache.resetProofs[targetEmail];
+    delete storeCache.resetRequestHistory[targetEmail];
+    delete storeCache.otps[`activation:${targetEmail}`];
+    delete storeCache.otps[`reset:${targetEmail}`];
+    persistStore();
+
+    const authDeleteResult = await tryDeleteFirebaseAuthUser(targetEmail);
+
+    return res.json({
+      success: true,
+      authDeleted: authDeleteResult.deleted,
+      ...(authDeleteResult.reason ? { authDeleteReason: authDeleteResult.reason } : {}),
+    });
+  } catch (err) {
+    console.error('Error deleting user by admin:', err);
+    return res.status(500).json({
+      error: 'Không thể xóa dữ liệu xác thực của tài khoản này.',
     });
   }
 };

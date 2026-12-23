@@ -631,6 +631,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         onClose();
       }
     } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      if (mode === 'register' && code === 'auth/email-already-in-use') {
+        const existingProfile = await findUserByEmailFromCloudOrLocal(fullEmail);
+        if (!existingProfile) {
+          setError(
+            'Email này vẫn còn trong Firebase Authentication dù hồ sơ đã bị xóa khỏi danh sách. Bạn có thể đăng nhập bằng mật khẩu cũ để tạo lại hồ sơ, dùng Quên mật khẩu, hoặc liên hệ quản trị viên xóa email trong mục Authentication.'
+          );
+          return;
+        }
+      }
       setError(getAuthErrorMessage(err));
     } finally {
       setSubmitting(false);

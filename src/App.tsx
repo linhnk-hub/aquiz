@@ -2140,6 +2140,49 @@ function AppContent() {
       deleteDoc(doc(db, 'users', userId)).catch((err) =>
         logAndFlagWriteError(err, OperationType.DELETE, `users/${userId}`)
       );
+
+      if (target?.email) {
+        try {
+          const token = await getCallerAuthToken();
+          if (token) {
+            const resp = await fetch(apiUrl('/api/auth/admin-delete-user'), {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({ email: target.email }),
+            });
+            const data = (await resp.json().catch(() => null)) as {
+              success?: boolean;
+              authDeleted?: boolean;
+              authDeleteReason?: 'missing_credentials' | 'not_found' | 'failed';
+            } | null;
+
+            if (resp.ok && data?.success && data.authDeleted === false) {
+              if (data.authDeleteReason === 'missing_credentials') {
+                await showAlert({
+                  title: 'Đã xóa khỏi danh sách tài khoản',
+                  message: `Hồ sơ "${target.email}" đã được xóa khỏi hệ thống nhưng máy chủ chưa được cấu hình khóa FIREBASE_SERVICE_ACCOUNT_JSON nên chưa thể tự xóa trong Firebase Authentication. Nếu muốn đăng ký lại bằng email này, vui lòng xóa thêm "${target.email}" trong Firebase Console → Authentication → Users (hoặc cấu hình FIREBASE_SERVICE_ACCOUNT_JSON trên máy chủ để xóa tự động).`,
+                  tone: 'warning',
+                });
+              } else if (data.authDeleteReason === 'failed') {
+                await showAlert({
+                  title: 'Chưa xóa được trong Authentication',
+                  message: `Hồ sơ "${target.email}" đã bị xóa khỏi danh sách nhưng việc xóa trong Firebase Authentication thất bại. Vui lòng kiểm tra và xóa thủ công email này trong Firebase Console → Authentication → Users.`,
+                  tone: 'warning',
+                });
+              }
+            }
+          }
+        } catch {
+          await showAlert({
+            title: 'Đã xóa khỏi danh sách tài khoản',
+            message: `Hồ sơ "${target.email}" đã được xóa khỏi danh sách nhưng không kết nối được máy chủ để xóa trong Firebase Authentication. Vui lòng xóa thêm trong Firebase Console → Authentication → Users nếu cần đăng ký lại email này.`,
+            tone: 'warning',
+          });
+        }
+      }
     }
   };
 
