@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { ExamPeriod, Exam, User, MockExamConfig, GeneralKnowledgeGroup } from '../types';
 import { Calendar, Play, X, Lock } from 'lucide-react';
-import { HeroBanner } from './HeroBanner';
 
 interface ExamPeriodsViewProps {
   examPeriods: ExamPeriod[];
@@ -46,25 +45,29 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
-      <HeroBanner title="Kỳ thi" />
-
-      <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <h2 className="text-xl font-black text-gray-800">
-            Danh sách kỳ thi ({mockExamConfigs.length})
-          </h2>
+      <div className="aq-mock-section relative overflow-hidden bg-gradient-to-br from-red-50 to-emerald-50 rounded-2xl border border-red-200 shadow-sm pb-6 md:pb-8 space-y-5">
+        <div className="flex justify-start">
+          <div className="aq-mock-badge-wrap relative w-[120px] h-9 pl-2 pr-6 flex items-center justify-center text-white text-base font-black uppercase tracking-wide whitespace-nowrap select-none">
+            <span
+              aria-hidden="true"
+              className="aq-mock-badge absolute inset-y-0 -left-6 right-3 bg-[#b22222] rounded-br-2xl -skew-x-[32deg]"
+            />
+            <span className="relative z-10">KỲ THI</span>
+          </div>
         </div>
 
         {mockExamConfigs.length === 0 ? (
-          <div className="bg-white rounded-2xl p-12 text-center border border-gray-200">
-            <Calendar className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-gray-700">Chưa có kỳ thi nào được thiết lập</h3>
-            <p className="text-xs text-gray-500 mt-1">
-              Danh sách các kỳ thi trong mục Thi thử của Hệ thống sẽ hiển thị tại đây.
-            </p>
+          <div className="px-6 md:px-8">
+            <div className="bg-white rounded-2xl p-12 text-center border border-gray-200">
+              <Calendar className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+              <h3 className="text-base font-bold text-gray-700">Chưa có kỳ thi nào được thiết lập</h3>
+              <p className="text-xs text-gray-500 mt-1">
+                Danh sách các kỳ thi trong mục Thi thử của Hệ thống sẽ hiển thị tại đây.
+              </p>
+            </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 px-6 md:px-8">
             {mockExamConfigs.map((cfg) => {
               const periodLabel = cfg.periodTitle || examPeriods.find((p) => p.id === cfg.periodId)?.title || '';
               const mockStatus = cfg.status || 'active';
@@ -79,8 +82,10 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
               return (
                 <div
                   key={cfg.id}
-                  className={`bg-white rounded-2xl p-6 shadow-sm border flex flex-col justify-between space-y-4 transition-shadow ${
-                    isMockClosed ? 'border-gray-200 opacity-85' : 'border-red-100 hover:shadow-md'
+                  className={`aq-mock-card group bg-white rounded-2xl p-6 shadow-sm border flex flex-col justify-between space-y-4 transition-all ${
+                    isMockClosed
+                      ? 'border-gray-200 opacity-85'
+                      : 'hover:bg-red-50/50 hover:shadow-md border-red-100 hover:border-red-300'
                   }`}
                 >
                   <div className="space-y-3">
@@ -91,7 +96,7 @@ export const ExamPeriodsView: React.FC<ExamPeriodsViewProps> = ({
                         </span>
                       </div>
                     )}
-                    <h3 className="text-base font-black text-gray-900">
+                    <h3 className={`text-base font-black text-gray-900 transition-colors ${!isMockClosed ? 'group-hover:text-[#b22222]' : ''}`}>
                       {cfg.title || `Thi thử: ${(cfg.targetAudience || '').replace(/^[+\-]\s*/, '')}`}
                     </h3>
                     <div className="bg-gray-50 p-3.5 rounded-xl text-xs space-y-2 text-gray-700">

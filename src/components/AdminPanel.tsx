@@ -23,7 +23,6 @@ import {
   TARGET_AUDIENCE_GROUP_LABEL,
 } from '../data/initialData';
 import { Upload, Plus, Trash2, Users, FileText, CheckCircle, AlertCircle, MessageSquare, Pencil, GripVertical, Layers, Search, X, ArrowUpDown, QrCode, Check, KeyRound, Lock } from 'lucide-react';
-import { HeroBanner } from './HeroBanner';
 import { useDialog } from './DialogModal';
 import { Pagination } from './Pagination';
 import { SkinManagerTab } from './SkinManagerTab';
@@ -1518,10 +1517,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
-      <HeroBanner
-        title="Quản trị hệ thống"
-      />
-
       {/* Tabs */}
       <div className="flex border-b border-gray-200 space-x-2 overflow-x-auto">
         {adminTabOrder.map((tabId) => {

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { TestAttempt, User, Exam, ExamPeriod, MockExamConfig } from '../types';
 import { History, Trash2, Award, Clock, Layers, TrendingUp, TrendingDown, Zap, Hourglass } from 'lucide-react';
-import { HeroBanner } from './HeroBanner';
 import { Pagination } from './Pagination';
 
 const HISTORY_PAGE_SIZE = 5;
@@ -291,8 +290,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     const isMockSection = mode === 'mock';
     const accentText = isMockSection ? 'text-[#b22222]' : 'text-[#006837]';
     const accentBorder = isMockSection ? 'border-red-200' : 'border-emerald-200';
-    const badgeBgClass = isMockSection ? 'aq-mock-badge bg-[#b22222]' : 'bg-[#006837]';
-    const badgeWrapClass = isMockSection ? 'aq-mock-badge-wrap' : '';
+    const badgeBgClass = 'aq-mock-badge bg-[#b22222]';
+    const badgeWrapClass = 'aq-mock-badge-wrap';
     const totalPages = Math.max(1, Math.ceil(items.length / HISTORY_PAGE_SIZE));
     const safePage = Math.min(Math.max(1, currentPage), totalPages);
     const paginatedItems = items.slice(
@@ -490,7 +489,6 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
-      <HeroBanner title="Thống kê" />
 
       {userAttempts.length === 0 ? (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-12 text-center">

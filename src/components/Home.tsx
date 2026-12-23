@@ -246,14 +246,18 @@ export const Home: React.FC<HomeProps> = ({
         );
       })()}
 
-      {/* Exam Grid */}
-      <div>
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
-          <h2 className="text-xl font-black text-gray-800">
-            Danh sách nghiệp vụ ({filteredExams.length})
-          </h2>
+      {/* Exam Grid ("Ôn tập") */}
+      <div className="aq-mock-section relative overflow-hidden bg-gradient-to-br from-red-50 to-emerald-50 rounded-2xl border border-red-200 shadow-sm pb-6 md:pb-8 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div className="aq-mock-badge-wrap relative w-[120px] h-9 pl-2 pr-6 flex items-center justify-center text-white text-base font-black uppercase tracking-wide whitespace-nowrap select-none shrink-0">
+            <span
+              aria-hidden="true"
+              className="aq-mock-badge absolute inset-y-0 -left-6 right-3 bg-[#b22222] rounded-br-2xl -skew-x-[32deg]"
+            />
+            <span className="relative z-10">ÔN TẬP</span>
+          </div>
           {sortedExamPeriods.length > 0 && (
-            <div className="flex flex-col items-stretch sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+            <div className="flex flex-col items-stretch sm:flex-row sm:items-center gap-1.5 sm:gap-2 px-6 md:px-8 sm:pt-3 w-full sm:w-auto">
               <label htmlFor="home-period-select" className="text-xs font-bold text-gray-500 whitespace-nowrap">
                 Chọn:
               </label>
@@ -278,22 +282,26 @@ export const Home: React.FC<HomeProps> = ({
         </div>
 
         {isSelectedPeriodClosed && activePeriod && (
-          <div className="mb-5 bg-gray-100 border border-gray-300 text-gray-700 rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold flex items-center gap-2.5">
-            <Lock className="w-4 h-4 text-gray-500 shrink-0" />
-            <span>
-              <b>{activePeriod.title}</b> hiện đang ở trạng thái <b>Đã đóng</b> nên không thể vào ôn tập.
-            </span>
+          <div className="px-6 md:px-8">
+            <div className="bg-gray-100 border border-gray-300 text-gray-700 rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold flex items-center gap-2.5">
+              <Lock className="w-4 h-4 text-gray-500 shrink-0" />
+              <span>
+                <b>{activePeriod.title}</b> hiện đang ở trạng thái <b>Đã đóng</b> nên không thể vào ôn tập.
+              </span>
+            </div>
           </div>
         )}
 
         {filteredExams.length === 0 ? (
-          <div className="bg-white rounded-xl p-12 text-center border border-gray-200">
-            <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-gray-700">Không tìm thấy đề thi phù hợp</h3>
-            <p className="text-xs text-gray-500 mt-1">Vui lòng thử lại với từ khóa hoặc đợt ôn thi khác.</p>
+          <div className="px-6 md:px-8">
+            <div className="bg-white rounded-xl p-12 text-center border border-gray-200">
+              <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+              <h3 className="text-base font-bold text-gray-700">Không tìm thấy đề thi phù hợp</h3>
+              <p className="text-xs text-gray-500 mt-1">Vui lòng thử lại với từ khóa hoặc đợt ôn thi khác.</p>
+            </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 px-6 md:px-8">
             {filteredExams.map((exam) => {
               const qCount = getQuestionCountForExam(exam);
               const linkedPeriod = activePeriod || examPeriods.find((p) => p.id === exam.periodId);
