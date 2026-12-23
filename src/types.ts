@@ -118,6 +118,8 @@ export interface MockExamConfig {
   updatedAt?: string;
 }
 
+export type MockExamsPerRow = 1 | 2 | 3 | 4;
+
 export interface TestAttempt {
   id: string;
   userId: string;

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { User, Exam, Question, TestAttempt, Feedback, ExamPeriod, MockExamConfig, GeneralKnowledgeGroup, ExamDraft, AqSkin } from './types';
+import { User, Exam, Question, TestAttempt, Feedback, ExamPeriod, MockExamConfig, MockExamsPerRow, GeneralKnowledgeGroup, ExamDraft, AqSkin } from './types';
 import { AlertTriangle, PlayCircle, X, MessageSquare } from 'lucide-react';
 import {
   INITIAL_EXAMS,
@@ -247,6 +247,7 @@ function AppContent() {
 
   const lastLocalReorderRef = useRef<number>(0);
   const lastLocalPeriodReorderRef = useRef<number>(0);
+  const lastLocalMockUpdateRef = useRef<number>(0);
 
   const [currentExam, setCurrentExam] = useState<Exam | null>(null);
   const [lastAttempt, setLastAttempt] = useState<TestAttempt | null>(null);
@@ -314,8 +315,18 @@ function AppContent() {
     return [TARGET_AUDIENCE_SINGLE, ...TARGET_AUDIENCE_GROUP_ITEMS];
   });
 
+  const normalizeMockPerRow = (value: unknown): MockExamsPerRow => {
+    const num = Number(value);
+    if (num === 1 || num === 2 || num === 3 || num === 4) return num;
+    return 3;
+  };
+
   const [mockExamConfigs, setMockExamConfigs] = useState<MockExamConfig[]>(() => {
     return safeGetStorageJson<MockExamConfig[]>('aquiz_mock_configs', []).map(normalizeMockConfig);
+  });
+
+  const [mockExamsPerRow, setMockExamsPerRow] = useState<MockExamsPerRow>(() => {
+    return normalizeMockPerRow(safeGetStorageItem('aquiz_mock_per_row'));
   });
 
   const [generalGroups, setGeneralGroups] = useState<GeneralKnowledgeGroup[]>(() => {
@@ -608,15 +619,19 @@ function AppContent() {
         onSnapshot(
           doc(db, 'system_meta', 'mock_exams'),
           (snap) => {
+            if (Date.now() - lastLocalMockUpdateRef.current < 2000) return;
             if (snap.metadata.fromCache && !snap.exists()) return;
             if (snap.exists()) {
-              const data = snap.data() as { items?: unknown };
+              const data = snap.data() as { items?: unknown; itemsPerRow?: unknown };
               if (Array.isArray(data?.items)) {
                 setMockExamConfigs(
                   data.items
                     .filter((item): item is Record<string, any> => Boolean(item && typeof item === 'object'))
                     .map(normalizeMockConfig)
                 );
+              }
+              if (data?.itemsPerRow !== undefined) {
+                setMockExamsPerRow(normalizeMockPerRow(data.itemsPerRow));
               }
             }
           },
@@ -951,6 +966,10 @@ function AppContent() {
   useEffect(() => {
     safeSetStorageJson('aquiz_mock_configs', mockExamConfigs);
   }, [mockExamConfigs]);
+
+  useEffect(() => {
+    safeSetStorageItem('aquiz_mock_per_row', String(mockExamsPerRow));
+  }, [mockExamsPerRow]);
 
   useEffect(() => {
     safeSetStorageJson('aquiz_general_groups', generalGroups);
@@ -1607,12 +1626,39 @@ function AppContent() {
 
   const handleUpdateMockExamConfigs = async (newConfigs: MockExamConfig[]) => {
     const cleanConfigs = JSON.parse(JSON.stringify(newConfigs)) as MockExamConfig[];
+    lastLocalMockUpdateRef.current = Date.now();
     setMockExamConfigs(cleanConfigs);
     try {
-      await setDoc(doc(db, 'system_meta', 'mock_exams'), {
-        items: cleanConfigs,
-        updatedAt: new Date().toISOString(),
-      });
+      await setDoc(
+        doc(db, 'system_meta', 'mock_exams'),
+        {
+          items: cleanConfigs,
+          itemsPerRow: mockExamsPerRow,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+      setCloudSyncError(null);
+    } catch (err) {
+      logAndFlagWriteError(err, OperationType.WRITE, 'system_meta/mock_exams');
+    }
+  };
+
+  const handleUpdateMockExamsPerRow = async (perRow: MockExamsPerRow) => {
+    const cleanPerRow = normalizeMockPerRow(perRow);
+    const cleanConfigs = JSON.parse(JSON.stringify(mockExamConfigs)) as MockExamConfig[];
+    lastLocalMockUpdateRef.current = Date.now();
+    setMockExamsPerRow(cleanPerRow);
+    try {
+      await setDoc(
+        doc(db, 'system_meta', 'mock_exams'),
+        {
+          items: cleanConfigs,
+          itemsPerRow: cleanPerRow,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
       setCloudSyncError(null);
     } catch (err) {
       logAndFlagWriteError(err, OperationType.WRITE, 'system_meta/mock_exams');
@@ -2266,6 +2312,8 @@ function AppContent() {
             onUpdateAudiences={handleUpdateAudiences}
             onReorderExams={handleReorderExams}
             onUpdateMockExamConfigs={handleUpdateMockExamConfigs}
+            mockExamsPerRow={mockExamsPerRow}
+            onUpdateMockExamsPerRow={handleUpdateMockExamsPerRow}
             onUpdateGeneralGroups={handleUpdateGeneralGroups}
             onDeleteAttempt={handleDeleteAttempt}
             skins={skins}
@@ -2334,6 +2382,7 @@ function AppContent() {
             currentUser={currentUser}
             audienceOptions={audienceOptions}
             mockExamConfigs={mockExamConfigs}
+            mockExamsPerRow={mockExamsPerRow}
             examPeriods={examPeriods}
             generalGroups={generalGroups}
             isAccountUnactivated={isUserUnactivated(currentUser)}

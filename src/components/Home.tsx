@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Exam, User, Question, MockExamConfig, ExamPeriod, GeneralKnowledgeGroup } from '../types';
+import { Exam, User, Question, MockExamConfig, MockExamsPerRow, ExamPeriod, GeneralKnowledgeGroup } from '../types';
 import { Search, Play, FileText, X, BookOpen, HelpCircle, Lock } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 import {
@@ -14,6 +14,7 @@ interface HomeProps {
   currentUser: User | null;
   audienceOptions: string[];
   mockExamConfigs?: MockExamConfig[];
+  mockExamsPerRow?: MockExamsPerRow;
   examPeriods?: ExamPeriod[];
   generalGroups?: GeneralKnowledgeGroup[];
   isAccountUnactivated?: boolean;
@@ -28,6 +29,7 @@ export const Home: React.FC<HomeProps> = ({
   questions,
   currentUser,
   mockExamConfigs = [],
+  mockExamsPerRow = 3,
   examPeriods = [],
   generalGroups = [],
   isAccountUnactivated = false,
@@ -153,6 +155,51 @@ export const Home: React.FC<HomeProps> = ({
       {(() => {
         const visibleMockExamConfigs = mockExamConfigs.filter((cfg) => !cfg.isHidden);
         if (visibleMockExamConfigs.length === 0) return null;
+
+        const gridClassByPerRow: Record<MockExamsPerRow, string> = {
+          1: 'grid-cols-1 gap-5',
+          2: 'grid-cols-1 md:grid-cols-2 gap-6',
+          3: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6',
+          4: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 xl:gap-5',
+        };
+
+        const cardLayoutByPerRow: Record<MockExamsPerRow, string> = {
+          1: 'p-6 flex-col lg:flex-row lg:items-center lg:justify-between gap-4 lg:gap-8',
+          2: 'p-6 flex-col justify-between gap-4',
+          3: 'p-6 flex-col justify-between gap-4',
+          4: 'p-6 lg:p-4 xl:p-5 flex-col justify-between gap-4 lg:gap-3',
+        };
+
+        const titleClassByPerRow: Record<MockExamsPerRow, string> = {
+          1: 'text-base lg:text-lg',
+          2: 'text-base lg:text-[17px]',
+          3: 'text-base',
+          4: 'text-base lg:text-sm xl:text-[15px] leading-snug',
+        };
+
+        const infoBoxClassByPerRow: Record<MockExamsPerRow, string> = {
+          1: 'p-3.5 text-xs space-y-2 lg:space-y-0 lg:flex lg:flex-wrap lg:items-center lg:gap-x-6 lg:gap-y-1.5 lg:px-4 lg:py-3 lg:text-[13px]',
+          2: 'p-3.5 text-xs space-y-2 lg:space-y-0 lg:flex lg:flex-wrap lg:items-center lg:gap-x-5 lg:gap-y-1.5',
+          3: 'p-3.5 text-xs space-y-2',
+          4: 'p-3.5 lg:p-2.5 xl:p-3 text-xs lg:text-[11px] xl:text-xs space-y-2 lg:space-y-1.5',
+        };
+
+        const actionsWrapClassByPerRow: Record<MockExamsPerRow, string> = {
+          1: 'flex gap-2 pt-2 border-t border-gray-100 lg:border-t-0 lg:pt-0 lg:shrink-0 lg:w-[270px] xl:w-[300px]',
+          2: 'flex gap-2.5 pt-2 border-t border-gray-100',
+          3: 'flex gap-2 pt-2 border-t border-gray-100',
+          4: 'flex lg:flex-col xl:flex-row gap-2 lg:gap-1.5 xl:gap-2 pt-2 border-t border-gray-100',
+        };
+
+        const buttonSizeClassByPerRow: Record<MockExamsPerRow, string> = {
+          1: 'py-2 lg:py-2.5 px-3 text-xs lg:text-[13px]',
+          2: 'py-2 lg:py-2.5 px-3 text-xs',
+          3: 'py-2 px-2 text-xs',
+          4: 'py-2 lg:py-1.5 xl:py-2 px-2 lg:px-2 xl:px-2.5 text-xs lg:text-[11px] xl:text-xs',
+        };
+
+        const infoItemWrapClass = mockExamsPerRow === 4 ? 'break-words' : 'whitespace-nowrap';
+
         return (
           <div className="aq-mock-section relative overflow-hidden bg-gradient-to-br from-red-50 to-emerald-50 rounded-2xl border border-red-200 shadow-sm pb-6 md:pb-8 space-y-5">
             <div className="flex justify-start">
@@ -165,82 +212,82 @@ export const Home: React.FC<HomeProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 px-6 md:px-8">
+            <div className={`grid ${gridClassByPerRow[mockExamsPerRow]} px-6 md:px-8`}>
               {visibleMockExamConfigs.map((cfg) => {
-              const periodLabel = cfg.periodTitle || examPeriods.find((p) => p.id === cfg.periodId)?.title || '';
-              const mockStatus = cfg.status || 'active';
-              const isMockClosed = mockStatus === 'closed';
-              const specIds = getMockSpecializedExamIds(cfg);
-              const firstGroup = cfg.specializedGroups?.[0];
-              const totalQ =
-                firstGroup
-                  ? (firstGroup.specializedQuestions || 0) + (firstGroup.generalQuestions || 0)
-                  : (cfg.structureBreakdown?.specializedQuestions || 75) + (cfg.structureBreakdown?.generalQuestions || 25);
-              return (
-                <div
-                  key={cfg.id}
-                  className={`aq-mock-card group bg-white rounded-2xl p-6 shadow-sm border flex flex-col justify-between space-y-4 transition-all ${
-                    isMockClosed
-                      ? 'border-gray-200 opacity-85'
-                      : 'hover:bg-red-50/50 hover:shadow-md border-red-100 hover:border-red-300'
-                  }`}
-                >
-                  <div className="space-y-3">
-                    {periodLabel && (
-                      <div className="mb-2">
-                        <span className="bg-red-100 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md">
-                          {periodLabel}
-                        </span>
+                const periodLabel = cfg.periodTitle || examPeriods.find((p) => p.id === cfg.periodId)?.title || '';
+                const mockStatus = cfg.status || 'active';
+                const isMockClosed = mockStatus === 'closed';
+                const specIds = getMockSpecializedExamIds(cfg);
+                const firstGroup = cfg.specializedGroups?.[0];
+                const totalQ =
+                  firstGroup
+                    ? (firstGroup.specializedQuestions || 0) + (firstGroup.generalQuestions || 0)
+                    : (cfg.structureBreakdown?.specializedQuestions || 75) + (cfg.structureBreakdown?.generalQuestions || 25);
+                return (
+                  <div
+                    key={cfg.id}
+                    className={`aq-mock-card group min-w-0 bg-white rounded-2xl shadow-sm border flex transition-all ${cardLayoutByPerRow[mockExamsPerRow]} ${
+                      isMockClosed
+                        ? 'border-gray-200 opacity-85'
+                        : 'hover:bg-red-50/50 hover:shadow-md border-red-100 hover:border-red-300'
+                    }`}
+                  >
+                    <div className={`min-w-0 space-y-3 ${mockExamsPerRow === 1 ? 'lg:flex-1' : ''}`}>
+                      {periodLabel && (
+                        <div className="mb-2">
+                          <span className={`inline-block bg-red-100 text-[#b22222] font-bold px-2.5 py-1 rounded-md ${mockExamsPerRow === 4 ? 'text-xs lg:text-[11px] xl:text-xs' : 'text-xs'}`}>
+                            {periodLabel}
+                          </span>
+                        </div>
+                      )}
+                      <h3 className={`font-black text-gray-900 transition-colors break-words ${titleClassByPerRow[mockExamsPerRow]} ${!isMockClosed ? 'group-hover:text-[#b22222]' : ''}`}>
+                        {cfg.title || `Thi thử: ${(cfg.targetAudience || '').replace(/^[+\-]\s*/, '')}`}
+                      </h3>
+                      <div className={`bg-gray-50 rounded-xl text-gray-700 ${infoBoxClassByPerRow[mockExamsPerRow]}`}>
+                        <p className={infoItemWrapClass}>• Số lượng câu hỏi: <b>{totalQ}</b></p>
+                        <p className={infoItemWrapClass}>• Thời gian làm bài: <b>{cfg.timeLimitMinutes || 45} phút</b></p>
+                        <p className={infoItemWrapClass}>• Điểm đạt: <b>Từ {cfg.passingScore ?? 50}% trở lên</b></p>
                       </div>
-                    )}
-                    <h3 className={`text-base font-black text-gray-900 transition-colors ${!isMockClosed ? 'group-hover:text-[#b22222]' : ''}`}>
-                      {cfg.title || `Thi thử: ${(cfg.targetAudience || '').replace(/^[+\-]\s*/, '')}`}
-                    </h3>
-                    <div className="bg-gray-50 p-3.5 rounded-xl text-xs space-y-2 text-gray-700">
-                      <p>• Số lượng câu hỏi: <b>{totalQ}</b></p>
-                      <p>• Thời gian làm bài: <b>{cfg.timeLimitMinutes || 45} phút</b></p>
-                      <p>• Điểm đạt: <b>Từ {cfg.passingScore ?? 50}% trở lên</b></p>
+                    </div>
+
+                    <div className={actionsWrapClassByPerRow[mockExamsPerRow]}>
+                      <button
+                        onClick={() => setShowStructureModal(cfg)}
+                        className={`flex-1 whitespace-nowrap bg-white hover:bg-gray-100 text-gray-700 font-bold rounded-xl border border-gray-300 transition-colors ${buttonSizeClassByPerRow[mockExamsPerRow]}`}
+                      >
+                        Cơ cấu đề thi
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isMockClosed}
+                        onClick={() => {
+                          if (isMockClosed) return;
+                          if (!currentUser) {
+                            onOpenAuth();
+                          } else if (isAccountUnactivated) {
+                            onRequireActivation?.();
+                          } else {
+                            setSelectedMockConfigForTest(cfg);
+                            setSelectedSpecializedExamId(specIds[0] || specializedExams[0]?.id || '');
+                          }
+                        }}
+                        className={`flex-1 whitespace-nowrap font-bold rounded-xl transition-all flex items-center justify-center space-x-1.5 ${buttonSizeClassByPerRow[mockExamsPerRow]} ${
+                          isMockClosed
+                            ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                            : 'bg-[#b22222] hover:bg-[#991b1b] text-white shadow-md'
+                        }`}
+                      >
+                        {isMockClosed ? (
+                          <Lock className="w-3.5 h-3.5 shrink-0" />
+                        ) : (
+                          <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+                        )}
+                        <span>{isMockClosed ? 'Đã đóng' : 'Vào thi'}</span>
+                      </button>
                     </div>
                   </div>
-
-                  <div className="flex gap-2 pt-2 border-t border-gray-100">
-                    <button
-                      onClick={() => setShowStructureModal(cfg)}
-                      className="flex-1 bg-white hover:bg-gray-100 text-gray-700 font-bold py-2 rounded-xl text-xs border border-gray-300 transition-colors"
-                    >
-                      Cơ cấu đề thi
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isMockClosed}
-                      onClick={() => {
-                        if (isMockClosed) return;
-                        if (!currentUser) {
-                          onOpenAuth();
-                        } else if (isAccountUnactivated) {
-                          onRequireActivation?.();
-                        } else {
-                          setSelectedMockConfigForTest(cfg);
-                          setSelectedSpecializedExamId(specIds[0] || specializedExams[0]?.id || '');
-                        }
-                      }}
-                      className={`flex-1 font-bold py-2 rounded-xl text-xs transition-all flex items-center justify-center space-x-1.5 ${
-                        isMockClosed
-                          ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                          : 'bg-[#b22222] hover:bg-[#991b1b] text-white shadow-md'
-                      }`}
-                    >
-                      {isMockClosed ? (
-                        <Lock className="w-3.5 h-3.5" />
-                      ) : (
-                        <Play className="w-3.5 h-3.5 fill-current" />
-                      )}
-                      <span>{isMockClosed ? 'Đã đóng' : 'Vào thi'}</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
             </div>
           </div>
         );

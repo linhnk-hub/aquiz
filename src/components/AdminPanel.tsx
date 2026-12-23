@@ -7,6 +7,7 @@ import {
   Feedback,
   ExamPeriod,
   MockExamConfig,
+  MockExamsPerRow,
   MockSpecializedGroup,
   GeneralKnowledgeGroup,
 } from '../types';
@@ -108,6 +109,8 @@ interface AdminPanelProps {
   onUpdateAudiences: (audiences: string[]) => void;
   onReorderExams?: (exams: Exam[]) => void;
   onUpdateMockExamConfigs: (configs: MockExamConfig[]) => void;
+  mockExamsPerRow?: MockExamsPerRow;
+  onUpdateMockExamsPerRow?: (perRow: MockExamsPerRow) => void;
   onUpdateGeneralGroups: (groups: GeneralKnowledgeGroup[]) => void;
   onDeleteAttempt?: (id: string) => void;
   skins: AqSkin[];
@@ -147,6 +150,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onUpdateAudiences,
   onReorderExams,
   onUpdateMockExamConfigs,
+  mockExamsPerRow = 3,
+  onUpdateMockExamsPerRow,
   onUpdateGeneralGroups,
   onDeleteAttempt,
   skins,
@@ -784,6 +789,41 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
     setDraggedExamId(null);
     setDragOverExamId(null);
+  };
+
+  // Drag and drop reordering for mock exam configs
+  const [draggedMockConfigId, setDraggedMockConfigId] = useState<string | null>(null);
+  const [dragOverMockConfigId, setDragOverMockConfigId] = useState<string | null>(null);
+
+  const handleMockConfigDragStart = (e: React.DragEvent, id: string) => {
+    e.dataTransfer.setData('text/plain', id);
+    e.dataTransfer.effectAllowed = 'move';
+    setDraggedMockConfigId(id);
+  };
+
+  const handleMockConfigDragOver = (e: React.DragEvent, id: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (id !== dragOverMockConfigId) {
+      setDragOverMockConfigId(id);
+    }
+  };
+
+  const handleMockConfigDrop = (e: React.DragEvent, targetId: string) => {
+    e.preventDefault();
+    const sourceId = draggedMockConfigId || e.dataTransfer.getData('text/plain');
+    if (sourceId && sourceId !== targetId) {
+      const oldIndex = mockExamConfigs.findIndex((cfg) => cfg.id === sourceId);
+      const newIndex = mockExamConfigs.findIndex((cfg) => cfg.id === targetId);
+      if (oldIndex !== -1 && newIndex !== -1) {
+        const updated = [...mockExamConfigs];
+        const [moved] = updated.splice(oldIndex, 1);
+        updated.splice(newIndex, 0, moved);
+        onUpdateMockExamConfigs(updated);
+      }
+    }
+    setDraggedMockConfigId(null);
+    setDragOverMockConfigId(null);
   };
 
   // Drag and drop reordering for target audiences
@@ -2011,6 +2051,32 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <h2 className="text-lg font-black text-gray-900">Danh sách kỳ thi thử ({mockExamConfigs.length})</h2>
             </div>
             <div className="flex items-center flex-wrap gap-2 sm:gap-3">
+              <div
+                className="inline-flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-xl px-2.5 py-1.5 shadow-xs"
+                title="Số bài thi thử hiển thị trên 1 hàng ở trang chủ (máy tính). Điện thoại luôn 1 bài/hàng, máy tính bảng tối đa 2 bài/hàng."
+              >
+                <span className="text-xs font-bold text-gray-600 whitespace-nowrap">Số bài/hàng:</span>
+                <div className="inline-flex items-center gap-1">
+                  {([1, 2, 3, 4] as MockExamsPerRow[]).map((count) => {
+                    const isActive = mockExamsPerRow === count;
+                    return (
+                      <button
+                        key={count}
+                        type="button"
+                        onClick={() => onUpdateMockExamsPerRow?.(count)}
+                        aria-pressed={isActive}
+                        className={`w-7 h-7 rounded-lg text-xs font-black transition-colors ${
+                          isActive
+                            ? 'bg-[#b22222] text-white shadow-xs'
+                            : 'bg-white text-gray-700 border border-gray-200 hover:bg-red-50 hover:text-[#b22222] hover:border-red-200'
+                        }`}
+                      >
+                        {count}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowAudienceManager(true)}
@@ -2057,20 +2123,35 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 return (
                   <div
                     key={cfg.id}
-                    className={`bg-gray-50 border rounded-2xl p-6 space-y-4 flex flex-col justify-between transition-all ${
+                    draggable={true}
+                    onDragStart={(e) => handleMockConfigDragStart(e, cfg.id)}
+                    onDragOver={(e) => handleMockConfigDragOver(e, cfg.id)}
+                    onDrop={(e) => handleMockConfigDrop(e, cfg.id)}
+                    onDragEnd={() => {
+                      setDraggedMockConfigId(null);
+                      setDragOverMockConfigId(null);
+                    }}
+                    className={`bg-gray-50 border rounded-2xl p-6 space-y-4 flex flex-col justify-between transition-all duration-300 cursor-move ${
                       cfg.isHidden || currentStatus === 'closed' ? 'border-dashed border-gray-300 opacity-85' : 'border-gray-200'
+                    } ${
+                      draggedMockConfigId === cfg.id ? 'opacity-40 scale-95 border-dashed border-2 border-[#b22222]' : ''
+                    } ${
+                      dragOverMockConfigId === cfg.id && draggedMockConfigId !== cfg.id
+                        ? 'scale-[1.03] -translate-y-1 shadow-xl border-2 border-[#b22222] bg-red-50/50'
+                        : ''
                     }`}
                   >
                     <div className="space-y-3">
                       <div className="flex justify-between items-start gap-2">
-                        {periodLabel ? (
-                          <span className="bg-red-100 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded">
-                            {periodLabel}
-                          </span>
-                        ) : (
-                          <div />
-                        )}
-                        <div className="flex items-center space-x-1">
+                        <div className="flex items-center space-x-1.5 cursor-grab active:cursor-grabbing min-w-0" title="Kéo để sắp xếp thứ tự bài thi thử">
+                          <GripVertical className="w-4 h-4 text-gray-400 shrink-0" />
+                          {periodLabel && (
+                            <span className="bg-red-100 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded truncate">
+                              {periodLabel}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center space-x-1 shrink-0">
                           <button
                             type="button"
                             onClick={() => openEditMockModal(cfg)}
