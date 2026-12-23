@@ -873,7 +873,7 @@ function AppContent() {
       if (!hasShownInitialActivationRef.current) {
         hasShownInitialActivationRef.current = true;
         setActivationNotice(
-          'Tài khoản của bạn chưa được kích hoạt. Vui lòng nhập mã kích hoạt 6 số đã gửi đến email.'
+          'Tài khoản của bạn chưa được kích hoạt. Vui lòng nhập mã kích hoạt đã gửi đến email.'
         );
         setIsActivationModalOpen(true);
       }
@@ -1048,7 +1048,7 @@ function AppContent() {
       setPendingPeriodId(undefined);
       setActivationNotice(
         options?.activationNotice ||
-          'Tài khoản của bạn chưa được kích hoạt nên chưa thể truy cập các nội dung học tập, ôn thi. Vui lòng nhập mã kích hoạt 6 số.'
+          'Tài khoản của bạn chưa được kích hoạt. Vui lòng nhập mã kích hoạt.'
       );
       setActivationPreviewUrl(options?.activationPreviewUrl || '');
       setIsActivationModalOpen(true);
@@ -1613,7 +1613,7 @@ function AppContent() {
   const handleStartExam = (exam: Exam, periodId?: string) => {
     if (isUserUnactivated(currentUser)) {
       setActivationNotice(
-        'Tài khoản của bạn chưa được kích hoạt nên chưa thể truy cập nội dung học tập, ôn thi. Vui lòng nhập mã kích hoạt 6 số đã gửi đến email.'
+        'Tài khoản của bạn chưa được kích hoạt. Vui lòng nhập mã kích hoạt đã gửi đến email.'
       );
       setIsActivationModalOpen(true);
       return;
@@ -1828,7 +1828,7 @@ function AppContent() {
   const handleStartMockConfig = (config: MockExamConfig, specializedExamId?: string) => {
     if (isUserUnactivated(currentUser)) {
       setActivationNotice(
-        'Tài khoản của bạn chưa được kích hoạt nên chưa thể tham gia thi thử. Vui lòng nhập mã kích hoạt 6 số đã gửi đến email.'
+        'Tài khoản của bạn chưa được kích hoạt. Vui lòng nhập mã kích hoạt đã gửi đến email.'
       );
       setIsActivationModalOpen(true);
       return;
@@ -2416,7 +2416,7 @@ function AppContent() {
               </div>
               <h2 className="text-lg font-black text-gray-900">Tài khoản chưa được kích hoạt</h2>
               <p className="text-sm text-gray-600 leading-relaxed">
-                Bạn cần nhập mã kích hoạt 6 số đã gửi đến email <b>{currentUser?.email}</b> trước khi truy cập các nội dung học tập, ôn thi và lịch sử làm bài.
+                Bạn cần nhập mã kích hoạt đã gửi đến email <b>{currentUser?.email}</b>.
               </p>
               <div className="flex items-center justify-center gap-3 pt-2">
                 <button
