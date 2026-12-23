@@ -2683,7 +2683,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <th className="p-3.5 rounded-r-xl">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 font-medium">
+              <tbody className="divide-y divide-gray-100 text-sm font-medium text-gray-700">
                 {filteredUsers.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="text-center py-8 text-gray-500 text-xs">
@@ -2696,29 +2696,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     const isPendingActivation = !isRoot && u.isActivated === false;
                     return (
                     <tr key={u.id} className="hover:bg-gray-50">
-                      <td className="p-3.5 font-bold text-gray-900">{u.fullName}</td>
-                      <td className="p-3.5 text-[#006837] font-mono text-xs">{u.email}</td>
-                      <td className="p-3.5 text-gray-600">{u.phone || '(Trống)'}</td>
-                      <td className="p-3.5 text-gray-600">{u.branch || '(Trống)'}</td>
-                      <td className="p-3.5">
-                        <span className={`text-xs font-bold whitespace-nowrap ${
-                          u.role === 'admin' ? 'text-[#b22222]' : 'text-[#006837]'
-                        }`}>
-                          {u.role === 'admin' ? 'Admin' : 'User'}
-                        </span>
+                      <td className="p-3.5 text-gray-700">{u.fullName}</td>
+                      <td className="p-3.5 text-gray-700">{u.email}</td>
+                      <td className="p-3.5 text-gray-700">{u.phone || '(Trống)'}</td>
+                      <td className="p-3.5 text-gray-700">{u.branch || '(Trống)'}</td>
+                      <td className="p-3.5 text-gray-700 whitespace-nowrap">
+                        {u.role === 'admin' ? 'Admin' : 'User'}
                       </td>
-                      <td className="p-3.5">
-                        {isPendingActivation ? (
-                          <span className="text-xs font-bold text-amber-700 whitespace-nowrap">
-                            Chưa kích hoạt
-                          </span>
-                        ) : (
-                          <span className="text-xs font-bold text-[#006837] whitespace-nowrap">
-                            Đã kích hoạt
-                          </span>
-                        )}
+                      <td className="p-3.5 text-gray-700 whitespace-nowrap">
+                        {isPendingActivation ? 'Chưa kích hoạt' : 'Đã kích hoạt'}
                       </td>
-                      <td className="p-3.5">
+                      <td className="p-3.5 text-gray-700">
                         {!isRoot ? (
                           <div className="flex flex-wrap items-center gap-2">
                             {isPendingActivation && onToggleUserActivation && (
@@ -2754,7 +2742,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             </button>
                           </div>
                         ) : (
-                          <span className="text-xs text-gray-500 italic">Admin</span> 
+                          <span>Admin</span>
                         )}
                       </td>
                     </tr>

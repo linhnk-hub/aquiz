@@ -343,10 +343,7 @@ function AppContent() {
 
   const [cloudUsersReady, setCloudUsersReady] = useState(false);
   const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
-  const [visitCount, setVisitCount] = useState<number>(() => {
-    const raw = Number(safeGetStorageItem('aquiz_visit_count') || '0');
-    return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
-  });
+  const [visitCount, setVisitCount] = useState<number | null>(null);
 
   const [skins, setSkins] = useState<AqSkin[]>(() => {
     const parsed = safeGetStorageJson<unknown>('aquiz_skins', []);
@@ -777,6 +774,9 @@ function AppContent() {
         onSnapshot(
           visitRef,
           (snap) => {
+            if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) {
+              return;
+            }
             if (snap.exists()) {
               const rawCount = Number((snap.data() as { count?: unknown })?.count);
               if (Number.isFinite(rawCount) && rawCount >= 0) {
@@ -814,14 +814,6 @@ function AppContent() {
         ).catch((err) => {
           if (!isOfflineError(err) && !isPermissionDeniedError(err)) {
             console.warn('Could not increment visit_stats:', err);
-          }
-          // Fallback local increment if Firestore is temporarily unreachable/not yet configured
-          if (isMounted) {
-            setVisitCount((prev) => {
-              const next = prev + 1;
-              safeSetStorageItem('aquiz_visit_count', String(next));
-              return next;
-            });
           }
         });
       }
@@ -2484,7 +2476,10 @@ function AppContent() {
           <p>© 2026 AQuiz.online</p>
           <span className="hidden sm:inline text-gray-300">•</span>
           <p>
-            Lượt truy cập: <span className="font-bold text-gray-700">{visitCount.toLocaleString('vi-VN')}</span>
+            Lượt truy cập:{' '}
+            <span className="font-bold text-gray-700">
+              {visitCount !== null ? visitCount.toLocaleString('vi-VN') : ''}
+            </span>
           </p>
         </div>
       </footer>
