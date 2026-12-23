@@ -347,8 +347,7 @@ export const Home: React.FC<HomeProps> = ({
           <div className="px-6 md:px-8">
             <div className="bg-white rounded-xl p-12 text-center border border-gray-200">
               <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-gray-700">Không tìm thấy đề thi phù hợp</h3>
-              <p className="text-xs text-gray-500 mt-1">Vui lòng thử lại với từ khóa hoặc đợt ôn thi khác.</p>
+              <h3 className="text-base font-bold text-gray-700">Đang tải dữ liệu ...</h3>
             </div>
           </div>
         ) : (() => {
