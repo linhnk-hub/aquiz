@@ -9,6 +9,8 @@
     background-color: var(--aq-bg-page, #f9fafb);
     color: var(--aq-text-primary, #111827);
     min-height: 100%;
+    max-width: 100%;
+    overflow-x: clip;
     -webkit-text-size-adjust: 100%;
   }
 

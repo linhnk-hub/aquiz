@@ -2126,7 +2126,7 @@ function AppContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900 flex flex-col font-sans selection:bg-[#b22222] selection:text-white">
+    <div className="min-h-screen w-full bg-gray-50 text-gray-900 flex flex-col font-sans selection:bg-[#b22222] selection:text-white">
       <Navbar
         currentUser={currentUser}
         activeTab={activeTab}
@@ -2162,7 +2162,7 @@ function AppContent() {
         unreadFeedbackCount={currentUser?.role === 'admin' ? unreadFeedbackCount : 0}
       />
 
-      <main className="flex-grow">
+      <main className="flex-grow w-full min-w-0 overflow-x-clip">
         {isUserUnactivated(currentUser) && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
             <div className="bg-amber-50 border border-amber-300 text-amber-950 rounded-xl px-4 py-3 text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">

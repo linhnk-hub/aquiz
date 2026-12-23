@@ -74,7 +74,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
   const subjectDisplay = exam?.subjectTitle || exam?.title || attempt.examTitle;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 space-y-8 animate-fadeIn">
+    <div className="w-full min-w-0 max-w-5xl mx-auto px-4 py-8 space-y-8 animate-fadeIn">
       {/* Top Summary Card */}
       <HeroBanner
         badge={
@@ -112,32 +112,32 @@ export const ExamResult: React.FC<ExamResultProps> = ({
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 text-center">
+        <div className="min-w-0 bg-white rounded-xl shadow-sm border border-gray-200 p-4 text-center">
           <div className="text-xs text-gray-500 font-bold mb-1">Số câu đúng</div>
           <div className="aq-quiz-stat-correct text-2xl font-black text-[#006837]">{attempt.correctCount} / {attempt.totalQuestions}</div>
         </div>
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 text-center">
+        <div className="min-w-0 bg-white rounded-xl shadow-sm border border-gray-200 p-4 text-center">
           <div className="text-xs text-gray-500 font-bold mb-1">Số câu sai</div>
           <div className="aq-quiz-stat-incorrect text-2xl font-black text-[#b22222]">{attempt.incorrectCount}</div>
         </div>
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 text-center">
+        <div className="min-w-0 bg-white rounded-xl shadow-sm border border-gray-200 p-4 text-center">
           <div className="text-xs text-gray-500 font-bold mb-1">Bỏ qua</div>
           <div className="aq-quiz-stat-unanswered text-2xl font-black text-amber-600">{attempt.unansweredCount}</div>
         </div>
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 text-center">
+        <div className="min-w-0 bg-white rounded-xl shadow-sm border border-gray-200 p-4 text-center">
           <div className="text-xs text-gray-500 font-bold mb-1">Thời gian làm bài</div>
           <div className="text-lg font-black text-gray-800 pt-1">{formatTime(attempt.timeSpentSeconds)}</div>
         </div>
       </div>
 
       {/* Action / Filter bar */}
-      <div className="bg-white rounded-xl shadow-sm border border-red-100 p-4 flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 md:gap-4">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full md:w-auto">
+      <div className="min-w-0 bg-white rounded-xl shadow-sm border border-red-100 p-4 flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 md:gap-4">
+        <div className="min-w-0 flex flex-col sm:flex-row sm:items-center gap-2 w-full md:w-auto">
           <span className="text-xs font-bold text-gray-700 shrink-0">Lọc câu hỏi:</span>
-          <div className="flex flex-nowrap items-center gap-1 sm:gap-1.5 w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 w-full sm:w-auto min-w-0">
             <button
               onClick={() => setFilter('all')}
-              className={`flex-1 sm:flex-none whitespace-nowrap px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-colors text-center ${
+              className={`min-w-0 sm:flex-none whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-colors text-center ${
                 filter === 'all' ? 'bg-[#b22222] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
@@ -145,7 +145,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
             </button>
             <button
               onClick={() => setFilter('correct')}
-              className={`flex-1 sm:flex-none whitespace-nowrap px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-colors text-center ${
+              className={`min-w-0 sm:flex-none whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-colors text-center ${
                 filter === 'correct' ? 'aq-quiz-btn-correct-active bg-[#006837] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
@@ -153,7 +153,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
             </button>
             <button
               onClick={() => setFilter('incorrect')}
-              className={`flex-1 sm:flex-none whitespace-nowrap px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-colors text-center ${
+              className={`min-w-0 sm:flex-none whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-colors text-center ${
                 filter === 'incorrect' ? 'aq-quiz-btn-incorrect-active bg-[#b22222] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
@@ -161,7 +161,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
             </button>
             <button
               onClick={() => setFilter('unanswered')}
-              className={`flex-1 sm:flex-none whitespace-nowrap px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-colors text-center ${
+              className={`min-w-0 sm:flex-none whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-colors text-center ${
                 filter === 'unanswered' ? 'aq-quiz-btn-unanswered-active bg-amber-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
@@ -191,11 +191,11 @@ export const ExamResult: React.FC<ExamResultProps> = ({
           return (
             <div
               key={q.id}
-              className={`bg-white rounded-2xl shadow-sm border p-6 space-y-4 ${
+              className={`min-w-0 bg-white rounded-2xl shadow-sm border p-4 sm:p-6 space-y-4 ${
                 isCorrect ? 'aq-quiz-card-correct border-emerald-200' : isUnanswered ? 'aq-quiz-card-unanswered border-amber-200' : 'aq-quiz-card-incorrect border-red-200'
               }`}
             >
-              <div className="flex justify-between items-start">
+              <div className="flex justify-between items-start gap-2 flex-wrap">
                 <span className="text-xs font-black text-gray-500 uppercase">
                   Câu hỏi {examQuestions.indexOf(q) + 1}
                 </span>
@@ -225,7 +225,7 @@ export const ExamResult: React.FC<ExamResultProps> = ({
                 </span>
               </div>
 
-              <h3 className="text-base font-bold text-gray-900 leading-relaxed">{q.question}</h3>
+              <h3 className="text-base font-bold text-gray-900 leading-relaxed break-words [overflow-wrap:anywhere]">{q.question}</h3>
 
               {/* Options */}
               <div className="space-y-3">
@@ -250,24 +250,24 @@ export const ExamResult: React.FC<ExamResultProps> = ({
                     return (
                       <div
                         key={optIdx}
-                        className={`w-full text-left p-4 rounded-xl border flex items-start space-x-3.5 ${optClass}`}
+                        className={`w-full min-w-0 text-left p-4 rounded-xl border flex items-start space-x-3.5 ${optClass}`}
                       >
                         <span className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${badgeClass}`}>
                           {optLetter}
                         </span>
-                        <span className="text-sm font-medium leading-relaxed pt-0.5">{opt}</span>
+                        <span className="min-w-0 flex-1 text-sm font-medium leading-relaxed pt-0.5 break-words [overflow-wrap:anywhere]">{opt}</span>
                       </div>
                     );
                   })}
               </div>
 
               {/* Explanation / Source */}
-              <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 space-y-2 text-xs">
+              <div className="min-w-0 bg-gray-50 rounded-xl p-4 border border-gray-200 space-y-2 text-xs">
                 <div className="font-bold text-gray-800 flex items-center space-x-1.5">
-                  <HelpCircle className="w-4 h-4 text-[#b22222]" />
+                  <HelpCircle className="w-4 h-4 text-[#b22222] shrink-0" />
                   <span>Trích dẫn nguồn:</span>
                 </div>
-                <p className="text-gray-600 leading-relaxed">{q.explanation || 'Chưa có trích dẫn.'}</p>
+                <p className="text-gray-600 leading-relaxed break-words [overflow-wrap:anywhere]">{q.explanation || 'Chưa có trích dẫn.'}</p>
               </div>
             </div>
           );

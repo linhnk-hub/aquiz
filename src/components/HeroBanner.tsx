@@ -21,7 +21,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   const wave3Id = `wave3_${uid}`;
 
   return (
-    <div className="aq-hero-banner bg-gradient-to-r from-[#8b0000] via-[#b22222] to-white rounded-2xl shadow-md border border-red-100 p-8 md:p-10 relative overflow-hidden">
+    <div className="aq-hero-banner w-full min-w-0 bg-gradient-to-r from-[#8b0000] via-[#b22222] to-white rounded-2xl shadow-md border border-red-100 p-6 sm:p-8 md:p-10 relative overflow-hidden">
       {/* Safari-safe soft flowing gradient waves background */}
       <div
         aria-hidden="true"
@@ -66,14 +66,14 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
         />
       </svg>
 
-      <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-        <div className="w-full md:w-auto max-w-2xl">
+      <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 min-w-0">
+        <div className="w-full md:w-auto max-w-2xl min-w-0">
           {badge && <div className="mb-3">{badge}</div>}
-          <h1 className="aq-hero-title text-[1.2rem] md:text-[1.8rem] font-black tracking-tight text-white mb-2 drop-shadow-sm">
+          <h1 className="aq-hero-title text-[1.2rem] md:text-[1.8rem] font-black tracking-tight text-white mb-2 drop-shadow-sm break-words">
             {title}
           </h1>
           {subtitle && (
-            <p className="aq-hero-subtitle text-red-50 text-xs md:text-sm leading-relaxed font-medium drop-shadow-xs">
+            <p className="aq-hero-subtitle text-red-50 text-xs md:text-sm leading-relaxed font-medium drop-shadow-xs break-words">
               {subtitle}
             </p>
           )}
