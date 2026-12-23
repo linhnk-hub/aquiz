@@ -2616,7 +2616,7 @@ function AppContent() {
               await handleUpdateUser(updatedUser);
               void showAlert({
                 title: 'AQuiz xin chào!',
-                message: 'Tài khoản của bạn đã được kích hoạt thành công.'<br />'Chúc bạn có trải nghiệm ôn tập hiệu quả và đạt được số điểm thi như ý.',
+                message: 'Tài khoản của bạn đã được kích hoạt thành công.\nChúc bạn có trải nghiệm ôn tập hiệu quả và đạt được số điểm thi như ý.',
                 tone: 'success',
               });
             }}
