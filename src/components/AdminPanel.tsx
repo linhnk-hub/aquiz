@@ -111,6 +111,8 @@ interface AdminPanelProps {
   onUpdateMockExamConfigs: (configs: MockExamConfig[]) => void;
   mockExamsPerRow?: MockExamsPerRow;
   onUpdateMockExamsPerRow?: (perRow: MockExamsPerRow) => void;
+  practiceExamsPerRow?: MockExamsPerRow;
+  onUpdatePracticeExamsPerRow?: (perRow: MockExamsPerRow) => void;
   onUpdateGeneralGroups: (groups: GeneralKnowledgeGroup[]) => void;
   onDeleteAttempt?: (id: string) => void;
   skins: AqSkin[];
@@ -152,6 +154,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onUpdateMockExamConfigs,
   mockExamsPerRow = 3,
   onUpdateMockExamsPerRow,
+  practiceExamsPerRow = 3,
+  onUpdatePracticeExamsPerRow,
   onUpdateGeneralGroups,
   onDeleteAttempt,
   skins,
@@ -1788,17 +1792,45 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* TAB 2: EXAM PERIODS */}
       {activeTab === 'periods' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
-          <div className="flex justify-between items-center pb-6 border-b border-gray-100">
+          <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 pb-6 border-b border-gray-100">
             <div>
               <h2 className="text-lg font-black text-gray-900">Danh sách đợt ôn thi ({examPeriods.length})</h2>
             </div>
-            <button
-              onClick={openCreatePeriodModal}
-              className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Thêm đợt ôn thi</span>
-            </button>
+            <div className="flex items-center flex-wrap gap-2 sm:gap-3">
+              <div
+                className="inline-flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-xl px-2.5 py-1.5 shadow-xs"
+                title="Số bài ôn tập hiển thị trên 1 hàng ở trang chủ (máy tính). Điện thoại luôn 1 bài/hàng, máy tính bảng tối đa 2 bài/hàng."
+              >
+                <span className="text-xs font-bold text-gray-600 whitespace-nowrap">Số bài/hàng:</span>
+                <div className="inline-flex items-center gap-1">
+                  {([1, 2, 3, 4] as MockExamsPerRow[]).map((count) => {
+                    const isActive = practiceExamsPerRow === count;
+                    return (
+                      <button
+                        key={count}
+                        type="button"
+                        onClick={() => onUpdatePracticeExamsPerRow?.(count)}
+                        aria-pressed={isActive}
+                        className={`w-7 h-7 rounded-lg text-xs font-black transition-colors ${
+                          isActive
+                            ? 'bg-[#b22222] text-white shadow-xs'
+                            : 'bg-white text-gray-700 border border-gray-200 hover:bg-red-50 hover:text-[#b22222] hover:border-red-200'
+                        }`}
+                      >
+                        {count}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <button
+                onClick={openCreatePeriodModal}
+                className="bg-[#b22222] hover:bg-[#991b1b] text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md flex items-center space-x-1.5"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Thêm đợt ôn thi</span>
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -2046,7 +2078,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* TAB MOCK EXAM SETUPS */}
       {activeTab === 'mock' && (
         <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6 md:p-8 space-y-6">
-          <div className="flex justify-between items-center pb-6 border-b border-gray-150 flex-wrap gap-4">
+          <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 pb-6 border-b border-gray-100">
             <div>
               <h2 className="text-lg font-black text-gray-900">Danh sách kỳ thi thử ({mockExamConfigs.length})</h2>
             </div>

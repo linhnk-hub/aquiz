@@ -329,6 +329,10 @@ function AppContent() {
     return normalizeMockPerRow(safeGetStorageItem('aquiz_mock_per_row'));
   });
 
+  const [practiceExamsPerRow, setPracticeExamsPerRow] = useState<MockExamsPerRow>(() => {
+    return normalizeMockPerRow(safeGetStorageItem('aquiz_practice_per_row'));
+  });
+
   const [generalGroups, setGeneralGroups] = useState<GeneralKnowledgeGroup[]>(() => {
     const parsed = safeGetStorageJson<unknown>('aquiz_general_groups', null);
     if (Array.isArray(parsed) && parsed.length > 0) {
@@ -622,7 +626,11 @@ function AppContent() {
             if (Date.now() - lastLocalMockUpdateRef.current < 2000) return;
             if (snap.metadata.fromCache && !snap.exists()) return;
             if (snap.exists()) {
-              const data = snap.data() as { items?: unknown; itemsPerRow?: unknown };
+              const data = snap.data() as {
+                items?: unknown;
+                itemsPerRow?: unknown;
+                practiceItemsPerRow?: unknown;
+              };
               if (Array.isArray(data?.items)) {
                 setMockExamConfigs(
                   data.items
@@ -632,6 +640,9 @@ function AppContent() {
               }
               if (data?.itemsPerRow !== undefined) {
                 setMockExamsPerRow(normalizeMockPerRow(data.itemsPerRow));
+              }
+              if (data?.practiceItemsPerRow !== undefined) {
+                setPracticeExamsPerRow(normalizeMockPerRow(data.practiceItemsPerRow));
               }
             }
           },
@@ -970,6 +981,10 @@ function AppContent() {
   useEffect(() => {
     safeSetStorageItem('aquiz_mock_per_row', String(mockExamsPerRow));
   }, [mockExamsPerRow]);
+
+  useEffect(() => {
+    safeSetStorageItem('aquiz_practice_per_row', String(practiceExamsPerRow));
+  }, [practiceExamsPerRow]);
 
   useEffect(() => {
     safeSetStorageJson('aquiz_general_groups', generalGroups);
@@ -1655,6 +1670,29 @@ function AppContent() {
         {
           items: cleanConfigs,
           itemsPerRow: cleanPerRow,
+          practiceItemsPerRow: practiceExamsPerRow,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+      setCloudSyncError(null);
+    } catch (err) {
+      logAndFlagWriteError(err, OperationType.WRITE, 'system_meta/mock_exams');
+    }
+  };
+
+  const handleUpdatePracticeExamsPerRow = async (perRow: MockExamsPerRow) => {
+    const cleanPerRow = normalizeMockPerRow(perRow);
+    const cleanConfigs = JSON.parse(JSON.stringify(mockExamConfigs)) as MockExamConfig[];
+    lastLocalMockUpdateRef.current = Date.now();
+    setPracticeExamsPerRow(cleanPerRow);
+    try {
+      await setDoc(
+        doc(db, 'system_meta', 'mock_exams'),
+        {
+          items: cleanConfigs,
+          itemsPerRow: mockExamsPerRow,
+          practiceItemsPerRow: cleanPerRow,
           updatedAt: new Date().toISOString(),
         },
         { merge: true }
@@ -2314,6 +2352,8 @@ function AppContent() {
             onUpdateMockExamConfigs={handleUpdateMockExamConfigs}
             mockExamsPerRow={mockExamsPerRow}
             onUpdateMockExamsPerRow={handleUpdateMockExamsPerRow}
+            practiceExamsPerRow={practiceExamsPerRow}
+            onUpdatePracticeExamsPerRow={handleUpdatePracticeExamsPerRow}
             onUpdateGeneralGroups={handleUpdateGeneralGroups}
             onDeleteAttempt={handleDeleteAttempt}
             skins={skins}
@@ -2383,6 +2423,7 @@ function AppContent() {
             audienceOptions={audienceOptions}
             mockExamConfigs={mockExamConfigs}
             mockExamsPerRow={mockExamsPerRow}
+            practiceExamsPerRow={practiceExamsPerRow}
             examPeriods={examPeriods}
             generalGroups={generalGroups}
             isAccountUnactivated={isUserUnactivated(currentUser)}

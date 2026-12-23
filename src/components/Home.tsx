@@ -15,6 +15,7 @@ interface HomeProps {
   audienceOptions: string[];
   mockExamConfigs?: MockExamConfig[];
   mockExamsPerRow?: MockExamsPerRow;
+  practiceExamsPerRow?: MockExamsPerRow;
   examPeriods?: ExamPeriod[];
   generalGroups?: GeneralKnowledgeGroup[];
   isAccountUnactivated?: boolean;
@@ -30,6 +31,7 @@ export const Home: React.FC<HomeProps> = ({
   currentUser,
   mockExamConfigs = [],
   mockExamsPerRow = 3,
+  practiceExamsPerRow = 3,
   examPeriods = [],
   generalGroups = [],
   isAccountUnactivated = false,
@@ -89,9 +91,11 @@ export const Home: React.FC<HomeProps> = ({
   const filteredExams = exams.filter((exam) => {
     if (exam.isHidden && currentUser?.role !== 'admin') return false;
     if (selectedPeriodId && !isExamVisibleInPeriod(exam, selectedPeriodId)) return false;
-    const term = searchTerm.toLowerCase();
+    const term = searchTerm.trim().toLowerCase();
+    if (!term) return true;
     const matchesSearch =
       (exam.title || '').toLowerCase().includes(term) ||
+      (exam.code || '').toLowerCase().includes(term) ||
       (exam.description || '').toLowerCase().includes(term);
     return matchesSearch;
   });
@@ -347,84 +351,128 @@ export const Home: React.FC<HomeProps> = ({
               <p className="text-xs text-gray-500 mt-1">Vui lòng thử lại với từ khóa hoặc đợt ôn thi khác.</p>
             </div>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 px-6 md:px-8">
-            {filteredExams.map((exam) => {
-              const qCount = getQuestionCountForExam(exam);
-              const linkedPeriod = activePeriod || examPeriods.find((p) => p.id === exam.periodId);
-              const isPeriodClosed = linkedPeriod?.status === 'closed';
-              const handleOpenExam = () => {
-                if (isPeriodClosed) return;
-                if (!currentUser) {
-                  onOpenAuth();
-                } else if (isAccountUnactivated) {
-                  onRequireActivation?.();
-                } else {
-                  onStartExam(exam, activePeriod?.id || selectedPeriodId || undefined);
-                }
-              };
-              return (
-                <div
-                  key={exam.id}
-                  role="button"
-                  tabIndex={isPeriodClosed ? -1 : 0}
-                  aria-disabled={isPeriodClosed}
-                  onClick={handleOpenExam}
-                  onKeyDown={(e) => {
-                    if (isPeriodClosed) return;
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handleOpenExam();
-                    }
-                  }}
-                  className={`aq-subject-card relative rounded-2xl shadow-sm border overflow-hidden transition-all flex flex-col justify-between group focus:outline-none ${
-                    isPeriodClosed
-                      ? 'bg-gray-50 border-gray-200 opacity-75 cursor-not-allowed'
-                      : 'bg-white hover:bg-red-50/50 active:scale-[0.99] hover:shadow-md border-red-100 hover:border-red-300 cursor-pointer focus:ring-2 focus:ring-[#b22222]'
-                  }`}
-                >
-                  <div className="p-6 pb-3 flex-1 flex flex-col gap-3">
-                    {linkedPeriod && (
-                      <div className="flex justify-between items-start gap-2 flex-wrap">
-                        <span className="aq-subject-badge bg-red-50 text-[#b22222] font-bold text-xs px-2.5 py-1 rounded-md border border-red-200">
-                          {linkedPeriod.title}
-                        </span>
-                        {isPeriodClosed && (
-                          <span className="inline-flex items-center gap-1 bg-gray-200 text-gray-700 font-bold text-[11px] px-2 py-0.5 rounded-full">
-                            <Lock className="w-3 h-3" />
-                            <span>Đã đóng</span>
+        ) : (() => {
+          const practiceGridClassByPerRow: Record<MockExamsPerRow, string> = {
+            1: 'grid-cols-1 gap-5',
+            2: 'grid-cols-1 md:grid-cols-2 gap-6',
+            3: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6',
+            4: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 xl:gap-5',
+          };
+
+          const practiceCardLayoutByPerRow: Record<MockExamsPerRow, string> = {
+            1: 'flex-col lg:flex-row lg:items-stretch lg:justify-between',
+            2: 'flex-col justify-between',
+            3: 'flex-col justify-between',
+            4: 'flex-col justify-between',
+          };
+
+          const practiceContentClassByPerRow: Record<MockExamsPerRow, string> = {
+            1: 'p-6 pb-3 lg:pb-6 lg:pr-4 flex-1 min-w-0 flex flex-col justify-center gap-2.5',
+            2: 'p-6 pb-3 flex-1 min-w-0 flex flex-col gap-3',
+            3: 'p-6 pb-3 flex-1 min-w-0 flex flex-col gap-3',
+            4: 'p-6 pb-3 lg:p-4 lg:pb-2 xl:p-5 xl:pb-2.5 flex-1 min-w-0 flex flex-col gap-3 lg:gap-2 xl:gap-2.5',
+          };
+
+          const practiceTitleClassByPerRow: Record<MockExamsPerRow, string> = {
+            1: 'text-base lg:text-lg line-clamp-2',
+            2: 'text-base lg:text-[17px] line-clamp-2',
+            3: 'text-base line-clamp-2',
+            4: 'text-base lg:text-sm xl:text-[15px] leading-snug line-clamp-2',
+          };
+
+          const practiceDescClassByPerRow: Record<MockExamsPerRow, string> = {
+            1: 'text-xs lg:text-[13px] line-clamp-2 leading-relaxed',
+            2: 'text-xs line-clamp-3 leading-relaxed',
+            3: 'text-xs line-clamp-3 leading-relaxed',
+            4: 'text-xs lg:text-[11px] xl:text-xs line-clamp-3 lg:line-clamp-2 xl:line-clamp-3 leading-relaxed',
+          };
+
+          const practiceRibbonSizeByPerRow: Record<MockExamsPerRow, string> = {
+            1: 'w-[120px] lg:w-[132px] h-9 lg:h-10 pl-6 pr-2 text-xs lg:text-[13px]',
+            2: 'w-[120px] h-9 pl-6 pr-2 text-xs',
+            3: 'w-[120px] h-9 pl-6 pr-2 text-xs',
+            4: 'w-[120px] lg:w-[98px] xl:w-[112px] h-9 lg:h-8 xl:h-9 pl-6 lg:pl-5 xl:pl-6 pr-2 text-xs lg:text-[11px] xl:text-xs',
+          };
+
+          return (
+            <div className={`grid ${practiceGridClassByPerRow[practiceExamsPerRow]} px-6 md:px-8`}>
+              {filteredExams.map((exam) => {
+                const qCount = getQuestionCountForExam(exam);
+                const linkedPeriod = activePeriod || examPeriods.find((p) => p.id === exam.periodId);
+                const isPeriodClosed = linkedPeriod?.status === 'closed';
+                const handleOpenExam = () => {
+                  if (isPeriodClosed) return;
+                  if (!currentUser) {
+                    onOpenAuth();
+                  } else if (isAccountUnactivated) {
+                    onRequireActivation?.();
+                  } else {
+                    onStartExam(exam, activePeriod?.id || selectedPeriodId || undefined);
+                  }
+                };
+                return (
+                  <div
+                    key={exam.id}
+                    role="button"
+                    tabIndex={isPeriodClosed ? -1 : 0}
+                    aria-disabled={isPeriodClosed}
+                    onClick={handleOpenExam}
+                    onKeyDown={(e) => {
+                      if (isPeriodClosed) return;
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleOpenExam();
+                      }
+                    }}
+                    className={`aq-subject-card relative min-w-0 rounded-2xl shadow-sm border overflow-hidden transition-all flex ${practiceCardLayoutByPerRow[practiceExamsPerRow]} group focus:outline-none ${
+                      isPeriodClosed
+                        ? 'bg-gray-50 border-gray-200 opacity-75 cursor-not-allowed'
+                        : 'bg-white hover:bg-red-50/50 active:scale-[0.99] hover:shadow-md border-red-100 hover:border-red-300 cursor-pointer focus:ring-2 focus:ring-[#b22222]'
+                    }`}
+                  >
+                    <div className={practiceContentClassByPerRow[practiceExamsPerRow]}>
+                      {linkedPeriod && (
+                        <div className="flex justify-between items-start gap-2 flex-wrap">
+                          <span className={`aq-subject-badge bg-red-50 text-[#b22222] font-bold px-2.5 py-1 rounded-md border border-red-200 ${practiceExamsPerRow === 4 ? 'text-xs lg:text-[11px] xl:text-xs' : 'text-xs'}`}>
+                            {linkedPeriod.title}
                           </span>
-                        )}
+                          {isPeriodClosed && (
+                            <span className="inline-flex items-center gap-1 bg-gray-200 text-gray-700 font-bold text-[11px] px-2 py-0.5 rounded-full">
+                              <Lock className="w-3 h-3" />
+                              <span>Đã đóng</span>
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      <h3 className={`aq-subject-title font-black text-gray-900 transition-colors break-words ${practiceTitleClassByPerRow[practiceExamsPerRow]} ${!isPeriodClosed ? 'group-hover:text-[#b22222]' : ''}`}>
+                        {exam.title}
+                      </h3>
+
+                      {exam.description && exam.description.trim() !== '' && (
+                        <p className={`text-gray-600 break-words ${practiceDescClassByPerRow[practiceExamsPerRow]}`}>
+                          {exam.description}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className={`flex justify-end shrink-0 ${practiceExamsPerRow === 1 ? 'mt-auto pt-1 lg:mt-0 lg:pt-0 lg:self-end' : 'mt-auto pt-1'}`}>
+                      <div className={`aq-subject-ribbon relative flex items-center justify-center text-white font-bold tabular-nums whitespace-nowrap select-none ${practiceRibbonSizeByPerRow[practiceExamsPerRow]}`}>
+                        <span
+                          aria-hidden="true"
+                          className={`aq-subject-ribbon-bg absolute inset-y-0 -right-6 left-3 rounded-tl-2xl -skew-x-[32deg] transition-all ${
+                            isPeriodClosed ? 'bg-gray-500' : 'bg-[#b22222] group-hover:brightness-90'
+                          }`}
+                        />
+                        <span className="relative z-10">{qCount} câu</span>
                       </div>
-                    )}
-
-                    <h3 className={`aq-subject-title text-base font-black text-gray-900 transition-colors line-clamp-2 ${!isPeriodClosed ? 'group-hover:text-[#b22222]' : ''}`}>
-                      {exam.title}
-                    </h3>
-
-                    {exam.description && exam.description.trim() !== '' && (
-                      <p className="text-xs text-gray-600 line-clamp-3 leading-relaxed">
-                        {exam.description}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex justify-end mt-auto pt-1">
-                    <div className="aq-subject-ribbon relative w-[120px] h-9 pl-6 pr-2 flex items-center justify-center text-white text-xs font-bold tabular-nums whitespace-nowrap select-none">
-                      <span
-                        aria-hidden="true"
-                        className={`aq-subject-ribbon-bg absolute inset-y-0 -right-6 left-3 rounded-tl-2xl -skew-x-[32deg] transition-all ${
-                          isPeriodClosed ? 'bg-gray-500' : 'bg-[#b22222] group-hover:brightness-90'
-                        }`}
-                      />
-                      <span className="relative z-10">{qCount} câu</span>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Select Specialized Exam Modal for Mock Test */}
