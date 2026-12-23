@@ -11,6 +11,7 @@ import {
   handleVerifyActivationCode,
   handleGetActivationStatus,
   handleAdminSetUserActivated,
+  handleAdminResetUserPassword,
   handleRequestPasswordReset,
   handleVerifyResetCode,
   handleResetPassword,
@@ -88,6 +89,7 @@ async function startServer() {
   app.post('/api/auth/verify-activation-code', handleVerifyActivationCode);
   app.get('/api/auth/activation-status', handleGetActivationStatus);
   app.post('/api/auth/admin-activate', handleAdminSetUserActivated);
+  app.post('/api/auth/admin-reset-password', handleAdminResetUserPassword);
   app.post('/api/auth/request-password-reset', handleRequestPasswordReset);
   app.post('/api/auth/verify-reset-code', handleVerifyResetCode);
   app.post('/api/auth/reset-password', handleResetPassword);

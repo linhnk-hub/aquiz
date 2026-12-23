@@ -1100,6 +1100,63 @@ function AppContent() {
     }
   };
 
+  const handleAdminResetUserPassword = async (
+    targetUser: User,
+    newPassword: string,
+    confirmPassword: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const token = await getCallerAuthToken();
+      if (!token) {
+        return {
+          ok: false,
+          error: 'Phiên đăng nhập quản trị không hợp lệ. Vui lòng đăng nhập lại.',
+        };
+      }
+      const resp = await fetch(apiUrl('/api/auth/admin-reset-password'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          email: targetUser.email,
+          newPassword,
+          confirmPassword,
+        }),
+      });
+      const rawText = await resp.text().catch(() => '');
+      let data: Record<string, any> = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        data = {};
+      }
+      if (!resp.ok) {
+        if (resp.status === 405 || resp.status === 404) {
+          return {
+            ok: false,
+            error:
+              'Máy chủ hiện tại chưa hỗ trợ API đặt lại mật khẩu. Vui lòng cập nhật/xuất bản lại backend Node.js.',
+          };
+        }
+        return {
+          ok: false,
+          error:
+            typeof data?.error === 'string' && data.error.trim()
+              ? data.error
+              : `Không thể đặt lại mật khẩu (HTTP ${resp.status}).`,
+        };
+      }
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error: 'Không thể kết nối tới máy chủ để đặt lại mật khẩu. Vui lòng thử lại.',
+      };
+    }
+  };
+
   const handleAddFeedback = (newFb: Feedback) => {
     setFeedbacks((prev) => [newFb, ...prev]);
     setDoc(doc(db, 'feedbacks', newFb.id), newFb).catch((err) =>
@@ -1995,6 +2052,7 @@ function AppContent() {
             onUpdateUsers={handleUpdateUsers}
             onDeleteUser={handleDeleteUser}
             onToggleUserActivation={handleToggleUserActivation}
+            onAdminResetUserPassword={handleAdminResetUserPassword}
             onDeleteFeedback={handleDeleteFeedback}
             onMarkFeedbackRead={handleMarkFeedbackRead}
             requestedTab={adminRequestedTab}

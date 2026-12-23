@@ -374,8 +374,8 @@ html[data-aq-skin-active="1"] .aq-mock-badge {
 html[data-aq-skin-active="1"] .text-\[\#b22222\] { color: var(--aq-primary, #b22222); }
 html[data-aq-skin-active="1"] .hover\:text-\[\#b22222\]:hover { color: var(--aq-primary, #b22222); }
 html[data-aq-skin-active="1"] .group:hover .group-hover\:text-\[\#b22222\] { color: var(--aq-primary, #b22222); }
-html[data-aq-skin-active="1"] .bg-\[\#b22222\] { background-color: var(--aq-primary, #b22222); }
-html[data-aq-skin-active="1"] .hover\:bg-\[\#991b1b\]:hover { background-color: var(--aq-primary-hover, #991b1b); }
+html[data-aq-skin-active="1"] .bg-\[\#b22222\]:not(:disabled) { background-color: var(--aq-primary, #b22222); }
+html[data-aq-skin-active="1"] .hover\:bg-\[\#991b1b\]:not(:disabled):hover { background-color: var(--aq-primary-hover, #991b1b); }
 html[data-aq-skin-active="1"] .border-\[\#b22222\] { border-color: var(--aq-primary, #b22222); }
 html[data-aq-skin-active="1"] .ring-\[\#b22222\] { --tw-ring-color: var(--aq-primary, #b22222); }
 html[data-aq-skin-active="1"] .ring-\[\#b22222\]\/40 { --tw-ring-color: color-mix(in srgb, var(--aq-primary, #b22222) 40%, transparent); }
@@ -391,8 +391,8 @@ html[data-aq-skin-active="1"] .selection\:bg-\[\#b22222\] *::selection {
 
 html[data-aq-skin-active="1"] .text-\[\#006837\] { color: var(--aq-secondary, #006837); }
 html[data-aq-skin-active="1"] .hover\:text-\[\#006837\]:hover { color: var(--aq-secondary, #006837); }
-html[data-aq-skin-active="1"] .bg-\[\#006837\] { background-color: var(--aq-secondary, #006837); }
-html[data-aq-skin-active="1"] .hover\:bg-\[\#00522b\]:hover { background-color: var(--aq-secondary-hover, #00522b); }
+html[data-aq-skin-active="1"] .bg-\[\#006837\]:not(:disabled) { background-color: var(--aq-secondary, #006837); }
+html[data-aq-skin-active="1"] .hover\:bg-\[\#00522b\]:not(:disabled):hover { background-color: var(--aq-secondary-hover, #00522b); }
 html[data-aq-skin-active="1"] .border-\[\#006837\] { border-color: var(--aq-secondary, #006837); }
 html[data-aq-skin-active="1"] .focus\:ring-\[\#006837\]:focus { --tw-ring-color: var(--aq-secondary, #006837); }
 
@@ -405,15 +405,15 @@ html[data-aq-skin-active="1"] .from-\[\#006837\] { --tw-gradient-from: var(--aq-
 html[data-aq-skin-active="1"] .to-\[\#047857\] { --tw-gradient-to: var(--aq-secondary-700, #047857); }
 
 /* Button text & outline button customization */
-html[data-aq-skin-active="1"] button.bg-\[\#b22222\]:not(.aq-demo-btn),
-html[data-aq-skin-active="1"] button.bg-\[\#991b1b\]:not(.aq-demo-btn) {
+html[data-aq-skin-active="1"] button.bg-\[\#b22222\]:not(.aq-demo-btn):not(:disabled),
+html[data-aq-skin-active="1"] button.bg-\[\#991b1b\]:not(.aq-demo-btn):not(:disabled) {
   color: var(--aq-btn-primary-text, #ffffff);
 }
 
-html[data-aq-skin-active="1"] button.bg-\[\#006837\]:not(.aq-demo-btn),
-html[data-aq-skin-active="1"] button.bg-\[\#059669\]:not(.aq-demo-btn),
-html[data-aq-skin-active="1"] button.bg-emerald-600:not(.aq-demo-btn),
-html[data-aq-skin-active="1"] button.bg-emerald-700:not(.aq-demo-btn) {
+html[data-aq-skin-active="1"] button.bg-\[\#006837\]:not(.aq-demo-btn):not(:disabled),
+html[data-aq-skin-active="1"] button.bg-\[\#059669\]:not(.aq-demo-btn):not(:disabled),
+html[data-aq-skin-active="1"] button.bg-emerald-600:not(.aq-demo-btn):not(:disabled),
+html[data-aq-skin-active="1"] button.bg-emerald-700:not(.aq-demo-btn):not(:disabled) {
   color: var(--aq-btn-secondary-text, #ffffff);
 }
 

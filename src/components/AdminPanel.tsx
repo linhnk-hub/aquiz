@@ -22,7 +22,7 @@ import {
   TARGET_AUDIENCE_SINGLE,
   TARGET_AUDIENCE_GROUP_LABEL,
 } from '../data/initialData';
-import { Upload, Plus, Trash2, Users, FileText, CheckCircle, AlertCircle, MessageSquare, Pencil, GripVertical, Layers, Search, X, ArrowUpDown, QrCode, Check } from 'lucide-react';
+import { Upload, Plus, Trash2, Users, FileText, CheckCircle, AlertCircle, MessageSquare, Pencil, GripVertical, Layers, Search, X, ArrowUpDown, QrCode, Check, KeyRound, Lock } from 'lucide-react';
 import { HeroBanner } from './HeroBanner';
 import { useDialog } from './DialogModal';
 import { Pagination } from './Pagination';
@@ -95,6 +95,11 @@ interface AdminPanelProps {
   onUpdateUsers: (newUsers: User[]) => void;
   onDeleteUser: (userId: string) => void;
   onToggleUserActivation?: (user: User, activated: boolean) => Promise<void> | void;
+  onAdminResetUserPassword?: (
+    user: User,
+    newPassword: string,
+    confirmPassword: string
+  ) => Promise<{ ok: boolean; error?: string }>;
   onDeleteFeedback: (feedbackId: string) => void;
   onMarkFeedbackRead?: (feedbackId: string) => Promise<void> | void;
   requestedTab?: 'feedbacks' | null;
@@ -133,6 +138,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onUpdateUsers,
   onDeleteUser,
   onToggleUserActivation,
+  onAdminResetUserPassword,
   onDeleteFeedback,
   onMarkFeedbackRead,
   requestedTab = null,
@@ -160,6 +166,74 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     text: string;
   } | null>(null);
   const [isUpdatingDonateQr, setIsUpdatingDonateQr] = useState(false);
+  const [resetPasswordTargetUser, setResetPasswordTargetUser] = useState<User | null>(null);
+  const [adminResetNewPassword, setAdminResetNewPassword] = useState('');
+  const [adminResetConfirmPassword, setAdminResetConfirmPassword] = useState('');
+  const [adminResetSubmitting, setAdminResetSubmitting] = useState(false);
+  const [adminResetError, setAdminResetError] = useState('');
+  const [userTabNotice, setUserTabNotice] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!userTabNotice) return;
+    const timer = setTimeout(() => {
+      setUserTabNotice(null);
+    }, 20000);
+    return () => clearTimeout(timer);
+  }, [userTabNotice]);
+
+  const openAdminResetPasswordModal = (targetUser: User) => {
+    setResetPasswordTargetUser(targetUser);
+    setAdminResetNewPassword('');
+    setAdminResetConfirmPassword('');
+    setAdminResetError('');
+  };
+
+  const closeAdminResetPasswordModal = () => {
+    if (adminResetSubmitting) return;
+    setResetPasswordTargetUser(null);
+    setAdminResetNewPassword('');
+    setAdminResetConfirmPassword('');
+    setAdminResetError('');
+  };
+
+  const handleConfirmAdminResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetPasswordTargetUser || !onAdminResetUserPassword) return;
+    if (adminResetNewPassword.length < 6 || adminResetNewPassword.length > 30) {
+      setAdminResetError('Mật khẩu mới phải có từ 6 đến 30 ký tự.');
+      return;
+    }
+    if (adminResetNewPassword !== adminResetConfirmPassword) {
+      setAdminResetError('Mật khẩu nhập lại không khớp.');
+      return;
+    }
+    setAdminResetError('');
+    setAdminResetSubmitting(true);
+    try {
+      const result = await onAdminResetUserPassword(
+        resetPasswordTargetUser,
+        adminResetNewPassword,
+        adminResetConfirmPassword
+      );
+      if (!result.ok) {
+        setAdminResetError(result.error || 'Không thể đặt lại mật khẩu cho tài khoản này.');
+        return;
+      }
+      const targetEmail = resetPasswordTargetUser.email;
+      setResetPasswordTargetUser(null);
+      setAdminResetNewPassword('');
+      setAdminResetConfirmPassword('');
+      setUserTabNotice({
+        type: 'success',
+        text: `Đã đặt lại mật khẩu thành công cho tài khoản ${targetEmail}.`,
+      });
+    } finally {
+      setAdminResetSubmitting(false);
+    }
+  };
   const [adminTabOrder, setAdminTabOrder] = useState<AdminTabId[]>(() =>
     normalizeAdminTabOrder(safeGetStorageJson<unknown>(ADMIN_TAB_STORAGE_KEY, DEFAULT_ADMIN_TAB_ORDER))
   );
@@ -2433,6 +2507,35 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               )}
             </div>
           </div>
+          {userTabNotice && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`px-4 py-3 rounded-xl text-xs font-bold flex items-center justify-between gap-2 border ${
+                userTabNotice.type === 'success'
+                  ? 'bg-emerald-50 border-emerald-200 text-[#006837]'
+                  : 'bg-red-50 border-red-200 text-[#b22222]'
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                {userTabNotice.type === 'success' ? (
+                  <CheckCircle className="w-4 h-4 shrink-0 text-[#006837]" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0 text-[#b22222]" />
+                )}
+                <span className="break-words">{userTabNotice.text}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setUserTabNotice(null)}
+                aria-label="Đóng thông báo"
+                title="Đóng thông báo"
+                className="p-0.5 rounded opacity-70 hover:opacity-100 transition-opacity shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-50 text-gray-700 uppercase text-xs">
@@ -2483,7 +2586,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       </td>
                       <td className="p-3.5">
                         {!isRoot ? (
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             {isPendingActivation && onToggleUserActivation && (
                               <button
                                 type="button"
@@ -2493,6 +2596,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               >
                                 <Check className="w-3.5 h-3.5" />
                                 <span>Kích hoạt</span>
+                              </button>
+                            )}
+                            {onAdminResetUserPassword && (
+                              <button
+                                type="button"
+                                onClick={() => openAdminResetPasswordModal(u)}
+                                className="inline-flex items-center gap-1 text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold px-2.5 py-1.5 rounded-lg border border-amber-200 transition-colors whitespace-nowrap"
+                                title="Đặt lại mật khẩu thủ công"
+                              >
+                                <KeyRound className="w-3.5 h-3.5" />
+                                <span>Đặt lại MK</span>
                               </button>
                             )}
                             <button
@@ -3890,6 +4004,162 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     className="flex-1 bg-[#006837] hover:bg-[#00522b] disabled:opacity-50 text-white font-bold py-2.5 rounded-xl text-xs shadow-md"
                   >
                     {copyingQuestions ? 'Đang sao chép...' : 'Thực hiện sao chép'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* MODAL: ADMIN MANUAL RESET USER PASSWORD */}
+      {resetPasswordTargetUser && (() => {
+        const isAdminNewValid =
+          adminResetNewPassword.length >= 6 && adminResetNewPassword.length <= 30;
+        const adminNewWarning =
+          adminResetNewPassword.length > 0 && !isAdminNewValid
+            ? 'Mật khẩu mới phải có từ 6 đến 30 ký tự.'
+            : '';
+        const isAdminMatched =
+          isAdminNewValid &&
+          adminResetConfirmPassword.length > 0 &&
+          adminResetNewPassword === adminResetConfirmPassword;
+        const adminConfirmWarning =
+          adminResetConfirmPassword.length > 0 &&
+          adminResetConfirmPassword !== adminResetNewPassword
+            ? 'Mật khẩu nhập lại không khớp.'
+            : '';
+        const canSaveReset = isAdminMatched && !adminResetSubmitting;
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-red-100">
+              <div className="aq-modal-header bg-gradient-to-r from-[#b22222] to-[#8b0000] text-white p-5 relative">
+                <button
+                  type="button"
+                  onClick={closeAdminResetPasswordModal}
+                  disabled={adminResetSubmitting}
+                  aria-label="Đóng hộp thoại"
+                  className="aq-modal-close-btn absolute top-4 right-4 text-white/80 hover:text-white bg-black/10 hover:bg-black/20 p-1.5 rounded-full transition-colors disabled:opacity-50"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+                <h3 className="text-lg font-black flex items-center gap-2 pt-1">
+                  <KeyRound className="w-5 h-5" />
+                  <span>Đặt lại mật khẩu tài khoản</span>
+                </h3>
+              </div>
+
+              <form onSubmit={handleConfirmAdminResetPassword} className="p-6 space-y-4">
+                <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs space-y-1">
+                  <p className="text-gray-600">
+                    Tài khoản: <b className="text-gray-900">{resetPasswordTargetUser.fullName}</b>
+                  </p>
+                  <p className="text-gray-600">
+                    Email: <span className="font-mono font-bold text-[#006837]">{resetPasswordTargetUser.email}</span>
+                  </p>
+                </div>
+
+                {adminResetError && (
+                  <div className="bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-lg text-xs flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2 min-w-0">
+                      <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+                      <span className="leading-snug break-words">{adminResetError}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAdminResetError('')}
+                      aria-label="Đóng thông báo"
+                      className="text-red-700/70 hover:text-red-900 p-0.5 rounded shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Mật khẩu mới</label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+                    <input
+                      type="password"
+                      required
+                      autoFocus
+                      value={adminResetNewPassword}
+                      onChange={(e) => setAdminResetNewPassword(e.target.value)}
+                      className={`w-full pl-9 pr-9 py-2 text-sm border rounded-lg outline-none transition-colors ${
+                        isAdminNewValid
+                          ? 'bg-white border-emerald-400 text-gray-900 focus:ring-2 focus:ring-[#006837] focus:border-[#006837]'
+                          : 'bg-white border-gray-300 text-gray-900 focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222]'
+                      }`}
+                    />
+                    {isAdminNewValid && (
+                      <span
+                        title="Mật khẩu hợp lệ"
+                        className="absolute right-3 top-2.5 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center pointer-events-none shadow-xs"
+                      >
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </span>
+                    )}
+                  </div>
+                  {adminNewWarning && (
+                    <p className="mt-1 text-[11px] font-semibold text-red-600 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{adminNewWarning}</span>
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Nhập lại mật khẩu mới</label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+                    <input
+                      type="password"
+                      required
+                      value={adminResetConfirmPassword}
+                      onChange={(e) => setAdminResetConfirmPassword(e.target.value)}
+                      className={`w-full pl-9 pr-9 py-2 text-sm border rounded-lg outline-none transition-colors ${
+                        isAdminMatched
+                          ? 'bg-white border-emerald-400 text-gray-900 focus:ring-2 focus:ring-[#006837] focus:border-[#006837]'
+                          : 'bg-white border-gray-300 text-gray-900 focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222]'
+                      }`}
+                    />
+                    {isAdminMatched && (
+                      <span
+                        title="Mật khẩu trùng khớp"
+                        className="absolute right-3 top-2.5 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center pointer-events-none shadow-xs"
+                      >
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </span>
+                    )}
+                  </div>
+                  {adminConfirmWarning && (
+                    <p className="mt-1 text-[11px] font-semibold text-red-600 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{adminConfirmWarning}</span>
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex space-x-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={closeAdminResetPasswordModal}
+                    disabled={adminResetSubmitting}
+                    className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs disabled:opacity-50"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={!canSaveReset}
+                    className={`flex-1 font-bold py-2.5 rounded-xl text-xs transition-all ${
+                      canSaveReset
+                        ? 'bg-[#b22222] hover:bg-[#991b1b] text-white shadow-md cursor-pointer'
+                        : 'bg-gray-200 text-gray-400 shadow-none opacity-75 cursor-not-allowed'
+                    }`}
+                  >
+                    {adminResetSubmitting ? 'Đang lưu...' : 'Xác nhận đặt lại'}
                   </button>
                 </div>
               </form>

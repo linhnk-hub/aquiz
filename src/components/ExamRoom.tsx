@@ -286,19 +286,19 @@ export const ExamRoom: React.FC<ExamRoomProps> = ({
         </div>
 
         <div className="flex items-center justify-center md:justify-end gap-3 w-full md:w-auto shrink-0">
-          <div className={`w-[134px] h-11 px-3 rounded-xl font-mono font-bold text-sm shadow-inner flex items-center justify-center gap-2 shrink-0 ${
+          <div className={`flex-1 max-w-[160px] md:flex-none md:max-w-none md:w-[134px] py-2.5 md:py-0 md:h-11 px-3 rounded-xl font-mono font-bold text-xs md:text-sm shadow-inner flex items-center justify-center gap-1.5 md:gap-2 shrink-0 ${
             hasTimeLimit && timeLeft < 300 ? 'bg-red-100 text-red-700 animate-pulse border border-red-300' : 'bg-gray-100 text-gray-800'
           }`}>
-            <Clock className="w-4 h-4 text-[#b22222] shrink-0" />
+            <Clock className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#b22222] shrink-0" />
             <span>{hasTimeLimit ? formatTime(timeLeft) : '-/-'}</span>
           </div>
 
           <button
             type="button"
             onClick={() => setShowSubmitConfirm(true)}
-            className="w-[134px] h-11 px-3 bg-[#006837] hover:bg-[#00522b] text-white font-bold rounded-xl text-sm shadow-md transition-all flex items-center justify-center gap-2 shrink-0"
+            className="flex-1 max-w-[160px] md:flex-none md:max-w-none md:w-[134px] py-2.5 md:py-0 md:h-11 px-3 bg-[#006837] hover:bg-[#00522b] text-white font-bold rounded-xl text-xs md:text-sm shadow-md transition-all flex items-center justify-center gap-1.5 md:gap-2 shrink-0"
           >
-            <Send className="w-4 h-4 shrink-0" />
+            <Send className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
             <span>Nộp bài</span>
           </button>
         </div>

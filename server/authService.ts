@@ -12,6 +12,9 @@ const OTP_MAX_ATTEMPTS = 5;
 const RESET_SPAM_MAX_REQUESTS = 3;
 const RESET_SPAM_WINDOW_MS = 30 * 60 * 1000; // 30 minutes
 const SERVER_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const PASSWORD_MIN_LENGTH = 6;
+const PASSWORD_MAX_LENGTH = 30;
+const EMAIL_NAME_MAX_LENGTH = 50;
 
 const DATA_DIR = path.resolve(process.cwd(), '.aquiz-server-data');
 const STORE_PATH = path.resolve(DATA_DIR, 'auth-store.json');
@@ -139,6 +142,8 @@ export const normalizeAgribankEmail = (raw: unknown): string | null => {
   const trimmed = raw.trim().toLowerCase();
   if (trimmed.length < 17 || trimmed.length > 160) return null;
   if (!/^[^\s@]+@agribank\.com\.vn$/.test(trimmed)) return null;
+  const prefix = trimmed.slice(0, trimmed.indexOf('@'));
+  if (prefix.length > EMAIL_NAME_MAX_LENGTH) return null;
   return trimmed;
 };
 
@@ -609,7 +614,7 @@ const sendOtpEmail = async (params: {
     ? 'Kích hoạt tài khoản AQuiz'
     : 'Xác nhận cấp lại mật khẩu AQuiz';
   const description = isActivation
-    ? 'Bạn vừa đăng ký tài khoản trên hệ thống ôn thi trực tuyến AQuiz. Vui lòng nhập mã kích hoạt gồm 6 chữ số dưới đây để kích hoạt tài khoản và mở khóa nội dung học tập, ôn thi:'
+    ? 'Bạn vừa đăng ký tài khoản trên website AQuiz.online - Hệ thống hỗ trợ ôn thi trắc nghiệm kiến thức nghiệp vụ. Vui lòng nhập mã kích hoạt gồm 6 chữ số dưới đây để kích hoạt tài khoản:'
     : 'Hệ thống nhận được yêu cầu cấp lại mật khẩu cho tài khoản của bạn. Vui lòng nhập mã xác nhận gồm 6 chữ số dưới đây để đặt mật khẩu mới:';
 
   const html = `
@@ -868,6 +873,64 @@ export const handleAdminSetUserActivated = async (req: Request, res: Response) =
   return res.json({ success: true, isActivated: activated });
 };
 
+export const handleAdminResetUserPassword = async (req: Request, res: Response) => {
+  try {
+    const caller = await verifyCallerAuth(req);
+    if (!caller || caller.email !== ROOT_ADMIN_EMAIL) {
+      return res.status(403).json({
+        error: 'Chỉ quản trị viên cấp cao mới có quyền đặt lại mật khẩu tài khoản.',
+      });
+    }
+
+    const targetEmail = normalizeAgribankEmail(req.body?.email);
+    if (!targetEmail) {
+      return res.status(400).json({ error: 'Email tài khoản không hợp lệ.' });
+    }
+    if (targetEmail === ROOT_ADMIN_EMAIL) {
+      return res.status(403).json({
+        error: 'Không hỗ trợ đặt lại mật khẩu tài khoản Quản trị viên gốc tại mục này.',
+      });
+    }
+
+    const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+    const confirmPassword =
+      typeof req.body?.confirmPassword === 'string' ? req.body.confirmPassword : newPassword;
+
+    if (newPassword.length < PASSWORD_MIN_LENGTH || newPassword.length > PASSWORD_MAX_LENGTH) {
+      return res.status(400).json({
+        error: `Mật khẩu mới phải có từ ${PASSWORD_MIN_LENGTH} đến ${PASSWORD_MAX_LENGTH} ký tự.`,
+      });
+    }
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({ error: 'Mật khẩu nhập lại không khớp.' });
+    }
+
+    const syncedToFirebase = await tryUpdateFirebaseAuthPassword(targetEmail, newPassword);
+    if (syncedToFirebase) {
+      delete storeCache.passwordOverrides[targetEmail];
+    } else {
+      const { salt, hash } = hashPasswordScrypt(newPassword);
+      storeCache.passwordOverrides[targetEmail] = {
+        salt,
+        hash,
+        updatedAt: new Date().toISOString(),
+        updatedAtMs: Date.now(),
+      };
+    }
+
+    delete storeCache.resetProofs[targetEmail];
+    delete storeCache.otps[`reset:${targetEmail}`];
+    persistStore();
+
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('Error resetting user password by admin:', err);
+    return res.status(500).json({
+      error: 'Không thể đặt lại mật khẩu cho tài khoản này. Vui lòng thử lại.',
+    });
+  }
+};
+
 const getResetSpamStatus = (
   email: string
 ): { blocked: boolean; remainingSeconds: number; activeTimestamps: number[] } => {
@@ -1014,8 +1077,10 @@ export const handleResetPassword = async (req: Request, res: Response) => {
 
     const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
     const confirmPassword = typeof req.body?.confirmPassword === 'string' ? req.body.confirmPassword : '';
-    if (newPassword.length < 6 || newPassword.length > 128) {
-      return res.status(400).json({ error: 'Mật khẩu mới phải có từ 6 đến 128 ký tự.' });
+    if (newPassword.length < PASSWORD_MIN_LENGTH || newPassword.length > PASSWORD_MAX_LENGTH) {
+      return res.status(400).json({
+        error: `Mật khẩu mới phải có từ ${PASSWORD_MIN_LENGTH} đến ${PASSWORD_MAX_LENGTH} ký tự.`,
+      });
     }
     if (newPassword !== confirmPassword) {
       return res.status(400).json({ error: 'Mật khẩu nhập lại không khớp.' });

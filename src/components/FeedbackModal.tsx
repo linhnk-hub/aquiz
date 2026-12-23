@@ -143,34 +143,24 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
             )}
           </div>
 
-          <div className="flex space-x-3 pt-2">
-            {isDonate ? (
+          {!isDonate && (
+            <div className="flex space-x-3 pt-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs"
+                className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs"
               >
-                Đóng
+                Hủy
               </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="flex-1 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold py-2.5 rounded-xl text-xs"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md flex items-center justify-center space-x-1.5"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Gửi</span>
-                </button>
-              </>
-            )}
-          </div>
+              <button
+                type="submit"
+                className="flex-1 bg-[#b22222] hover:bg-[#991b1b] text-white font-bold py-2.5 rounded-xl text-xs shadow-md flex items-center justify-center space-x-1.5"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Gửi</span>
+              </button>
+            </div>
+          )}
         </form>
       </div>
     </div>

@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { User } from '../types';
-import { User as UserIcon, Mail, Phone, Building, X, CheckCircle } from 'lucide-react';
+import { User as UserIcon, Mail, Phone, Building, X, CheckCircle, AlertCircle } from 'lucide-react';
+
+const FULL_NAME_MIN_LENGTH = 6;
+const FULL_NAME_MAX_LENGTH = 30;
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -19,12 +22,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [phone, setPhone] = useState(currentUser.phone || '');
   const [branch, setBranch] = useState(currentUser.branch || '');
   const [success, setSuccess] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (isOpen) {
       setFullName(currentUser.fullName);
       setPhone(currentUser.phone || '');
       setBranch(currentUser.branch || '');
+      setError('');
     }
   }, [currentUser, isOpen]);
 
@@ -34,13 +39,31 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     return () => clearTimeout(timer);
   }, [success]);
 
+  useEffect(() => {
+    if (!error) return;
+    const timer = setTimeout(() => setError(''), 20000);
+    return () => clearTimeout(timer);
+  }, [error]);
+
   if (!isOpen) return null;
+
+  const trimmedName = fullName.trim();
+  const fullNameWarning =
+    fullName.length > 0 &&
+    (trimmedName.length < FULL_NAME_MIN_LENGTH || trimmedName.length > FULL_NAME_MAX_LENGTH)
+      ? `Tên tài khoản phải có từ ${FULL_NAME_MIN_LENGTH} đến ${FULL_NAME_MAX_LENGTH} ký tự.`
+      : '';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (trimmedName.length < FULL_NAME_MIN_LENGTH || trimmedName.length > FULL_NAME_MAX_LENGTH) {
+      setError(`Tên tài khoản phải có từ ${FULL_NAME_MIN_LENGTH} đến ${FULL_NAME_MAX_LENGTH} ký tự.`);
+      return;
+    }
+    setError('');
     const updated: User = {
       ...currentUser,
-      fullName: fullName.trim().slice(0, 24) || currentUser.fullName,
+      fullName: trimmedName,
       phone: phone.trim(),
       branch: branch.trim(),
     };
@@ -86,6 +109,24 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </div>
           )}
 
+          {error && (
+            <div className="bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-lg text-xs flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2 min-w-0">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+                <span className="leading-snug break-words">{error}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setError('')}
+                aria-label="Đóng thông báo"
+                title="Đóng thông báo"
+                className="text-red-700/70 hover:text-red-900 hover:bg-red-100 p-0.5 rounded transition-colors shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           <div>
             <label className="block text-xs font-bold text-gray-700 mb-1">Email</label>
             <div className="relative">
@@ -106,12 +147,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <input
                 type="text"
                 required
-                maxLength={24}
                 value={fullName}
-                onChange={(e) => setFullName(e.target.value.slice(0, 24))}
+                onChange={(e) => setFullName(e.target.value)}
                 className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] outline-none"
               />
             </div>
+            {fullNameWarning && (
+              <p className="mt-1 text-[11px] font-semibold text-red-600 flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{fullNameWarning}</span>
+              </p>
+            )}
           </div>
 
           <div>

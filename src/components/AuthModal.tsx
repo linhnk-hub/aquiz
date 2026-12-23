@@ -39,6 +39,12 @@ interface AuthModalProps {
 type AuthMode = 'login' | 'register' | 'forgot';
 
 const ROOT_ADMIN_EMAIL = 'admin@agribank.com.vn';
+const PASSWORD_MIN_LENGTH = 6;
+const PASSWORD_MAX_LENGTH = 30;
+const FULL_NAME_MIN_LENGTH = 6;
+const FULL_NAME_MAX_LENGTH = 30;
+const EMAIL_NAME_MIN_LENGTH = 6;
+const EMAIL_NAME_MAX_LENGTH = 50;
 const NOTICE_AUTO_CLOSE_MS = 20000;
 const RESET_SPAM_MAX_REQUESTS = 3;
 const RESET_SPAM_WINDOW_MS = 30 * 60 * 1000;
@@ -159,10 +165,34 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
-  const parseAgribankEmail = (raw: string): { email?: string; prefix?: string; error?: string } => {
+  const extractEmailPrefix = (raw: string): string => {
+    const rawInput = raw.trim().toLowerCase();
+    if (!rawInput) return '';
+    if (rawInput.includes('@')) {
+      return rawInput.split('@')[0] || '';
+    }
+    return rawInput;
+  };
+
+  const getEmailPrefixLengthError = (
+    rawPrefix: string,
+    allowRootAdmin: boolean
+  ): string => {
+    if (!rawPrefix) return '';
+    if (allowRootAdmin && rawPrefix === 'admin') return '';
+    if (rawPrefix.length < EMAIL_NAME_MIN_LENGTH || rawPrefix.length > EMAIL_NAME_MAX_LENGTH) {
+      return `Tên email phải có từ ${EMAIL_NAME_MIN_LENGTH} đến ${EMAIL_NAME_MAX_LENGTH} ký tự.`;
+    }
+    return '';
+  };
+
+  const parseAgribankEmail = (
+    raw: string,
+    allowRootAdmin = false
+  ): { email?: string; prefix?: string; error?: string } => {
     const rawInput = raw.trim().toLowerCase();
     if (!rawInput) {
-      return { error: 'Vui lòng nhập tên tài khoản email.' };
+      return { error: 'Vui lòng nhập tên email.' };
     }
     let cleanPrefix = rawInput;
     if (rawInput.includes('@')) {
@@ -174,6 +204,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
     if (/\s/.test(cleanPrefix)) {
       return { error: 'Địa chỉ email không hợp lệ.' };
+    }
+    const lengthErr = getEmailPrefixLengthError(cleanPrefix, allowRootAdmin);
+    if (lengthErr) {
+      return { error: lengthErr };
     }
     return { email: `${cleanPrefix}@agribank.com.vn`, prefix: cleanPrefix };
   };
@@ -224,7 +258,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     if (requestingResetCode || resetCooldown > 0 || isResetCodeVerified) return;
     resetFeedback();
 
-    const parsed = parseAgribankEmail(emailPrefix);
+    const parsed = parseAgribankEmail(emailPrefix, true);
     if (!parsed.email) {
       setError(parsed.error || 'Email không hợp lệ.');
       return;
@@ -291,7 +325,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     if (verifyingResetCode || isResetCodeVerified) return;
     resetFeedback();
 
-    const parsed = parseAgribankEmail(emailPrefix);
+    const parsed = parseAgribankEmail(emailPrefix, true);
     if (!parsed.email) {
       setError(parsed.error || 'Vui lòng nhập địa chỉ email trước.');
       return;
@@ -341,7 +375,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     e.preventDefault();
     resetFeedback();
 
-    const parsed = parseAgribankEmail(emailPrefix);
+    const parsed = parseAgribankEmail(emailPrefix, true);
     if (!parsed.email) {
       setError(parsed.error || 'Email không hợp lệ.');
       return;
@@ -350,8 +384,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setError('Vui lòng nhập và xác nhận mã gồm 6 chữ số trước khi đặt mật khẩu mới.');
       return;
     }
-    if (newPassword.length < 6) {
-      setError('Mật khẩu mới phải có ít nhất 6 ký tự.');
+    if (newPassword.length < PASSWORD_MIN_LENGTH || newPassword.length > PASSWORD_MAX_LENGTH) {
+      setError(`Mật khẩu mới phải có từ ${PASSWORD_MIN_LENGTH} đến ${PASSWORD_MAX_LENGTH} ký tự.`);
       return;
     }
     if (newPassword !== confirmNewPassword) {
@@ -398,7 +432,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     e.preventDefault();
     resetFeedback();
 
-    const parsed = parseAgribankEmail(emailPrefix);
+    const parsed = parseAgribankEmail(emailPrefix, mode === 'login');
     if (!parsed.email || !parsed.prefix) {
       setError(parsed.error || 'Địa chỉ email không hợp lệ.');
       return;
@@ -414,12 +448,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setSubmitting(true);
     try {
       if (mode === 'register') {
-        if (!fullName.trim()) {
-          setError('Vui lòng nhập họ và tên.');
+        const trimmedName = fullName.trim();
+        if (trimmedName.length < FULL_NAME_MIN_LENGTH || trimmedName.length > FULL_NAME_MAX_LENGTH) {
+          setError(`Tên tài khoản phải có từ ${FULL_NAME_MIN_LENGTH} đến ${FULL_NAME_MAX_LENGTH} ký tự.`);
           return;
         }
-        if (password.length < 6) {
-          setError('Mật khẩu phải có ít nhất 6 ký tự.');
+        if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
+          setError(`Mật khẩu phải có từ ${PASSWORD_MIN_LENGTH} đến ${PASSWORD_MAX_LENGTH} ký tự.`);
           return;
         }
 
@@ -439,7 +474,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 'Content-Type': 'application/json',
                 Authorization: `Bearer ${idToken}`,
               },
-              body: JSON.stringify({ fullName: fullName.trim().slice(0, 24) }),
+              body: JSON.stringify({ fullName: trimmedName }),
             });
             const actData = await actResp.json().catch(() => ({}));
             if (actResp.ok) {
@@ -459,7 +494,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         }
 
         if (existing) {
-          const trimmedName = fullName.trim().slice(0, 24);
           const syncedUser: User = {
             ...existing,
             fullName: trimmedName || existing.fullName,
@@ -483,7 +517,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         const newUser: User = {
           id: isAdmin ? safeAdminId : cred.user.uid,
           email: fullEmail,
-          fullName: fullName.trim().slice(0, 24),
+          fullName: trimmedName,
           phone: phone.trim(),
           branch: branch.trim(),
           role: isAdmin ? 'admin' : 'user',
@@ -630,9 +664,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {mode === 'forgot' ? (
           (() => {
-            const isNewPasswordValid = isResetCodeVerified && newPassword.length >= 6;
+            const isNewPasswordValid =
+              isResetCodeVerified &&
+              newPassword.length >= PASSWORD_MIN_LENGTH &&
+              newPassword.length <= PASSWORD_MAX_LENGTH;
+            const newPasswordWarning =
+              isResetCodeVerified &&
+              newPassword.length > 0 &&
+              (newPassword.length < PASSWORD_MIN_LENGTH || newPassword.length > PASSWORD_MAX_LENGTH)
+                ? `Mật khẩu mới phải có từ ${PASSWORD_MIN_LENGTH} đến ${PASSWORD_MAX_LENGTH} ký tự.`
+                : '';
             const isPasswordsMatched =
               isNewPasswordValid && confirmNewPassword.length > 0 && newPassword === confirmNewPassword;
+            const confirmPasswordWarning =
+              isResetCodeVerified &&
+              confirmNewPassword.length > 0 &&
+              confirmNewPassword !== newPassword
+                ? 'Mật khẩu nhập lại không khớp.'
+                : '';
+            const forgotEmailWarning = getEmailPrefixLengthError(extractEmailPrefix(emailPrefix), true);
+            const isRequestDisabled = requestingResetCode || resetCooldown > 0 || isResetCodeVerified;
+            const canSubmitReset = isResetCodeVerified && isPasswordsMatched && !submitting;
             return (
               <form onSubmit={handleResetPasswordSubmit} className="p-6 space-y-4 overflow-y-auto">
                 {error && (
@@ -682,13 +734,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       @agribank.com.vn
                     </div>
                   </div>
+                  {forgotEmailWarning && (
+                    <p className="mt-1 text-[11px] font-semibold text-red-600 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{forgotEmailWarning}</span>
+                    </p>
+                  )}
                 </div>
 
                 <button
                   type="button"
-                  disabled={requestingResetCode || resetCooldown > 0 || isResetCodeVerified}
+                  disabled={isRequestDisabled}
                   onClick={() => void handleRequestResetCode()}
-                  className="w-full bg-[#b22222] hover:bg-[#991b1b] disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold py-2.5 rounded-lg shadow-md transition-all text-sm"
+                  className={`w-full font-bold py-2.5 rounded-lg transition-all text-sm ${
+                    isRequestDisabled
+                      ? 'bg-gray-200 text-gray-400 shadow-none opacity-75 cursor-not-allowed'
+                      : 'bg-[#b22222] hover:bg-[#991b1b] text-white shadow-md cursor-pointer'
+                  }`}
                 >
                   {requestingResetCode
                     ? 'Đang gửi yêu cầu...'
@@ -813,28 +875,32 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       ref={newPasswordInputRef}
                       type="password"
                       required
-                      minLength={6}
                       disabled={!isResetCodeVerified}
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder={isResetCodeVerified ? 'Nhập mật khẩu mới (tối thiểu 6 ký tự)' : ''}
                       className={`w-full pl-9 pr-9 py-2 text-sm border rounded-lg outline-none transition-colors ${
                         isResetCodeVerified
                           ? isNewPasswordValid
                             ? 'bg-white border-emerald-400 text-gray-900 focus:ring-2 focus:ring-[#006837] focus:border-[#006837]'
                             : 'bg-white border-gray-300 text-gray-900 focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222]'
-                          : 'bg-gray-100 border-gray-200 text-gray-400 placeholder-gray-400 cursor-not-allowed'
+                          : 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed'
                       }`}
                     />
                     {isNewPasswordValid && (
                       <span
                         title="Mật khẩu hợp lệ"
-                        className="absolute right-3 top-2.5 w-4 h-4 rounded-full bg-emerald-100 text-[#006837] flex items-center justify-center pointer-events-none"
+                        className="absolute right-3 top-2.5 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center pointer-events-none shadow-xs"
                       >
                         <Check className="w-3 h-3 stroke-[3]" />
                       </span>
                     )}
                   </div>
+                  {newPasswordWarning && (
+                    <p className="mt-1 text-[11px] font-semibold text-red-600 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{newPasswordWarning}</span>
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -844,34 +910,42 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <input
                       type="password"
                       required
-                      minLength={6}
                       disabled={!isResetCodeVerified}
                       value={confirmNewPassword}
                       onChange={(e) => setConfirmNewPassword(e.target.value)}
-                      placeholder={isResetCodeVerified ? 'Nhập lại mật khẩu mới' : ''}
                       className={`w-full pl-9 pr-9 py-2 text-sm border rounded-lg outline-none transition-colors ${
                         isResetCodeVerified
                           ? isPasswordsMatched
                             ? 'bg-white border-emerald-400 text-gray-900 focus:ring-2 focus:ring-[#006837] focus:border-[#006837]'
                             : 'bg-white border-gray-300 text-gray-900 focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222]'
-                          : 'bg-gray-100 border-gray-200 text-gray-400 placeholder-gray-400 cursor-not-allowed'
+                          : 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed'
                       }`}
                     />
                     {isPasswordsMatched && (
                       <span
                         title="Mật khẩu trùng khớp"
-                        className="absolute right-3 top-2.5 w-4 h-4 rounded-full bg-emerald-100 text-[#006837] flex items-center justify-center pointer-events-none"
+                        className="absolute right-3 top-2.5 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center pointer-events-none shadow-xs"
                       >
                         <Check className="w-3 h-3 stroke-[3]" />
                       </span>
                     )}
                   </div>
+                  {confirmPasswordWarning && (
+                    <p className="mt-1 text-[11px] font-semibold text-red-600 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{confirmPasswordWarning}</span>
+                    </p>
+                  )}
                 </div>
 
                 <button
                   type="submit"
-                  disabled={submitting || !isResetCodeVerified || !isPasswordsMatched}
-                  className="w-full bg-[#b22222] hover:bg-[#991b1b] disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white font-bold py-2.5 rounded-lg shadow-md transition-all text-sm"
+                  disabled={!canSubmitReset}
+                  className={`w-full font-bold py-2.5 rounded-lg transition-all text-sm ${
+                    canSubmitReset
+                      ? 'bg-[#b22222] hover:bg-[#991b1b] text-white shadow-md cursor-pointer'
+                      : 'bg-gray-200 text-gray-400 shadow-none opacity-75 cursor-not-allowed'
+                  }`}
                 >
                   {submitting ? 'Đang cập nhật...' : 'Hoàn thành'}
                 </button>
@@ -927,66 +1001,109 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
             )}
 
-            {mode === 'register' && (
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Tên tài khoản</label>
-                <div className="relative">
-                  <UserIcon className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
-                  <input
-                    type="text"
-                    required
-                    maxLength={24}
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value.slice(0, 24))}
-                    className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222] outline-none"
-                  />
+            {mode === 'register' && (() => {
+              const trimmedName = fullName.trim();
+              const fullNameWarning =
+                fullName.length > 0 &&
+                (trimmedName.length < FULL_NAME_MIN_LENGTH || trimmedName.length > FULL_NAME_MAX_LENGTH)
+                  ? `Tên tài khoản phải có từ ${FULL_NAME_MIN_LENGTH} đến ${FULL_NAME_MAX_LENGTH} ký tự.`
+                  : '';
+              return (
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Tên tài khoản</label>
+                  <div className="relative">
+                    <UserIcon className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+                    <input
+                      type="text"
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222] outline-none"
+                    />
+                  </div>
+                  {fullNameWarning && (
+                    <p className="mt-1 text-[11px] font-semibold text-red-600 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{fullNameWarning}</span>
+                    </p>
+                  )}
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">Email</label>
-              <div className="flex rounded-lg border border-gray-300 overflow-hidden focus-within:ring-2 focus-within:ring-[#b22222] focus-within:border-[#b22222]">
-                <div className="relative flex-grow flex items-center">
-                  <Mail className="absolute left-3 w-4 h-4 text-gray-400" />
-                  <input
-                    type="text"
-                    required
-                    value={emailPrefix}
-                    onChange={(e) => setEmailPrefix(e.target.value)}
-                    className="w-full pl-9 pr-2 py-2 text-sm outline-none bg-transparent"
-                  />
+            {(() => {
+              const emailWarning = getEmailPrefixLengthError(
+                extractEmailPrefix(emailPrefix),
+                mode === 'login'
+              );
+              return (
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Email</label>
+                  <div className="flex rounded-lg border border-gray-300 overflow-hidden focus-within:ring-2 focus-within:ring-[#b22222] focus-within:border-[#b22222]">
+                    <div className="relative flex-grow flex items-center">
+                      <Mail className="absolute left-3 w-4 h-4 text-gray-400" />
+                      <input
+                        type="text"
+                        required
+                        value={emailPrefix}
+                        onChange={(e) => setEmailPrefix(e.target.value)}
+                        className="w-full pl-9 pr-2 py-2 text-sm outline-none bg-transparent"
+                      />
+                    </div>
+                    <div className="bg-gray-100 text-gray-600 px-3 py-2 text-xs font-bold flex items-center border-l border-gray-300 select-none">
+                      @agribank.com.vn
+                    </div>
+                  </div>
+                  {emailWarning && (
+                    <p className="mt-1 text-[11px] font-semibold text-red-600 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{emailWarning}</span>
+                    </p>
+                  )}
                 </div>
-                <div className="bg-gray-100 text-gray-600 px-3 py-2 text-xs font-bold flex items-center border-l border-gray-300 select-none">
-                  @agribank.com.vn
-                </div>
-              </div>
-            </div>
+              );
+            })()}
 
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-bold text-gray-700">Mật khẩu</label>
-                {mode === 'login' && (
-                  <button
-                    type="button"
-                    onClick={() => switchMode('forgot')}
-                    className="text-xs font-semibold text-[#b22222] hover:underline"
-                  >
-                    Cấp lại mật khẩu
-                  </button>
-                )}
-              </div>
-              <div className="relative">
-                <Lock className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222] outline-none"
-                />
-              </div>
-            </div>
+            {(() => {
+              const passwordWarning =
+                mode === 'register' &&
+                password.length > 0 &&
+                (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH)
+                  ? `Mật khẩu phải có từ ${PASSWORD_MIN_LENGTH} đến ${PASSWORD_MAX_LENGTH} ký tự.`
+                  : '';
+              return (
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-gray-700">Mật khẩu</label>
+                    {mode === 'login' && (
+                      <button
+                        type="button"
+                        onClick={() => switchMode('forgot')}
+                        className="text-xs font-semibold text-[#b22222] hover:underline"
+                      >
+                        Cấp lại mật khẩu
+                      </button>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+                    <input
+                      type="password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] focus:border-[#b22222] outline-none"
+                    />
+                  </div>
+                  {passwordWarning && (
+                    <p className="mt-1 text-[11px] font-semibold text-red-600 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{passwordWarning}</span>
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
 
             {mode === 'register' && (
               <>
