@@ -10,6 +10,26 @@ interface FeedbackModalProps {
   donateQrUrl?: string;
 }
 
+const MAX_FEEDBACK_WORDS = 200;
+
+const countWords = (text: string): number => {
+  const trimmed = text.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+};
+
+const limitToMaxWords = (text: string, maxWords: number): string => {
+  let words = 0;
+  const regex = /\S+/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(text)) !== null) {
+    words += 1;
+    if (words === maxWords) {
+      return text.slice(0, match.index + match[0].length);
+    }
+  }
+  return text;
+};
+
 export const FeedbackModal: React.FC<FeedbackModalProps> = ({
   isOpen,
   onClose,
@@ -32,17 +52,29 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
   if (!isOpen) return null;
 
   const isDonate = type === 'donate';
+  const wordCount = countWords(content);
+  const remainingWords = Math.max(0, MAX_FEEDBACK_WORDS - wordCount);
+
+  const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const nextValue = e.target.value;
+    if (countWords(nextValue) <= MAX_FEEDBACK_WORDS) {
+      setContent(nextValue);
+    } else {
+      setContent(limitToMaxWords(nextValue, MAX_FEEDBACK_WORDS));
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isDonate || !content.trim()) return;
+    const safeContent = limitToMaxWords(content.trim(), MAX_FEEDBACK_WORDS);
+    if (isDonate || !safeContent) return;
 
     const newFb: Feedback = {
       id: `fb_${Date.now()}`,
       userId: currentUser.id,
       userEmail: currentUser.email,
       userName: currentUser.fullName,
-      content: content.trim(),
+      content: safeContent,
       type,
       createdAt: new Date().toISOString().split('T')[0],
       status: 'pending',
@@ -133,13 +165,25 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 )}
               </div>
             ) : (
-              <textarea
-                required
-                rows={4}
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                className="w-full p-3 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#b22222] outline-none"
-              />
+              <div className="w-full rounded-lg border border-gray-300 bg-white focus-within:ring-2 focus-within:ring-[#b22222] focus-within:border-[#b22222] overflow-hidden transition-shadow">
+                <textarea
+                  required
+                  rows={5}
+                  value={content}
+                  onChange={handleContentChange}
+                  className="w-full px-3 pt-3 pb-1 text-sm bg-transparent border-0 outline-none resize-y block"
+                />
+                <div className="flex justify-end px-3 pb-2 pt-0.5 select-none pointer-events-none">
+                  <span
+                    className={`text-[11px] font-semibold tabular-nums ${
+                      remainingWords === 0 ? 'text-[#b22222]' : 'text-gray-400'
+                    }`}
+                    aria-live="polite"
+                  >
+                    {remainingWords}/{MAX_FEEDBACK_WORDS}
+                  </span>
+                </div>
+              </div>
             )}
           </div>
 
