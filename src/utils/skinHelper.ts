@@ -273,7 +273,7 @@ export const SKIN_FIELDS: SkinFieldMeta[] = [
   { key: 'correct_option_badge_text', section: 'dap_an_dung', label: 'Màu chữ nhãn chữ cái (A, B, C, D) câu trả lời đúng', cssVar: '--aq-correct-option-badge-text', kind: 'color', defaultValue: '#ffffff', groups: ['button', 'text'] },
 
   // Font & bo góc
-  { key: 'font_family', section: 'font_va_bo_goc', label: 'Tên font chữ chính', cssVar: '--aq-font-family', kind: 'font', defaultValue: 'Be Vietnam Pro' },
+  { key: 'font_family', section: 'font_va_bo_goc', label: 'Tên font chữ chính', cssVar: '--aq-font-family', kind: 'font', defaultValue: 'Plus Jakarta Sans' },
   { key: 'radius_card', section: 'font_va_bo_goc', label: 'Bo góc thẻ lớn (rounded-2xl)', cssVar: '--aq-radius-card', kind: 'length', defaultValue: '16px' },
   { key: 'radius_button', section: 'font_va_bo_goc', label: 'Bo góc nút bấm / ô nhỏ (rounded-xl)', cssVar: '--aq-radius-button', kind: 'length', defaultValue: '12px' },
   { key: 'radius_input', section: 'font_va_bo_goc', label: 'Bo góc hộp thoại nhỏ (rounded-lg)', cssVar: '--aq-radius-input', kind: 'length', defaultValue: '8px' },
@@ -668,10 +668,10 @@ export const applySkinToDocument = (
     root.style.setProperty(f.cssVar, val);
   }
 
-  const fontName = (merged.font_family || 'Be Vietnam Pro').replace(/['"]/g, '').trim();
+  root.style.setProperty('--aq-font-family', 'Plus Jakarta Sans');
   root.style.setProperty(
     '--aq-font-stack',
-    `'${fontName}', 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`
+    `'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`
   );
 
   const { safeCss } = sanitizeCustomCss(skin.customCss || '');
